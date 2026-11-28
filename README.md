@@ -65,7 +65,7 @@ Run from the repo root.
 
 ## Testing
 
-- `pnpm test` runs the `shared` unit tests, the server suite and the web client-cache tests; (Vitest in a real local workerd with D1 and R2).
+- `pnpm test` runs the `shared` unit tests, the server suite (Vitest in a real local workerd with D1 and R2) and the web client-cache tests.
 - The server tests build on the SPA assets directory, so run `pnpm --filter web build` first on a clean checkout.
 - `pnpm --filter web test` runs the client cache tests.
 - CI (`.github/workflows`) runs lint, check, build and test.
