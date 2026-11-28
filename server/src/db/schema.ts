@@ -1,0 +1,115 @@
+/**
+ * D1 schema (docs/proposals/data-model.md, folders.md). Timestamps are ISO-8601 strings.
+ * No foreign keys are declared: deletes are explicit and batched, and the orphan cron cleans up blobs.
+ */
+import { sql } from 'drizzle-orm';
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+
+export const users = sqliteTable('users', {
+  id: text('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  name: text('name').notNull(),
+  passwordHash: text('password_hash').notNull(),
+  role: text('role', { enum: ['admin', 'member'] }).notNull(),
+  rootFolderId: text('root_folder_id').notNull(),
+  /** ETag of GET /api/tree; bumped in the same batch as every tree-changing write. */
+  treeRev: integer('tree_rev').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+});
+
+export const invites = sqliteTable('invites', {
+  id: text('id').primaryKey(),
+  email: text('email').notNull(),
+  tokenHash: text('token_hash').notNull().unique(),
+  note: text('note'),
+  createdBy: text('created_by').notNull(),
+  createdAt: text('created_at').notNull(),
+  expiresAt: text('expires_at').notNull(),
+  acceptedAt: text('accepted_at'),
+});
+
+export const folders = sqliteTable(
+  'folders',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id').notNull(),
+    /** NULL only for the per-user root row (so the unique name index works everywhere else). */
+    parentId: text('parent_id'),
+    name: text('name').notNull(),
+    description: text('description'),
+    color: text('color'),
+    icon: text('icon'),
+    pinnedAt: text('pinned_at'),
+    /** JSON `{key, dir}` */
+    sort: text('sort'),
+    trashBatchId: text('trash_batch_id'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+    deletedAt: text('deleted_at'),
+  },
+  (t) => [
+    uniqueIndex('folders_name')
+      .on(t.parentId, t.name)
+      .where(sql`deleted_at IS NULL`),
+    index('folders_owner').on(t.ownerId),
+    index('folders_parent').on(t.parentId),
+    index('folders_batch').on(t.trashBatchId),
+  ],
+);
+
+export const files = sqliteTable(
+  'files',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id').notNull(),
+    folderId: text('folder_id').notNull(),
+    name: text('name').notNull(),
+    kind: text('kind', {
+      enum: ['markdown', 'excalidraw', 'drawio', 'sheet', 'html', 'file'],
+    }).notNull(),
+    hash: text('hash').notNull(),
+    size: integer('size').notNull(),
+    contentType: text('content_type').notNull(),
+    description: text('description'),
+    pinnedAt: text('pinned_at'),
+    trashBatchId: text('trash_batch_id'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+    updatedByUserId: text('updated_by_user_id'),
+    updatedByShareId: text('updated_by_share_id'),
+    deletedAt: text('deleted_at'),
+  },
+  (t) => [
+    uniqueIndex('files_name')
+      .on(t.folderId, t.name)
+      .where(sql`deleted_at IS NULL`),
+    index('files_owner').on(t.ownerId),
+    index('files_folder').on(t.folderId),
+    index('files_batch').on(t.trashBatchId),
+  ],
+);
+
+export const shares = sqliteTable(
+  'shares',
+  {
+    id: text('id').primaryKey(),
+    tokenHash: text('token_hash').notNull().unique(),
+    tokenPrefix: text('token_prefix').notNull(),
+    targetType: text('target_type', { enum: ['file', 'folder'] }).notNull(),
+    targetId: text('target_id').notNull(),
+    ownerId: text('owner_id').notNull(),
+    permission: text('permission', { enum: ['view', 'edit'] }).notNull(),
+    label: text('label'),
+    expiresAt: text('expires_at'),
+    createdBy: text('created_by').notNull(),
+    createdAt: text('created_at').notNull(),
+    revokedAt: text('revoked_at'),
+  },
+  (t) => [index('shares_target').on(t.targetId), index('shares_owner').on(t.ownerId)],
+);
+
+export type UserRow = typeof users.$inferSelect;
+export type InviteRow = typeof invites.$inferSelect;
+export type FolderRow = typeof folders.$inferSelect;
+export type FileRow = typeof files.$inferSelect;
+export type ShareRow = typeof shares.$inferSelect;

@@ -10,3 +10,5 @@ LICENSE
 web/src/lib/styles/tokens.css
 .agents
 skills-lock.json
+server/migrations
+server/.wrangler

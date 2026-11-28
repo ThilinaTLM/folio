@@ -6,14 +6,20 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --filter web dev",
-    "build": "pnpm --filter web build",
-    "check": "pnpm --filter web check",
+    "dev": "pnpm migrate:local && concurrently -k -n server,web -c blue,green \"pnpm --filter server dev\" \"pnpm --filter web dev\"",
+    "build": "pnpm --filter web build && pnpm --filter server build",
+    "test": "pnpm --filter @folio/shared test && pnpm --filter server test",
+    "check": "pnpm --filter @folio/shared check && pnpm --filter server check && pnpm --filter web check",
     "lint": "prettier --check . && pnpm --filter web lint",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "migrate:local": "pnpm --filter server migrate:local",
+    "migrate:remote": "pnpm --filter server migrate:remote",
+    "db:generate": "pnpm --filter server db:generate",
+    "deploy": "pnpm build && pnpm migrate:remote && pnpm --filter server deploy"
   },
   "devDependencies": {
     "prettier": "^3.6.0",
-    "prettier-plugin-svelte": "^3.4.0"
+    "prettier-plugin-svelte": "^3.4.0",
+    "concurrently": "^9.2.0"
   }
 }

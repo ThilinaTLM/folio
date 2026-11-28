@@ -38,7 +38,11 @@ export function statusOf(code: ErrorCode): number {
   return ERROR_STATUS[code];
 }
 
-export function errorEnvelope(code: ErrorCode, message: string, details?: Record<string, unknown>): ErrorEnvelope {
+export function errorEnvelope(
+  code: ErrorCode,
+  message: string,
+  details?: Record<string, unknown>,
+): ErrorEnvelope {
   return { error: details ? { code, message, details } : { code, message } };
 }
 

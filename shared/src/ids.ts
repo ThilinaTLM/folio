@@ -11,7 +11,9 @@ let lastTime = -1;
 let lastRandom: number[] = [];
 
 function randomBytes(n: number): Uint8Array {
-  return (globalThis as unknown as { crypto: { getRandomValues(a: Uint8Array): Uint8Array } }).crypto.getRandomValues(new Uint8Array(n));
+  return (
+    globalThis as unknown as { crypto: { getRandomValues(a: Uint8Array): Uint8Array } }
+  ).crypto.getRandomValues(new Uint8Array(n));
 }
 
 /** 26-char ULID (uppercase Crockford base32). Monotonic within the same millisecond. */
@@ -47,7 +49,9 @@ export function newId<P extends IdPrefix>(prefix: P, now?: number): Id<P> {
 }
 
 const ID_BODY = '[0-9A-HJKMNP-TV-Z]{26}';
-const patterns = Object.fromEntries(ID_PREFIXES.map((p) => [p, new RegExp(`^${p}_${ID_BODY}$`)])) as Record<IdPrefix, RegExp>;
+const patterns = Object.fromEntries(
+  ID_PREFIXES.map((p) => [p, new RegExp(`^${p}_${ID_BODY}$`)]),
+) as Record<IdPrefix, RegExp>;
 
 export function isId<P extends IdPrefix>(prefix: P, s: unknown): s is Id<P> {
   return typeof s === 'string' && patterns[prefix].test(s);
@@ -59,7 +63,9 @@ export function idPrefix(s: string): IdPrefix | null {
 }
 
 const idSchema = <P extends IdPrefix>(prefix: P) =>
-  z.string().refine((s): s is Id<P> => isId(prefix, s), { message: `Expected an id starting with ${prefix}_` }) as unknown as z.ZodType<Id<P>>;
+  z.string().refine((s): s is Id<P> => isId(prefix, s), {
+    message: `Expected an id starting with ${prefix}_`,
+  }) as unknown as z.ZodType<Id<P>>;
 
 export const FolderIdSchema = idSchema('d');
 export const FileIdSchema = idSchema('f');

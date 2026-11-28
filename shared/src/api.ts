@@ -3,7 +3,14 @@
  * DB columns that may be empty are `nullable` (always present); optional request fields are `optional`.
  */
 import { z } from 'zod';
-import { FileIdSchema, FolderIdSchema, InviteIdSchema, ShareIdSchema, TrashBatchIdSchema, UserIdSchema } from './ids.ts';
+import {
+  FileIdSchema,
+  FolderIdSchema,
+  InviteIdSchema,
+  ShareIdSchema,
+  TrashBatchIdSchema,
+  UserIdSchema,
+} from './ids.ts';
 import { FileKindSchema } from './kinds.ts';
 import { LimitsSchema } from './limits.ts';
 import { NameSchema } from './names.ts';
@@ -21,7 +28,17 @@ export const CSP_NONCE_PLACEHOLDER = '__FOLIO_CSP_NONCE__';
 
 export const TimestampSchema = z.iso.datetime({ offset: true });
 export const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/, 'Expected a lowercase hex SHA-256');
-export const FolderColorSchema = z.enum(['gray', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink']);
+export const FolderColorSchema = z.enum([
+  'gray',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'teal',
+  'blue',
+  'purple',
+  'pink',
+]);
 export type FolderColor = z.infer<typeof FolderColorSchema>;
 export const SortKeySchema = z.enum(['name', 'updated', 'kind', 'size']);
 export const SortDirSchema = z.enum(['asc', 'desc']);
@@ -36,7 +53,10 @@ export type ShareTargetType = z.infer<typeof ShareTargetTypeSchema>;
 /** Folder `icon`: a single emoji (grapheme), at most 16 UTF-16 units. */
 export const IconSchema = z.string().min(1).max(16);
 /** Folder `description`: one line. */
-export const DescriptionSchema = z.string().max(500).refine((s) => !/[\r\n]/.test(s), 'One line only');
+export const DescriptionSchema = z
+  .string()
+  .max(500)
+  .refine((s) => !/[\r\n]/.test(s), 'One line only');
 
 // ---- auth -----------------------------------------------------------------------------------
 
@@ -192,7 +212,11 @@ export type ContentSaveResponse = z.infer<typeof ContentSaveResponseSchema>;
 
 // ---- HTML bundles ---------------------------------------------------------------------------
 
-export const BundleEntrySchema = z.object({ sha256: Sha256Schema, size: z.number().int().nonnegative(), content_type: z.string() });
+export const BundleEntrySchema = z.object({
+  sha256: Sha256Schema,
+  size: z.number().int().nonnegative(),
+  content_type: z.string(),
+});
 export type BundleEntry = z.infer<typeof BundleEntrySchema>;
 /** Manifest: relative path (no leading `/`) → entry. Must contain `index.html`. Stored as the file's content. */
 export const BundleManifestSchema = z.record(z.string().min(1), BundleEntrySchema);
@@ -250,7 +274,9 @@ export type ShareDto = z.infer<typeof ShareDtoSchema>;
 /** `GET /api/shares[?target=<id>]`. */
 export const ListSharesResponseSchema = z.object({ shares: z.array(ShareDtoSchema) });
 export type ListSharesResponse = z.infer<typeof ListSharesResponseSchema>;
-export const ListSharesQuerySchema = z.object({ target: z.union([FolderIdSchema, FileIdSchema]).optional() });
+export const ListSharesQuerySchema = z.object({
+  target: z.union([FolderIdSchema, FileIdSchema]).optional(),
+});
 export type ListSharesQuery = z.infer<typeof ListSharesQuerySchema>;
 
 export const CreateShareBodySchema = z.object({
@@ -330,7 +356,10 @@ export const InviteDtoSchema = z.object({
 export type InviteDto = z.infer<typeof InviteDtoSchema>;
 
 /** `GET /api/admin/users`. */
-export const AdminUsersResponseSchema = z.object({ users: z.array(AdminUserDtoSchema), invites: z.array(InviteDtoSchema) });
+export const AdminUsersResponseSchema = z.object({
+  users: z.array(AdminUserDtoSchema),
+  invites: z.array(InviteDtoSchema),
+});
 export type AdminUsersResponse = z.infer<typeof AdminUsersResponseSchema>;
 
 export const CreateInviteBodySchema = z.object({
@@ -341,7 +370,11 @@ export const CreateInviteBodySchema = z.object({
 });
 export type CreateInviteBody = z.infer<typeof CreateInviteBodySchema>;
 /** `POST /api/admin/invites`. The token is shown once; `accept_url` = `<origin>/invite/<token>` (web route). */
-export const CreateInviteResponseSchema = z.object({ invite: InviteDtoSchema, token: z.string(), accept_url: z.string() });
+export const CreateInviteResponseSchema = z.object({
+  invite: InviteDtoSchema,
+  token: z.string(),
+  accept_url: z.string(),
+});
 export type CreateInviteResponse = z.infer<typeof CreateInviteResponseSchema>;
 
 // ---- additions (server phases 1-3, 5) -----------------------------------------------------------
@@ -357,7 +390,10 @@ export const CopyFolderBodySchema = z.object({
 });
 export type CopyFolderBody = z.infer<typeof CopyFolderBodySchema>;
 /** Response (201): the new folder (first) plus every created descendant. Ids below the top item are server generated. */
-export const CopyFolderResponseSchema = z.object({ folders: z.array(FolderDtoSchema), files: z.array(FileDtoSchema) });
+export const CopyFolderResponseSchema = z.object({
+  folders: z.array(FolderDtoSchema),
+  files: z.array(FileDtoSchema),
+});
 export type CopyFolderResponse = z.infer<typeof CopyFolderResponseSchema>;
 
 /** `PATCH /api/me`. Response: `MeResponse`. */

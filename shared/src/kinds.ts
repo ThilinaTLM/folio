@@ -56,7 +56,8 @@ const FILE_CONTENT_TYPES: Readonly<Record<string, string>> = {
 
 /** Content type to store for a new file: by kind, or by extension for kind `file`. */
 export function defaultContentType(kind: FileKind, name?: string): string {
-  if (kind === 'file' && name) return FILE_CONTENT_TYPES[extensionOf(name)] ?? DEFAULT_CONTENT_TYPES.file;
+  if (kind === 'file' && name)
+    return FILE_CONTENT_TYPES[extensionOf(name)] ?? DEFAULT_CONTENT_TYPES.file;
   return DEFAULT_CONTENT_TYPES[kind];
 }
 
@@ -64,7 +65,18 @@ export function defaultContentType(kind: FileKind, name?: string): string {
 export const TEMPLATES: Readonly<Record<FileKind, string>> = {
   markdown: '',
   excalidraw:
-    JSON.stringify({ type: 'excalidraw', version: 2, source: 'folio', elements: [], appState: { viewBackgroundColor: '#ffffff' }, files: {} }, null, 2) + '\n',
+    JSON.stringify(
+      {
+        type: 'excalidraw',
+        version: 2,
+        source: 'folio',
+        elements: [],
+        appState: { viewBackgroundColor: '#ffffff' },
+        files: {},
+      },
+      null,
+      2,
+    ) + '\n',
   drawio:
     '<mxfile><diagram id="page-1" name="Page-1"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>\n',
   sheet: ',,\n,,\n,,\n',

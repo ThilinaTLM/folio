@@ -20,7 +20,11 @@ export const DEFAULT_LIMITS: Limits = {
 };
 
 /** Build limits from Worker vars (strings or numbers), falling back to the defaults. */
-export function limitsFromEnv(env: { MAX_FILE_BYTES?: string | number; MAX_BUNDLE_BYTES?: string | number; MAX_ZIP_UPLOAD_BYTES?: string | number }): Limits {
+export function limitsFromEnv(env: {
+  MAX_FILE_BYTES?: string | number;
+  MAX_BUNDLE_BYTES?: string | number;
+  MAX_ZIP_UPLOAD_BYTES?: string | number;
+}): Limits {
   const num = (v: string | number | undefined, d: number) => {
     const n = typeof v === 'string' ? Number(v) : v;
     return n !== undefined && Number.isFinite(n) && n > 0 ? Math.floor(n) : d;

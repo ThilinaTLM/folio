@@ -1,0 +1,51 @@
+// Single config for `wrangler dev` and `wrangler deploy` (docs/proposals/infrastructure.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "folio",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+
+  // SPA (built by `pnpm --filter web build` into web/dist). "/*" runs the Worker first for /api/*, /raw/*, /s/* and
+  // every HTML navigation (so it can inject the CSP nonce, and /drawio/* gets its own CSP); the hashed build output,
+  // Excalidraw's fonts and the favicon skip it.
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/*", "!/_app/*", "!/excalidraw-assets/*", "!/favicon.svg"],
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "folio",
+      // Placeholder: fill after `wrangler d1 create folio` (see docs/deploy.md). Local dev ignores it.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "folio" }],
+
+  // Used for login and invite acceptance (src/lib/ratelimit.ts). `period` must be 10 or 60.
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+  ],
+
+  "vars": {
+    "APP_ORIGIN": "https://folio.tlmtech.dev",
+    "USERCONTENT_ORIGIN": "https://folio-usercontent.tlmtech.dev",
+    "MAX_FILE_BYTES": 26214400,
+    "MAX_BUNDLE_BYTES": 104857600,
+    "MAX_ZIP_UPLOAD_BYTES": 20971520,
+  },
+
+  "routes": [
+    { "pattern": "folio.tlmtech.dev", "custom_domain": true },
+    { "pattern": "folio-usercontent.tlmtech.dev", "custom_domain": true },
+  ],
+
+  "triggers": { "crons": ["0 4 * * *"] },
+
+  "observability": { "enabled": true },
+}
