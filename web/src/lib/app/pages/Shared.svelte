@@ -1,6 +1,6 @@
 <!-- Shared with links: every share link of the signed-in user, with filters and quick actions. -->
 <script lang="ts">
-  import { Sheet } from '#lib/canvas/index.ts';
+  import { Chips, Confirm, Sheet, Tool, type ConfirmRequest } from '#lib/canvas/index.ts';
   import { onMount } from 'svelte';
   import { Link, Sliders, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
@@ -8,21 +8,12 @@
   import ItemIcon from '#lib/app/ItemIcon.svelte';
   import { expiryLabel, permissionTone, shareStatus } from '#lib/app/share/share.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
-  import {
-    Badge,
-    ConfirmDialog,
-    EmptyState,
-    Icon,
-    IconButton,
-    SegmentedControl,
-    Table,
-  } from '#lib/components/index.ts';
+  import { Badge, EmptyState, Icon, Table } from '#lib/components/index.ts';
   import { store, type Share } from '#lib/store/index.ts';
 
   type Filter = 'all' | 'soon' | 'ended';
   let filter = $state<Filter>('all');
-  let revoking = $state<Share | null>(null);
-  let revokeOpen = $state(false);
+  let ask = $state<ConfirmRequest | null>(null);
 
   /** Every share, including revoked and expired ones (the tree only has the active markers). */
   let all = $state<Share[]>([]);
@@ -63,23 +54,25 @@
         : rows.filter((r) => r.status === 'expired' || r.status === 'revoked'),
   );
 
-  function askRevoke(s: Share) {
-    revoking = s;
-    revokeOpen = true;
-  }
-  async function revoke() {
-    if (!revoking) return;
-    const s = revoking;
-    revoking = null;
-    try {
-      await store.shares.revoke(s.id);
-      toast('Link revoked');
-      await load();
-    } catch (e) {
-      toast.error('Could not revoke the link', {
-        description: e instanceof Error ? e.message : undefined,
-      });
-    }
+  function askRevoke(s: Share, anchor: Element) {
+    ask = {
+      anchor,
+      side: 'left',
+      align: 'center',
+      message: 'Anyone using it sees “not found” right away. This can’t be undone.',
+      confirmLabel: 'Revoke link',
+      run: async () => {
+        try {
+          await store.shares.revoke(s.id);
+          toast('Link revoked');
+          await load();
+        } catch (e) {
+          toast.error('Could not revoke the link', {
+            description: e instanceof Error ? e.message : undefined,
+          });
+        }
+      },
+    };
   }
 </script>
 
@@ -88,11 +81,10 @@
 <Sheet title="Shared links" size="wide">
   {#snippet glyph()}<Icon icon={Link} size="sm" />{/snippet}
   {#snippet actions()}
-    <SegmentedControl
-      size="sm"
-      aria-label="Filter links"
+    <Chips
+      label="Filter links"
       value={filter}
-      onValueChange={(v) => v && (filter = v as Filter)}
+      onValueChange={(v) => (filter = v as Filter)}
       options={[
         { value: 'all', label: `All ${counts.all}` },
         { value: 'soon', label: `Expiring ${counts.soon}` },
@@ -145,17 +137,19 @@
                 <td data-align="end">
                   <span class="actions">
                     {#if status === 'active' || status === 'expiring'}
-                      <IconButton
+                      <Tool
                         size="sm"
                         icon={Sliders}
-                        label="Edit links of {item.name}"
-                        onclick={() => ui.shareItem(item)}
+                        label="Edit links"
+                        hint="Permission, expiry, new links for {item.name}"
+                        onclick={(e) => ui.shareItem(item, e.currentTarget as Element)}
                       />
-                      <IconButton
+                      <Tool
                         size="sm"
                         icon={Trash}
+                        tone="danger"
                         label="Revoke link"
-                        onclick={() => askRevoke(share)}
+                        onclick={(e) => askRevoke(share, e.currentTarget as Element)}
                       />
                     {/if}
                   </span>
@@ -188,14 +182,7 @@
     {/if}
   </div>
 </Sheet>
-<ConfirmDialog
-  bind:open={revokeOpen}
-  tone="danger"
-  title="Revoke this link?"
-  description="Anyone using it will see a “not found” page right away. This cannot be undone."
-  confirmLabel="Revoke link"
-  onconfirm={revoke}
-/>
+<Confirm bind:request={ask} />
 
 <style>
   .page {

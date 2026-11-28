@@ -21,7 +21,7 @@ import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
 import { setHtml, withInlineStylesAllowed } from '../csp.ts';
-import { isDark } from './theme.ts';
+import { scheme, onSchemeChange } from '../theme.svelte.ts';
 
 const languages: Record<string, unknown> = {
   bash,
@@ -126,7 +126,7 @@ export function renderMarkdown(source: string): string {
 let mermaidReady: Promise<typeof import('mermaid').default> | undefined;
 let mermaidDark: boolean | undefined;
 async function loadMermaid() {
-  const dark = isDark();
+  const dark = scheme.dark;
   if (!mermaidReady || mermaidDark !== dark) {
     mermaidDark = dark;
     mermaidReady = import('mermaid').then(({ default: mermaid }) => {
@@ -143,11 +143,37 @@ async function loadMermaid() {
 }
 let seq = 0;
 
+// Rendered diagrams are drawn in the scheme of the moment: when it flips, they go back to their source and render again.
+const live = new Set<HTMLElement>();
+let watching = false;
+function watchScheme() {
+  if (watching) return;
+  watching = true;
+  onSchemeChange(() => {
+    for (const root of live) {
+      if (!root.isConnected) {
+        live.delete(root);
+        continue;
+      }
+      for (const el of root.querySelectorAll<HTMLElement>('[data-mermaid-done]')) {
+        const pre = document.createElement('pre');
+        pre.textContent = el.dataset.mermaidSrc ?? '';
+        el.replaceChildren(pre);
+        el.removeAttribute('data-mermaid-done');
+        el.setAttribute('data-mermaid', '');
+      }
+      void enhance(root);
+    }
+  });
+}
+
 /** Replaces math and mermaid placeholders inside `root`. Safe to call again after the HTML changes. */
 export async function enhance(
   root: HTMLElement,
   isStale: () => boolean = () => false,
 ): Promise<void> {
+  watchScheme();
+  live.add(root);
   const maths = [...root.querySelectorAll<HTMLElement>('[data-math]')];
   const diagrams = [...root.querySelectorAll<HTMLElement>('[data-mermaid]')];
   const jobs: Promise<void>[] = [];
@@ -198,6 +224,7 @@ export async function enhance(
           );
           el.removeAttribute('data-mermaid');
           el.setAttribute('data-mermaid-done', '');
+          el.dataset.mermaidSrc = src;
         } catch (e) {
           document.getElementById(`d${id}`)?.remove();
           el.setAttribute(

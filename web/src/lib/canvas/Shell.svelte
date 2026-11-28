@@ -12,12 +12,10 @@
   import { Keyboard, Settings, Shield, SignOut, SunMoon } from '#lib/icons/index.ts';
   import { Avatar, type MenuEntry } from '#lib/components/index.ts';
   import { undoTrash } from '#lib/app/actions.ts';
-  import MoveDialog from '#lib/app/MoveDialog.svelte';
-  import NewFolderDialog from '#lib/app/NewFolderDialog.svelte';
-  import ShareDialog from '#lib/app/ShareDialog.svelte';
-  import ShortcutsDialog from '#lib/app/ShortcutsDialog.svelte';
+  import MoveFlyout from '#lib/app/MoveFlyout.svelte';
+  import ShareFlyout from '#lib/app/ShareFlyout.svelte';
   import { defineShortcuts } from '#lib/app/shortcuts.ts';
-  import { ui } from '#lib/app/ui.svelte.ts';
+  import { trackActions, ui } from '#lib/app/ui.svelte.ts';
   import { store } from '#lib/store/index.ts';
   import { pasteFiles, uploadFromTransfer } from '#lib/store/upload.svelte.ts';
   import UploadTray from '#lib/app/UploadTray.svelte';
@@ -66,6 +64,9 @@
     else if (v === 'shortcuts') ui.shortcuts = true;
     else void store.logout();
   }
+
+  // Flyouts without a trigger of their own anchor to whatever the user just pressed.
+  onMount(trackActions);
 
   // The trash list feeds the badge in Places; the tree has no trashed items.
   onMount(() => void store.loadTrash().catch(() => {}));
@@ -192,10 +193,8 @@
 <Stage />
 <UploadTray />
 <SyncStatus />
-<ShortcutsDialog />
-<NewFolderDialog />
-<MoveDialog />
-<ShareDialog />
+<MoveFlyout />
+<ShareFlyout />
 
 <style>
   .graph {

@@ -1,6 +1,6 @@
 <!--
   CSV grid: A1 column letters, row numbers, sticky header row and row-number column.
-  Click / shift-click / drag / arrow keys select a range (shown as an A1 ref in the toolbar).
+  Click / shift-click / drag / arrow keys select a range (shown as an A1 ref in the status line).
   Edit mode (`editable`): Enter or F2 edits a cell, typing replaces it, Delete clears, add/remove row/column.
   Virtualised: only the rows in (and just around) the viewport are in the DOM; spacer rows keep the scroll height.
   Pure: `value` is the CSV text (two-way), `onchange` fires after each edit.
@@ -8,7 +8,9 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { ArrowDownToLine, ArrowRightToLine, Columns, Rows } from '#lib/icons/index.ts';
-  import { IconButton } from '#lib/components/index.ts';
+  import Tool from '#lib/canvas/Tool.svelte';
+  import HeaderTools from './HeaderTools.svelte';
+  import Tray from './Tray.svelte';
   import { colName, inBox, rangeRef, type Box } from './cells.ts';
   import { parseCsv, toCsv } from './csv.ts';
 
@@ -216,38 +218,32 @@
 
 <svelte:window onpointerup={() => (dragging = false)} />
 
-<div class="sheet">
-  <div class="bar" role="toolbar" aria-label="Sheet toolbar">
-    <output class="ref" aria-label="Selected range">{ref ?? 'No selection'}</output>
-    <span class="val" class:hint={!cur}>
-      {#if cur && box && ref && box.r1 === box.r2 && box.c1 === box.c2}
-        {cell(box.r1, box.c1) || 'empty'}
-      {:else if cur}
-        {(box!.r2 - box!.r1 + 1) * (box!.c2 - box!.c1 + 1)} cells
-      {:else}
-        Click a cell, shift-click or drag a range, or use the arrow keys
-      {/if}
-    </span>
-    {#if editable}
-      <IconButton size="sm" icon={ArrowDownToLine} label="Add row below" onclick={addRow} />
-      <IconButton size="sm" icon={ArrowRightToLine} label="Add column right" onclick={addCol} />
-      <IconButton
-        size="sm"
-        icon={Rows}
-        label="Remove row"
-        disabled={!cur || nRows < 2}
-        onclick={delRows}
-      />
-      <IconButton
-        size="sm"
-        icon={Columns}
-        label="Remove column"
-        disabled={!cur || nCols < 2}
-        onclick={delCols}
-      />
-    {/if}
-  </div>
+{#if editable}<HeaderTools tools={editTools} />{/if}
 
+{#snippet editTools(size: 'sm' | 'md', side: 'left' | 'bottom')}
+  <Tray label="Rows and columns">
+    <Tool icon={ArrowDownToLine} label="Add row below" onclick={addRow} {size} {side} />
+    <Tool icon={ArrowRightToLine} label="Add column right" onclick={addCol} {size} {side} />
+    <Tool
+      icon={Rows}
+      label="Remove row"
+      disabled={!cur || nRows < 2}
+      onclick={delRows}
+      {size}
+      {side}
+    />
+    <Tool
+      icon={Columns}
+      label="Remove column"
+      disabled={!cur || nCols < 2}
+      onclick={delCols}
+      {size}
+      {side}
+    />
+  </Tray>
+{/snippet}
+
+<div class="sheet" data-fill-window>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
     class="scroll"
@@ -335,6 +331,18 @@
       </tbody>
     </table>
   </div>
+  <div class="status">
+    {#if ref}<output class="ref" aria-label="Selected range">{ref}</output>{/if}
+    <span class="val" class:hint={!cur}>
+      {#if cur && box && ref && box.r1 === box.r2 && box.c1 === box.c2}
+        {cell(box.r1, box.c1) || 'empty'}
+      {:else if cur}
+        {(box!.r2 - box!.r1 + 1) * (box!.c2 - box!.c1 + 1)} cells
+      {:else}
+        {nRows} rows × {nCols} columns
+      {/if}
+    </span>
+  </div>
 </div>
 
 <style>
@@ -342,33 +350,24 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    height: 70dvh; /* outside a window; a window's body overrides it to fill */
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-md);
-    overflow: hidden;
-    max-height: 100%;
   }
-  :global([data-bare]) .sheet {
-    border-radius: var(--radius);
-    box-shadow: none;
-  }
-  .bar {
+  /* a slim status line, not a card: the selection's A1 reference and what is in it */
+  .status {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2);
-    border-bottom: 1px solid var(--color-border);
+    gap: var(--space-3);
+    min-height: var(--control-sm);
+    padding: 0 var(--space-3);
+    border-top: 1px solid var(--color-border);
+    font: var(--type-caption);
+    color: var(--color-fg-muted);
   }
   .ref {
-    min-width: calc(var(--control-md) * 2); /* fits "AA100:AB200" without jumping */
-    padding-inline: var(--space-2);
-    height: var(--control-sm);
-    display: inline-flex;
-    align-items: center;
-    background: var(--color-bg-subtle);
-    border-radius: var(--radius-sm);
     font: var(--type-code);
+    font-size: inherit;
+    color: var(--color-fg);
   }
   .val {
     flex: 1;
@@ -376,7 +375,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font: var(--type-ui);
   }
   .val.hint {
     color: var(--color-fg-subtle);
@@ -384,12 +382,11 @@
   .scroll {
     flex: 1;
     min-height: 0;
-    max-height: 70dvh; /* when stacked on narrow screens the page scrolls instead */
     overflow: auto;
     outline: none;
     scroll-padding: var(--control-sm) calc(var(--control-md) + var(--space-2)) 0 var(--control-md);
   }
-  .sheet:has(.scroll:focus-visible) {
+  .scroll:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: -2px;
   }

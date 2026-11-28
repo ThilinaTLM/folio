@@ -20,7 +20,8 @@ export { default as RadioGroup } from './RadioGroup.svelte';
 export { default as Switch } from './Switch.svelte';
 export { default as SegmentedControl } from './SegmentedControl.svelte';
 // Overlays
-export { default as Menu, type MenuEntry } from './Menu.svelte';
+export { default as Menu, type MenuEntry, type MenuGroup } from './Menu.svelte';
+export { default as ActionGrid } from './ActionGrid.svelte';
 export { default as MenuEntries } from './MenuEntries.svelte';
 export { default as ContextMenu } from './ContextMenu.svelte';
 export { default as Popover } from './Popover.svelte';

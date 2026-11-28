@@ -1,6 +1,7 @@
 <!-- "Move to…" / "Copy to…": pick a destination folder from a searchable list. -->
 <script lang="ts">
-  import { Button, Dialog, FolderIcon, SearchInput } from '#lib/components/index.ts';
+  import { Button, FolderIcon, SearchInput } from '#lib/components/index.ts';
+  import { Flyout } from '#lib/canvas/index.ts';
   import { fuzzyScore, store, type Folder } from '#lib/store/index.ts';
   import { moveInto } from './actions.ts';
   import { ui } from './ui.svelte.ts';
@@ -41,14 +42,29 @@
   }
 </script>
 
-<Dialog
+<Flyout
   bind:open={ui.moveOpen}
-  title={ui.moveCopy ? 'Copy to…' : 'Move to…'}
-  description={ui.moveTargets.length === 1
-    ? ui.moveTargets[0]?.name
-    : `${ui.moveTargets.length} items`}
+  anchor={ui.moveAnchor}
+  align="center"
+  size="lg"
+  title="{ui.moveCopy ? 'Copy' : 'Move'} {ui.moveTargets.length === 1
+    ? `“${ui.moveTargets[0]?.name}”`
+    : `${ui.moveTargets.length} items`} to…"
 >
-  <SearchInput bind:value={query} placeholder="Search folders" label="Search folders" />
+  <div
+    role="presentation"
+    onkeydown={(e) => {
+      if (e.key === 'Enter' && target) (e.preventDefault(), confirm());
+      else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        (e.currentTarget as HTMLElement).parentElement
+          ?.querySelector<HTMLElement>('.folders button')
+          ?.focus();
+      }
+    }}
+  >
+    <SearchInput size="sm" bind:value={query} placeholder="Search folders" label="Search folders" />
+  </div>
   <ul class="folders" role="listbox" aria-label="Destination">
     {#each options as o (o.folder.id)}
       <li role="option" aria-selected={target === o.folder.id}>
@@ -60,6 +76,18 @@
             target = o.folder.id;
             confirm();
           }}
+          onkeydown={(e) => {
+            const to =
+              e.key === 'ArrowDown'
+                ? e.currentTarget.closest('li')?.nextElementSibling
+                : e.key === 'ArrowUp'
+                  ? e.currentTarget.closest('li')?.previousElementSibling
+                  : null;
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              to?.querySelector('button')?.focus();
+            }
+          }}
         >
           <FolderIcon size={16} color={o.folder.color} emoji={o.folder.icon} />
           <span>{o.folder.id === store.rootId ? 'My files' : query ? o.path : o.folder.name}</span>
@@ -70,22 +98,21 @@
     {/each}
   </ul>
   {#snippet footer()}
-    <Button variant="ghost" onclick={() => (ui.moveOpen = false)}>Cancel</Button>
-    <Button variant="primary" disabled={!target} onclick={confirm}
+    <Button size="sm" variant="secondary" disabled={!target} onclick={confirm}
       >{ui.moveCopy ? 'Copy here' : 'Move here'}</Button
     >
   {/snippet}
-</Dialog>
+</Flyout>
 
 <style>
   .folders {
-    height: calc(var(--control-md) * 7);
-    margin: var(--space-3) 0 0;
+    height: calc(var(--control-md) * 6);
+    margin: 0;
     padding: var(--space-1);
     overflow: auto;
     list-style: none;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-sm);
   }
   button {
     display: flex;
@@ -106,8 +133,13 @@
     background: var(--color-surface-hover);
   }
   [aria-selected='true'] button {
-    background: var(--color-accent-subtle);
-    color: var(--color-accent-text);
+    background: var(--color-surface-active);
+    color: var(--color-fg);
+    font-weight: var(--weight-strong);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
   }
   .none {
     padding: var(--space-3);

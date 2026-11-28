@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Sheet, Tool } from '#lib/canvas/index.ts';
+  import { Confirm, Sheet, Tool, type ConfirmRequest } from '#lib/canvas/index.ts';
   import { Restore, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
-  import { Button, ConfirmDialog, EmptyState, Icon, Table } from '#lib/components/index.ts';
+  import { Button, EmptyState, Icon, Table } from '#lib/components/index.ts';
   import { formatDateTime, plural, relativeTime } from '#lib/app/format.ts';
   import ItemIcon from '#lib/app/ItemIcon.svelte';
   import { store, type TrashEntry } from '#lib/store/index.ts';
@@ -15,9 +15,28 @@
       .loadTrash()
       .catch((e) => (loadError = e instanceof Error ? e.message : 'Could not load the trash'));
   });
-  let confirmEmpty = $state(false);
-  let confirmOne = $state(false);
-  let target = $state<TrashEntry | null>(null);
+  let ask = $state<ConfirmRequest | null>(null);
+
+  function askEmpty(anchor: Element) {
+    ask = {
+      anchor,
+      side: 'bottom',
+      align: 'end',
+      message: `${plural(entries.length, 'item')} will be deleted permanently. This can’t be undone.`,
+      confirmLabel: 'Empty trash',
+      run: () => void store.emptyTrash().done.then((ok) => ok && toast('Trash emptied')),
+    };
+  }
+  function askDelete(e: TrashEntry, anchor: Element) {
+    ask = {
+      anchor,
+      side: 'bottom',
+      align: 'end',
+      message: `Delete “${e.item.name}” forever? This can’t be undone.`,
+      confirmLabel: 'Delete forever',
+      run: () => void store.deleteForever(e.item).then((ok) => ok && toast('Deleted forever')),
+    };
+  }
 
   function restore(e: TrashEntry) {
     void store.restore(e.item).then((ok) => ok && toast(`Restored “${e.item.name}”`));
@@ -36,7 +55,7 @@
       tone="danger"
       side="bottom"
       disabled={!entries.length}
-      onclick={() => (confirmEmpty = true)}
+      onclick={(e) => askEmpty(e.currentTarget as Element)}
     />
   {/snippet}
   <div class="page">
@@ -71,10 +90,7 @@
                   size="sm"
                   variant="ghost"
                   icon={Trash}
-                  onclick={() => {
-                    target = e;
-                    confirmOne = true;
-                  }}>Delete forever</Button
+                  onclick={(ev) => askDelete(e, ev.currentTarget as Element)}>Delete forever</Button
                 >
               </td>
             </tr>
@@ -94,26 +110,7 @@
     {/if}
   </div>
 </Sheet>
-<ConfirmDialog
-  bind:open={confirmEmpty}
-  tone="danger"
-  title="Empty trash?"
-  description="{plural(entries.length, 'item')} will be deleted permanently. This can't be undone."
-  confirmLabel="Empty trash"
-  onconfirm={() => {
-    void store.emptyTrash().done.then((ok) => ok && toast('Trash emptied'));
-  }}
-/>
-<ConfirmDialog
-  bind:open={confirmOne}
-  tone="danger"
-  title="Delete “{target?.item.name ?? ''}” forever?"
-  description="This can't be undone."
-  confirmLabel="Delete forever"
-  onconfirm={() => {
-    if (target) void store.deleteForever(target.item).then((ok) => ok && toast('Deleted forever'));
-  }}
-/>
+<Confirm bind:request={ask} />
 
 <style>
   .page {

@@ -15,10 +15,16 @@
     MenuSubTrigger,
   } from '@ui-sdk/svelte/menu';
   import { displayKey } from '#lib/keys.ts';
+  import ActionGrid from './ActionGrid.svelte';
   import Icon from './Icon.svelte';
   import type { MenuEntry } from './Menu.svelte';
 
   let { items }: { items: MenuEntry[] } = $props();
+
+  /** Menus whose entries carry a `group` render as an action grid; everything else is a plain list. */
+  const grid = $derived(
+    items.some((e) => (e.type ?? 'item') === 'item' && 'group' in e && e.group),
+  );
 
   type Node = MenuEntry | { type: 'group'; label: string; items: MenuEntry[] };
 
@@ -75,4 +81,8 @@
   {/each}
 {/snippet}
 
-{@render entries(items)}
+{#if grid}
+  <ActionGrid {items} />
+{:else}
+  {@render entries(items)}
+{/if}

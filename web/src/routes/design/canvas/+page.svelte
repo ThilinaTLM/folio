@@ -2,20 +2,41 @@
   import {
     Bell,
     Close,
+    Code,
+    Columns,
     Copy,
+    Download,
+    Duplicate,
+    ExternalLink,
+    Eye,
     FileText,
     FolderPlus,
     Maximize,
+    Move,
     More,
     MoreVertical,
+    Pencil,
     Pin,
     Share,
     Trash,
     Upload,
   } from '#lib/icons/index.ts';
   import '#lib/styles/canvas.css';
-  import { Panel, Places, Pod, Tool, WindowGlyph } from '#lib/canvas/index.ts';
-  import { FolderIcon, Icon, type MenuEntry } from '#lib/components/index.ts';
+  import {
+    Chips,
+    Confirm,
+    Flyout,
+    InlineName,
+    Panel,
+    Places,
+    Pod,
+    Tool,
+    WindowGlyph,
+    type ConfirmRequest,
+  } from '#lib/canvas/index.ts';
+  import { newMenu } from '#lib/app/actions.ts';
+  import Tray from '#lib/app/viewers/Tray.svelte';
+  import { Button, FolderIcon, Icon, type MenuEntry } from '#lib/components/index.ts';
   import PageHeader from '#lib/design/PageHeader.svelte';
   import Section from '#lib/design/Section.svelte';
 
@@ -26,7 +47,61 @@
     { type: 'separator' },
     { value: 'trash', label: 'Move to trash', icon: Trash, danger: true },
   ];
+  const fileMenu: MenuEntry[] = [
+    { type: 'label', label: 'q3-review.md' },
+    { value: 'open', label: 'Open', icon: ExternalLink, group: 'tiles' },
+    { value: 'share', label: 'Share', icon: Share, group: 'tiles' },
+    { value: 'download', label: 'Download', icon: Download, group: 'tiles' },
+    { value: 'rename', label: 'Rename', icon: Pencil, shortcut: 'f2', group: 'tiles' },
+    { value: 'move', label: 'Move to', icon: Move, group: 'tiles' },
+    { value: 'copy', label: 'Copy to', icon: Duplicate, group: 'tiles' },
+    { value: 'trash', label: 'Move to trash', icon: Trash, danger: true, shortcut: 'delete' },
+  ];
+  const swatch = (name: string, current = false): MenuEntry => ({
+    value: `color:${name}`,
+    label: name[0].toUpperCase() + name.slice(1),
+    group: 'swatches',
+    color: `var(--color-folder-${name})`,
+    current,
+  });
+  const folderMenu: MenuEntry[] = [
+    { type: 'label', label: 'acme' },
+    { value: 'open', label: 'Open', icon: ExternalLink, group: 'tiles' },
+    { value: 'share', label: 'Share', icon: Share, group: 'tiles' },
+    { value: 'rename', label: 'Rename', icon: Pencil, group: 'tiles' },
+    { value: 'pin', label: 'Pin', icon: Pin, group: 'tiles' },
+    { value: 'color:', label: 'Default', group: 'swatches' },
+    swatch('pink', true),
+    swatch('red'),
+    swatch('green'),
+    swatch('blue'),
+    { value: 'trash', label: 'Move to trash', icon: Trash, danger: true },
+  ];
   let lastAction = $state('none yet');
+  let gridAction = $state('none yet');
+
+  let flyoutOpen = $state(false);
+  let flyoutAnchor = $state<HTMLElement>();
+  let expiry = $state<string | null>('week');
+  let ask = $state<ConfirmRequest | null>(null);
+  let confirmed = $state('nothing yet');
+
+  let renaming = $state(false);
+  let renamed = $state('q3-review.md');
+  function validate(name: string) {
+    if (name.toLowerCase() === 'taken') return 'A file with that name already exists.';
+    renamed = name;
+    renaming = false;
+  }
+
+  let chip = $state<string | null>('week');
+  const chipOptions = [
+    { value: 'day', label: '1 day' },
+    { value: 'week', label: '7 days' },
+    { value: 'never', label: 'Never' },
+    { value: 'custom', label: 'Custom' },
+  ];
+  let mode = $state('preview');
   const glyphs = ['prev', 'next', 'min', 'max', 'restore', 'close', 'search'] as const;
 </script>
 
@@ -220,7 +295,7 @@
     </div>
     <div class="tool-cell">
       <Pod><Tool icon={More} label="More" {menu} onAction={(v) => (lastAction = v)} /></Pod>
-      <span>menu · last: {lastAction}</span>
+      <span>plain list · last: {lastAction}</span>
     </div>
     <div class="tool-cell">
       <Pod>
@@ -235,6 +310,10 @@
       <span>disabled</span>
     </div>
   </div>
+  <p class="note">
+    The menu above is a plain list, for menus that are not about items (Account). Menus about files
+    and folders are an action grid, below.
+  </p>
   {@render code(`<Tool icon={Upload} label="Upload" hint="Add files to this folder" shortcut="u" onclick={…} />
 <Tool icon={Maximize} label="Full viewport" pressed={full} />
 <Tool icon={Upload} label="Upload" tone="accent" />            <!-- the one primary action -->
@@ -256,6 +335,195 @@
     </li>
     <li>One accent tool per screen.</li>
   </ul>
+</Section>
+
+<Section
+  id="action-grid"
+  title="Action grid"
+  description="Entries with a group make a menu an action grid: tiles for safe actions, swatches for colours, rows (danger last). Tool menus and the context menu render it themselves."
+>
+  <div class="tools">
+    <div class="tool-cell">
+      <Pod
+        ><Tool
+          icon={More}
+          label="File actions"
+          menu={fileMenu}
+          onAction={(v) => (gridAction = `file ${v}`)}
+        /></Pod
+      >
+      <span>file: tiles + danger row</span>
+    </div>
+    <div class="tool-cell">
+      <Pod
+        ><Tool
+          icon={More}
+          label="Folder actions"
+          menu={folderMenu}
+          onAction={(v) => (gridAction = `folder ${v}`)}
+        /></Pod
+      >
+      <span>folder: tiles + swatches + row</span>
+    </div>
+    <div class="tool-cell">
+      <Pod
+        ><Tool
+          icon={FolderPlus}
+          label="New"
+          menu={newMenu}
+          onAction={(v) => (gridAction = `new ${v}`)}
+        /></Pod
+      >
+      <span>+ menu (newMenu)</span>
+    </div>
+  </div>
+  <p class="note">lastAction: {gridAction}</p>
+  {@render code(`const menu: MenuEntry[] = [
+  { type: 'label', label: 'acme' },
+  { value: 'share', label: 'Share', icon: Share, group: 'tiles' },
+  { value: 'color:pink', label: 'Pink', group: 'swatches', color: 'var(--color-folder-pink)', current: true },
+  { value: 'trash', label: 'Move to trash', icon: Trash, danger: true },   // ungrouped = a row
+];
+<Tool icon={More} label="More" {menu} onAction={run} />   // in the app: itemMenu(items) + runItemAction`)}
+</Section>
+
+<Section
+  id="flyout"
+  title="Flyout"
+  description="An anchored card instead of a centred dialog: it grows from the control, Esc or a click outside closes it. Under 760px it becomes a bottom sheet."
+>
+  <div class="tools">
+    <div class="tool-cell">
+      <Pod
+        ><Tool
+          icon={Share}
+          label="Share"
+          pressed={flyoutOpen}
+          onclick={(e) => {
+            flyoutAnchor = e.currentTarget as HTMLElement;
+            flyoutOpen = true;
+          }}
+        /></Pod
+      >
+      <span>opens a flyout</span>
+    </div>
+  </div>
+  <Flyout bind:open={flyoutOpen} anchor={flyoutAnchor} title="Share link">
+    <Chips label="Expires" options={chipOptions.slice(0, 3)} bind:value={expiry} />
+    {#snippet footer()}
+      <Button variant="ghost" onclick={() => (flyoutOpen = false)}>Done</Button>
+    {/snippet}
+  </Flyout>
+  {@render code(`<Tool icon={Share} label="Share" onclick={(e) => { anchor = e.currentTarget; open = true; }} />
+<Flyout bind:open {anchor} title="Share link" side="bottom" align="start">
+  <Chips label="Expires" options={…} bind:value />
+  {#snippet footer()}<Button variant="ghost">Done</Button>{/snippet}
+</Flyout>`)}
+</Section>
+
+<Section
+  id="confirm"
+  title="Confirm in place"
+  description="A tiny flyout at the pressed control, only for what cannot be undone. Focus starts on Cancel."
+>
+  <div class="tools">
+    <div class="tool-cell">
+      <Pod
+        ><Tool
+          icon={Trash}
+          label="Delete forever"
+          tone="danger"
+          onclick={(e) =>
+            (ask = {
+              anchor: e.currentTarget as HTMLElement,
+              message: 'Delete q3-review.md forever?',
+              confirmLabel: 'Delete',
+              run: () => {
+                confirmed = 'deleted';
+              },
+            })}
+        /></Pod
+      >
+      <span>result: {confirmed}</span>
+    </div>
+  </div>
+  <Confirm bind:request={ask} />
+  {@render code(`let ask = $state<ConfirmRequest | null>(null);
+<Tool … onclick={(e) => (ask = { anchor: e.currentTarget as HTMLElement, message: 'Delete forever?', confirmLabel: 'Delete', run: del })} />
+<Confirm bind:request={ask} />`)}
+</Section>
+
+<Section
+  id="inline-name"
+  title="Inline name"
+  description="Rename where the name is drawn. Enter commits, Esc cancels, leaving commits. A returned message keeps the field open. Try an empty name or “taken”."
+>
+  <div class="stage">
+    {#if renaming}
+      <InlineName
+        value={renamed}
+        select="stem"
+        label="New name"
+        onsubmit={validate}
+        oncancel={() => (renaming = false)}
+      />
+    {:else}
+      <Button variant="ghost" onclick={() => (renaming = true)}>{renamed}</Button>
+    {/if}
+  </div>
+  {@render code(`<InlineName value={item.name} select="stem" label="New name"
+  onsubmit={(n) => (n === 'taken' ? 'Already exists.' : save(n))} oncancel={…} />`)}
+</Section>
+
+<Section
+  id="chips"
+  title="Chips"
+  description="A compact single choice for a few short options. Arrow keys move the choice; the group is one tab stop."
+>
+  <div class="stage"><Chips label="Expires" options={chipOptions} bind:value={chip} /></div>
+  <p class="note">chosen: {chip}</p>
+  {@render code(
+    `<Chips label="Expires" options={[{ value: 'week', label: '7 days' }, { value: 'custom', label: 'Custom' }]} bind:value />`,
+  )}
+</Section>
+
+<Section
+  id="tray"
+  title="Tray"
+  description="A soft tray of small icon Tools, like a file window's mode switch. The current one is a paper button (pressed), never an accent fill."
+>
+  <div class="stage">
+    <Tray label="View mode">
+      <Tool
+        icon={Eye}
+        label="Preview"
+        size="sm"
+        side="bottom"
+        pressed={mode === 'preview'}
+        onclick={() => (mode = 'preview')}
+      />
+      <Tool
+        icon={Columns}
+        label="Split"
+        size="sm"
+        side="bottom"
+        pressed={mode === 'split'}
+        onclick={() => (mode = 'split')}
+      />
+      <Tool
+        icon={Code}
+        label="Source"
+        size="sm"
+        side="bottom"
+        pressed={mode === 'source'}
+        onclick={() => (mode = 'source')}
+      />
+    </Tray>
+  </div>
+  {@render code(`<Tray label="View mode">
+  <Tool icon={Eye} label="Preview" size="sm" pressed={mode === 'preview'} onclick={…} />
+  <Tool icon={Code} label="Source" size="sm" pressed={mode === 'source'} onclick={…} />
+</Tray>`)}
 </Section>
 
 <Section

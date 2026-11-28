@@ -8,7 +8,10 @@
       {#snippet actions()}<Tool icon={…} label="Empty trash" side="bottom" … />{/snippet}
       …content…
     </Sheet>
-  Header: glyph · title · meta (e.g. a save state) · actions · previous/next · minimise · maximise · close.
+  Header: glyph · title · lead (a mode switch, right after the title) · meta (e.g. a save state) · actions ·
+  previous/next · minimise · maximise · close.
+  `onrename` makes the title editable in place: click it while the window is focused, or press F2; Enter commits,
+  Esc cancels, blur commits; return a message to refuse the name (it shows under the title).
   No breadcrumb: the title is the window's name; the prompt says where it lives.
   `onclose` replaces the default close (e.g. to confirm unsaved changes).
   Keys, while focused: esc close (unless `canEscape` says no) · f maximise · m minimise · alt+← / alt+→ snap ·
@@ -29,7 +32,7 @@
 </script>
 
 <script lang="ts">
-  import { onMount, type Snippet } from 'svelte';
+  import { onMount, tick, type Snippet } from 'svelte';
   import { ui } from '#lib/app/ui.svelte.ts';
   import { defineShortcuts } from '#lib/app/shortcuts.ts';
   import { stage } from './stage.svelte.ts';
@@ -41,10 +44,14 @@
     title,
     glyph,
     meta,
+    lead,
     actions,
     children,
     size = 'reading',
+    flush = false,
     onclose,
+    onrename,
+    renaming = $bindable(false),
     canEscape = () => true,
     prev,
     next,
@@ -53,11 +60,19 @@
     glyph?: Snippet;
     /** Quiet text right after the title, e.g. "Saved". */
     meta?: Snippet;
+    /** Controls on the left, right after the title (a mode switch). */
+    lead?: Snippet;
     actions?: Snippet;
     children: Snippet;
     /** Body padding: roomy for reading, tighter for tables, sheets and diagrams. */
     size?: 'reading' | 'wide';
+    /** No body padding: the content (an editor) runs to the window's edges and fills its height. */
+    flush?: boolean;
     onclose?: () => void;
+    /** Makes the title editable in place. Returns an error message to refuse the name. */
+    onrename?: (name: string) => string | void;
+    /** The title is being edited (bindable, so a menu entry can start it). */
+    renaming?: boolean;
     canEscape?: () => boolean;
     prev?: { label: string; go: () => void };
     next?: { label: string; go: () => void };
@@ -74,6 +89,41 @@
   const titleId = `win-title-${id}`;
 
   let el = $state<HTMLElement>();
+
+  // ---- renaming the title in place ----------------------------------------------------------
+  let nameDraft = $state('');
+  let nameError = $state('');
+  let titleDown = false; // a pointer went down on the title of an already focused window
+  let renameTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Seeds and selects the input when it appears (however `renaming` was switched on). */
+  let openedAt = 0;
+  function openName(node: HTMLInputElement) {
+    nameDraft = title;
+    nameError = '';
+    openedAt = performance.now();
+    tick().then(() => {
+      node.focus();
+      node.select();
+    });
+  }
+  function startRename() {
+    if (onrename) renaming = true;
+  }
+  function stopRename() {
+    clearTimeout(renameTimer);
+    renaming = false;
+    nameError = '';
+    nameDraft = '';
+  }
+  /** Returns whether the name was taken (committed or unchanged). */
+  function commitRename(): boolean {
+    const name = nameDraft.trim();
+    if (!name || name === title) return (stopRename(), true);
+    const err = onrename?.(name);
+    if (err) return ((nameError = err), false);
+    stopRename();
+    return true;
+  }
 
   // Grow out of the node (or wherever it was opened from).
   onMount(() => {
@@ -116,6 +166,13 @@
         group: 'Window',
         when: () => focused && canEscape(),
         run: close,
+      },
+      {
+        keys: 'f2',
+        description: 'Rename',
+        group: 'Window',
+        when: () => focused && !!onrename && !renaming,
+        run: (e) => (e.preventDefault(), startRename()),
       },
       {
         keys: 'f',
@@ -175,6 +232,7 @@
   let moving = $state(false);
 
   function begin(e: PointerEvent, kind: 'move' | Edge) {
+    titleDown = kind === 'move' && !!onrename && focused && !!(e.target as Element).closest('h1');
     if (e.button !== 0 || wm.narrow || !win) return;
     if (
       kind === 'move' &&
@@ -223,6 +281,8 @@
   function end(e: PointerEvent) {
     if (!gesture || e.pointerId !== gesture.pid) return;
     if (gesture.live && gesture.kind === 'move' && wm.preview) wm.snap(id, wm.preview as WinState);
+    if (!gesture.live && titleDown) renameTimer = setTimeout(startRename, 260); // a double-click maximises instead
+    titleDown = false;
     wm.preview = null;
     gesture = null;
     moving = false;
@@ -243,6 +303,7 @@
     data-state={wm.narrow ? 'max' : mode}
     data-full={full ? '' : undefined}
     data-size={size}
+    data-flush={flush ? '' : undefined}
     data-moving={moving ? '' : undefined}
     style:left="{r.x}px"
     style:top="{r.y}px"
@@ -258,14 +319,51 @@
       onpointermove={drag}
       onpointerup={end}
       onpointercancel={end}
-      ondblclick={(e) =>
-        !(e.target as Element).closest('button, a') && !wm.narrow && wm.toggleMax(id)}
+      ondblclick={(e) => {
+        clearTimeout(renameTimer);
+        if (!(e.target as Element).closest('button, a, input') && !wm.narrow) wm.toggleMax(id);
+      }}
     >
       {#if glyph}<span class="glyph">{@render glyph()}</span>{/if}
       <span class="name">
-        <h1 id={titleId}>{title}</h1>
-        {#if meta}<span class="meta">{@render meta()}</span>{/if}
+        {#if renaming}
+          <span class="rename">
+            <input
+              class="title-input"
+              use:openName
+              bind:value={nameDraft}
+              aria-label="Name"
+              aria-invalid={nameError ? 'true' : undefined}
+              spellcheck="false"
+              autocomplete="off"
+              oninput={() => (nameError = '')}
+              onblur={(e) => {
+                if (!renaming) return;
+                // a menu that opened this hands focus back to its trigger a moment later: take it again
+                if (performance.now() - openedAt < 300) return void e.currentTarget.focus();
+                if (!commitRename()) stopRename();
+              }}
+              onkeydown={(e) => {
+                e.stopPropagation();
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  commitRename();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  stopRename();
+                  el?.focus({ preventScroll: true });
+                }
+              }}
+            />
+            {#if nameError}<span class="note" role="alert">{nameError}</span>{/if}
+          </span>
+        {:else}
+          <h1 id={titleId} data-renamable={onrename ? '' : undefined}>{title}</h1>
+        {/if}
       </span>
+      {#if lead}<span class="lead">{@render lead()}</span>{/if}
+      <span class="grow"></span>
+      {#if meta}<span class="meta">{@render meta()}</span>{/if}
       <span class="tools">
         {#if actions}{@render actions()}{/if}
         {#if prev || next}
@@ -379,6 +477,9 @@
       height var(--duration-slow) var(--ease-standard),
       box-shadow var(--duration-fast) var(--ease-standard);
   }
+  .window {
+    container: window-head / inline-size;
+  }
   .window[data-moving] {
     transition: none;
     user-select: none;
@@ -435,10 +536,60 @@
   }
   .name {
     display: flex;
-    flex: 1;
+    flex: 0 1 auto;
     align-items: center;
-    gap: var(--space-3);
+    min-width: 3rem; /* intrinsic: a sliver of the name always shows */
+  }
+  .grow {
+    flex: 1 1 0;
     min-width: 0;
+  }
+  .lead {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .window[data-focused] h1[data-renamable]:hover {
+    cursor: text;
+  }
+  .rename {
+    position: relative;
+    display: inline-flex;
+    min-width: 0;
+  }
+  /* the title's own font and box: editing it does not move anything */
+  .title-input {
+    field-sizing: content;
+    min-width: 8ch;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    color: var(--color-fg);
+    font: var(--type-label);
+    box-shadow: 0 1px 0 var(--color-fg-subtle); /* an underline that takes no space */
+    cursor: text;
+  }
+  .title-input[aria-invalid='true'] {
+    box-shadow: 0 1px 0 var(--color-danger);
+  }
+  .note {
+    position: absolute;
+    z-index: 3;
+    top: calc(100% + var(--space-2));
+    left: 0;
+    padding: var(--space-1) var(--space-2);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+    color: var(--color-danger);
+    font: var(--type-caption);
+    white-space: nowrap;
   }
   h1 {
     min-width: 0;
@@ -448,9 +599,27 @@
     white-space: nowrap;
     font: var(--type-label);
   }
+  /* meta (a save state) sits at the right, next to the window's tools */
   .meta {
     display: inline-flex;
     flex: none;
+  }
+  /* a narrow window drops previous / next from the header (j / k still work) */
+  @container window-head (max-width: 480px) {
+    .wnav {
+      display: none;
+    }
+  }
+  /* a small window moves the lead (mode switch, viewer tools) to a second row under the title */
+  @container window-head (max-width: 520px) {
+    .head {
+      flex-wrap: wrap;
+    }
+    .lead {
+      order: 10;
+      flex-basis: 100%;
+      padding-block-end: var(--space-1);
+    }
   }
 
   .frame {
@@ -472,6 +641,10 @@
   }
   .window[data-size='wide'] .body {
     padding: var(--space-4);
+  }
+  .window[data-flush] .body,
+  .window[data-flush][data-size] .body {
+    padding: 0;
   }
   .window[data-size='reading'] .body > :global(*) {
     max-width: var(--width-reading);

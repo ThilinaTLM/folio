@@ -12,7 +12,7 @@
   import { Warning } from '#lib/icons/index.ts';
   import { Icon, Spinner } from '#lib/components/index.ts';
   import CodeEditor from './CodeEditor.svelte';
-  import { isDark } from './theme.ts';
+  import { scheme } from '#lib/app/theme.svelte.ts';
 
   let {
     value = $bindable(''),
@@ -37,7 +37,9 @@
   const BLANK =
     '<mxfile><diagram name="Page-1"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>';
 
-  // Fixed for the lifetime of the frame: switching view <-> edit remounts it (see {#key} below).
+  // Fixed for the lifetime of the frame: switching view <-> edit, or the app's light / dark scheme, remounts it
+  // (see {#key} below). draw.io has no live theme message; the draft is safe because every edit is autosaved into
+  // `value` and `load()` sends it back to the new frame.
   const src = $derived.by(() => {
     const p = new URLSearchParams({
       embed: '1',
@@ -48,7 +50,7 @@
       stealth: '1',
       configure: '1',
     });
-    if (isDark()) p.set('dark', '1');
+    if (scheme.dark) p.set('dark', '1');
     if (editing) {
       p.set('ui', 'kennedy');
       p.set('saveAndExit', '0');
@@ -114,7 +116,8 @@
               'Georgia',
               'Lucida Console',
             ],
-            css: '',
+            // the page behind the diagram is Folio's surface, not draw.io's own white / near-black
+            css: `html, body, .geEditor, .geDiagramContainer, .geDiagramBackdrop, .geBackground, .geBackgroundPage { background-color: ${scheme.token('--color-surface')} !important; } .geDiagramContainer > div, .geDiagramContainer > svg { background-color: transparent !important; }`,
           },
         });
         break;
@@ -138,6 +141,7 @@
 
   $effect.pre(() => {
     void editing; // a new frame is coming; it announces itself with `init`
+    void scheme.dark;
     ready = false;
   });
 
@@ -177,8 +181,8 @@
     {/if}
   </div>
 {:else}
-  <div class="frame">
-    {#key editing}
+  <div class="frame" data-fill-window>
+    {#key `${editing}${scheme.dark}`}
       {#if assets === 'ok'}
         <iframe bind:this={frame} title={editing ? 'draw.io editor' : 'draw.io diagram'} {src}
         ></iframe>
@@ -191,11 +195,9 @@
 <style>
   .frame {
     position: relative;
-    height: 70dvh;
-    min-height: 24rem; /* a diagram needs room even in a short window */
+    height: 70dvh; /* outside a window; a window's body overrides it to fill */
+    min-height: 16rem;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
     overflow: hidden;
   }
   iframe {

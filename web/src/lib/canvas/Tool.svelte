@@ -82,7 +82,14 @@
       {:else if href}
         <a {...props} {...attrs} {href}>{@render face()}</a>
       {:else}
-        <button type="button" {...props} {...attrs} {disabled} {onclick}>{@render face()}</button>
+        <!-- aria-disabled, not disabled: a disabled button can't show its tooltip, and the tooltip says why -->
+        <button
+          type="button"
+          {...props}
+          {...attrs}
+          aria-disabled={disabled || undefined}
+          onclick={(e) => !disabled && onclick?.(e)}>{@render face()}</button
+        >
       {/if}
     {/snippet}
   </TooltipTrigger>

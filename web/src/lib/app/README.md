@@ -43,7 +43,7 @@ Content in components: `useText(() => file)` and `useRawUrl(() => file)` from `s
 
 - The canvas kit (graph, sheets, islands, tools, prompt) is in `lib/canvas`; this folder holds what screens share.
 - `UploadTray` (transfers in flight), `ItemList` (flat rows with path, used by Recent), `ItemIcon`, `ContextMenu`, `Markdown`.
-- Dialogs: `NewFolderDialog`, `MoveDialog` (move/copy), `ShareDialog`, `ShortcutsDialog`. Open with `ui.*` (`ui.svelte.ts`); the prompt is `ui.palette`.
+- Flyouts (anchored cards, no dialogs): `MoveFlyout` (move/copy), `ShareFlyout`; new folders are named on the graph (`new-folder.ts`), shortcuts are a window (`pages/Shortcuts.svelte`, `/shortcuts`). Open with `ui.*` (`ui.svelte.ts`); the prompt is `ui.palette`.
 - `actions.ts`: every item operation with its toast (`trashItems` with undo, `moveInto`, `copyPath`, `itemMenu`/`runItemAction`, `uploadFiles`...). Use these instead of calling the store from UI so feedback stays consistent.
 - `selection.svelte.ts`, `list-context.ts` (what rows need from their list), `dnd.svelte.ts` (drag onto a folder to move; Alt copies).
 - `viewers/`: pure components (content in, `onchange` out, no store). `MarkdownViewer`/`MarkdownEditor` (`Markdown.svelte`, `markdown-render.ts`: GFM, highlight.js, lazy Mermaid + KaTeX, DOMPurify), `SheetViewer` (virtualised, papaparse `csv.ts`, `editable`), `HtmlViewer` (`src` URL or `source` srcdoc, sandbox without allow-same-origin) / `HtmlEditor`, `ExcalidrawEditor` (lazy React island in `excalidraw/`), `DrawioEditor` (self-hosted iframe, embed protocol), `GenericViewer` (`name,size,contentType,url?,text?`), `CodeEditor`.

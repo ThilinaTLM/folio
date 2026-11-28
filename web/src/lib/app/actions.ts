@@ -12,16 +12,18 @@ import { loadBlob } from '#lib/store/content.ts';
 import { pickAndUpload } from '#lib/store/upload.svelte.ts';
 import {
   Copy,
+  FilePlus,
+  FolderPlus,
   Download,
   Duplicate,
   ExternalLink,
   Move,
-  Palette,
   Pencil,
   Pin,
   PinOff,
   Share,
   Trash,
+  Upload,
 } from '#lib/icons/index.ts';
 import { plural } from './format.ts';
 import { ui } from './ui.svelte.ts';
@@ -131,47 +133,58 @@ export function moveInto(items: Item[], targetId: string, copy = false) {
   return res.ok;
 }
 
-/** Context/“more” menu for one or more items. Pair with `runItemAction`. */
+/** The + menu: three tiles. Pass to `Tool menu` and run with `onNew` (FolderCanvas owns the handlers). */
+export const newMenu: MenuEntry[] = [
+  { value: 'folder', label: 'New folder', icon: FolderPlus, shortcut: 'n', group: 'tiles' },
+  { value: 'doc', label: 'New document', icon: FilePlus, group: 'tiles' },
+  { value: 'upload', label: 'Upload files', icon: Upload, shortcut: 'u', group: 'tiles' },
+];
+
+/**
+ * Context/“more” menu for one or more items, as an action grid: tiles for the safe actions, colour swatches for a
+ * folder, then rows (Move to trash). Pair with `runItemAction`.
+ */
 export function itemMenu(items: Item[]): MenuEntry[] {
   const one = items.length === 1 ? items[0] : null;
   const allPinned = items.every((i) => i.pinnedAt);
   const folderOnly = items.length === 1 && items[0].type === 'folder';
+  const tile = { group: 'tiles' } as const;
+  const current = folderOnly ? ((items[0] as { color?: string }).color ?? '') : null;
   return [
-    ...(one ? [{ value: 'open', label: 'Open', icon: ExternalLink } as MenuEntry] : []),
-    { value: 'share', label: 'Share', icon: Share, disabled: !one },
-    { value: 'download', label: 'Download', icon: Download },
-    { type: 'separator' },
+    { type: 'label', label: one ? one.name : plural(items.length, 'item') },
+    ...(one ? [{ value: 'open', label: 'Open', icon: ExternalLink, ...tile } as MenuEntry] : []),
+    { value: 'share', label: 'Share', icon: Share, disabled: !one, ...tile },
+    { value: 'download', label: 'Download', icon: Download, ...tile },
     ...(one
-      ? [{ value: 'rename', label: 'Rename', icon: Pencil, shortcut: 'f2' } as MenuEntry]
+      ? [{ value: 'rename', label: 'Rename', icon: Pencil, shortcut: 'f2', ...tile } as MenuEntry]
       : []),
-    { value: 'move', label: 'Move to', icon: Move },
-    { value: 'copy', label: 'Copy to', icon: Duplicate },
+    { value: 'move', label: 'Move to', icon: Move, ...tile },
+    { value: 'copy', label: 'Copy to', icon: Duplicate, ...tile },
     {
       value: allPinned ? 'unpin' : 'pin',
       label: allPinned ? 'Unpin' : 'Pin',
       icon: allPinned ? PinOff : Pin,
+      ...tile,
     },
+    ...(one ? [{ value: 'copy-path', label: 'Copy path', icon: Copy, ...tile } as MenuEntry] : []),
     ...(folderOnly
       ? [
           {
-            type: 'sub',
-            label: 'Color',
-            icon: Palette,
-            items: [
-              { value: 'color:', label: 'Default' },
-              ...folderColors.map((c) => ({
+            value: 'color:',
+            label: 'Default',
+            group: 'swatches',
+            current: current === '',
+          } as MenuEntry,
+          ...folderColors.map(
+            (c) =>
+              ({
                 value: `color:${c}`,
                 label: c[0].toUpperCase() + c.slice(1),
-              })),
-            ],
-          } as MenuEntry,
-        ]
-      : []),
-    { type: 'separator' },
-    ...(one
-      ? [
-          { value: 'copy-path', label: 'Copy path', icon: Copy } as MenuEntry,
-          { type: 'separator' } as MenuEntry,
+                group: 'swatches',
+                color: `var(--color-folder-${c})`,
+                current: current === c,
+              }) as MenuEntry,
+          ),
         ]
       : []),
     { value: 'trash', label: 'Move to trash', icon: Trash, danger: true, shortcut: 'delete' },

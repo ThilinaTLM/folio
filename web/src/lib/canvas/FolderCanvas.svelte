@@ -30,7 +30,7 @@
     Trash,
     Upload,
   } from '#lib/icons/index.ts';
-  import type { MenuEntry } from '#lib/components/index.ts';
+  import { FolderIcon, type MenuEntry } from '#lib/components/index.ts';
   import ContextMenu from '#lib/app/ContextMenu.svelte';
   import Markdown from '#lib/app/Markdown.svelte';
   import {
@@ -40,14 +40,19 @@
     setPinned,
     trashItems,
     uploadFiles,
+    newMenu,
   } from '#lib/app/actions.ts';
+  import { createFolderIn } from '#lib/app/new-folder.ts';
   import { registerActions } from '#lib/app/palette-actions.svelte.ts';
   import { defineShortcuts, type ShortcutDef } from '#lib/app/shortcuts.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
   import { store, type Folder, type Id, type Item } from '#lib/store/index.ts';
   import { useText } from '#lib/store/content.svelte.ts';
+  import { wm } from './wm.svelte.ts';
   import Graph from './Graph.svelte';
+  import { NODE_H, NODE_W } from './graph.ts';
   import Island from './Island.svelte';
+  import InlineName from './InlineName.svelte';
   import { newDocument, openItem } from './nav.ts';
   import Pod from './Pod.svelte';
   import Tool from './Tool.svelte';
@@ -65,6 +70,14 @@
   let cursor = $state<Id | null>(null);
   let camera = $state({ moved: false, scale: 1 });
   let readmeOpen = $state(false);
+
+  /** The new-folder name is being typed on the ghost node. */
+  const creating = $derived(ui.newFolderOpen && (ui.newFolderParent ?? folder.id) === folder.id);
+  // Travelling away abandons it.
+  $effect(() => {
+    void folder.id;
+    ui.newFolderOpen = false;
+  });
 
   const isRoot = $derived(folder.id === store.rootId);
   const picked = $derived(selected.map((id) => store.item(id)).filter((i): i is Item => !!i));
@@ -85,11 +98,6 @@
     readmeOpen = false;
   });
 
-  const newMenu: MenuEntry[] = [
-    { value: 'folder', label: 'New folder', icon: FolderPlus, shortcut: 'n' },
-    { value: 'doc', label: 'New document', icon: FilePlus },
-    { value: 'upload', label: 'Upload files', icon: Upload, shortcut: 'u' },
-  ];
   const onNew = (v: string) =>
     v === 'folder' ? ui.newFolder(folder.id) : v === 'doc' ? newDocument() : uploadFiles();
 
@@ -170,7 +178,14 @@
           group: 'Canvas',
           run: (e) => graph?.handleKey(e),
         },
-        { keys: 'f2', description: 'Rename', group: 'Canvas', run: (e) => graph?.handleKey(e) },
+        {
+          keys: 'f2',
+          description: 'Rename',
+          group: 'Canvas',
+          // a focused window renames its own title
+          when: () => !wm.focused,
+          run: (e) => graph?.handleKey(e),
+        },
         {
           keys: 'escape',
           description: 'Clear the selection',
@@ -265,17 +280,33 @@
   onmenu={active ? onMenu : undefined}
 >
   {#snippet ghost()}
-    <div class="ghost-node">
-      <Tool
-        icon={Plus}
-        label="New"
-        hint="Folder, document or upload. Or drop files anywhere."
-        side="right"
-        menu={newMenu}
-        onAction={onNew}
-        menuAlign="start"
-      />
-    </div>
+    {#if creating}
+      <div class="naming" style:width="{NODE_W}px" style:height="{NODE_H}px">
+        <FolderIcon size={20} />
+        <InlineName
+          label="Folder name"
+          placeholder="Folder name"
+          onsubmit={(name) => {
+            const err = createFolderIn(folder.id, name);
+            if (!err) ui.newFolderOpen = false;
+            return err;
+          }}
+          oncancel={() => (ui.newFolderOpen = false)}
+        />
+      </div>
+    {:else}
+      <div class="ghost-node">
+        <Tool
+          icon={Plus}
+          label="New"
+          hint="Folder, document or upload. Or drop files anywhere."
+          side="right"
+          menu={newMenu}
+          onAction={onNew}
+          menuAlign="start"
+        />
+      </div>
+    {/if}
   {/snippet}
 </Graph>
 
@@ -420,6 +451,23 @@
     display: flex;
     align-items: center;
     height: var(--control-md);
+  }
+  /* The naming node: same metrics as a graph node (Graph.svelte .main), solid focus border instead of dashes. */
+  .naming {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-3) 0 var(--space-2);
+    font: var(--type-ui);
+    color: var(--color-fg);
+    background: var(--color-surface);
+    border: 1px solid var(--color-fg-muted);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    cursor: text;
+  }
+  .naming:has(:global([data-invalid])) {
+    border-color: var(--color-danger);
   }
   .ghost-node :global(.tool) {
     border: 1.5px dashed var(--color-border-strong);

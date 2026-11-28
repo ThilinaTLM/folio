@@ -72,31 +72,34 @@
 </script>
 
 {#if sub === 'image'}
-  <div class="stage">
+  <div class="stage" data-fill-window>
     <img src={url ?? placeholder} alt={url ? name : `Placeholder for ${name}`} {onerror} />
   </div>
 {:else if sub === 'pdf'}
   {#if url}
-    <iframe class="pdf" title="PDF preview of {name}" src={url}></iframe>
+    <iframe class="pdf" data-fill-window title="PDF preview of {name}" src={url}></iframe>
   {:else}
-    <iframe class="pdf" title="PDF preview of {name}" sandbox="" srcdoc={pdfDoc}></iframe>
+    <iframe class="pdf" data-fill-window title="PDF preview of {name}" sandbox="" srcdoc={pdfDoc}
+    ></iframe>
   {/if}
 {:else if sub === 'video'}
-  <div class="stage">
+  <div class="stage" data-fill-window>
     <!-- svelte-ignore a11y_media_has_caption -->
     <video controls preload="metadata" aria-label={name} src={url} {onerror}></video>
   </div>
 {:else if sub === 'audio'}
-  <div class="stage">
+  <div class="stage" data-fill-window>
     <audio controls preload="metadata" aria-label={name} src={url} {onerror}></audio>
   </div>
 {:else if sub === 'text' && body}
-  <pre class="text">{body.text}</pre>
-  {#if body.cut}<p class="cut">
-      Showing the first {formatSize(MAX_TEXT)}. Download the file for the rest.
-    </p>{/if}
+  <div class="text" data-fill-window>
+    <pre>{body.text}</pre>
+    {#if body.cut}<p class="cut">
+        Showing the first {formatSize(MAX_TEXT)}. Download the file for the rest.
+      </p>{/if}
+  </div>
 {:else}
-  <div class="download-card">
+  <div class="quiet" data-fill-window>
     <EmptyState
       title={name}
       description="{formatSize(size)} · {contentType}. {sub === 'text' && url && !fetched
@@ -106,9 +109,9 @@
       {#snippet illustration()}<FileIcon kind="file" {name} size={48} />{/snippet}
       {#snippet actions()}
         {#if url}
-          <Button variant="primary" icon={Download} href={url}>Download</Button>
+          <Button icon={Download} href={url}>Download</Button>
         {:else}
-          <Button variant="primary" icon={Download} onclick={ondownload}>Download</Button>
+          <Button icon={Download} onclick={ondownload}>Download</Button>
         {/if}
       {/snippet}
     </EmptyState>
@@ -116,50 +119,63 @@
 {/if}
 
 <style>
+  /* Media sit centred on a calm surface that fills the window; outside a window they get a fixed height. */
+  .stage,
+  .quiet,
+  .pdf,
+  .text {
+    height: 70dvh;
+    min-height: 12rem;
+  }
   .stage {
     display: grid;
     place-items: center;
     padding: var(--space-6);
     background: var(--color-bg-subtle);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    overflow: hidden;
   }
   img {
     max-width: 100%;
-    max-height: 70dvh;
-    border-radius: var(--radius);
+    max-height: 100%;
+    border-radius: var(--radius-sm);
     box-shadow: var(--shadow-md);
   }
   video {
-    width: min(100%, var(--width-reading));
-    aspect-ratio: 16 / 9;
-    background: var(--color-bg-subtle);
+    width: 100%;
+    height: 100%;
+    object-fit: contain; /* fills the window; the picture keeps its shape */
     border-radius: var(--radius);
   }
   audio {
     width: min(100%, var(--width-form));
   }
   .pdf {
+    display: block;
     width: 100%;
-    height: 70dvh;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    border: 0;
   }
   .text {
-    margin: 0;
+    box-sizing: border-box;
     padding: var(--space-4);
     overflow: auto;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+  }
+  .text pre {
+    margin: 0;
     font: var(--type-code);
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
-  .download-card {
+  .quiet {
+    display: grid;
+    place-items: center;
     padding: var(--space-6);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+  }
+  /* no card around the state: it sits on the window itself */
+  .quiet :global([data-slot='empty-state']) {
+    background: none;
+    border: 0;
+    box-shadow: none;
   }
   .cut {
     margin: var(--space-2) 0 0;

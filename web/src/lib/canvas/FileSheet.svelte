@@ -1,31 +1,39 @@
 <!--
   A file, popped up over its folder's graph (Sheet). The viewer is chosen by kind (lib/app/viewers);
-  the dock is an island (a column, bottom right); a maximised window shows its tools in the header instead.
-  Header: icon · name · save state · previous/next file · window controls.
-  Keys: e edit · mod+s save · j k next/previous file · f full viewport · esc close.
+  its tools live in the window header, so every open file carries its own; on phones, where the header has no room,
+  they fall back to the dock (bottom right).
+  Header: icon · name (click or F2 to rename in place) · mode switch and the viewer's own tools (device sizes,
+  row/column actions: viewers/HeaderTools) · save · share · more (download, rename, move, trash…) ·
+  previous/next file · window controls.
+  Keys: e edit · mod+s save · F2 rename · j k next/previous file · f full viewport · esc close.
 -->
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { goto } from '$app/navigation';
-  import { toast } from '@ui-sdk/svelte/toast';
-  import { Check, Dot, Download, More, Pencil, Save, Share, Undo } from '#lib/icons/index.ts';
   import {
-    Button,
-    ConfirmDialog,
-    Dialog,
-    FileIcon,
-    Icon,
-    TextField,
-    type MenuEntry,
-  } from '#lib/components/index.ts';
+    Check,
+    Code,
+    Columns,
+    Eye,
+    Loader,
+    More,
+    Pencil,
+    Save,
+    Share,
+    Undo,
+  } from '#lib/icons/index.ts';
+  import { FileIcon, type MenuEntry } from '#lib/components/index.ts';
+  import { anchorFor } from '#lib/app/ui.svelte.ts';
+  import Confirm, { type ConfirmRequest } from './Confirm.svelte';
   import { download, itemMenu, runItemAction, trashItems } from '#lib/app/actions.ts';
-  import { formatSize, relativeTime } from '#lib/app/format.ts';
+  import { relativeTime } from '#lib/app/format.ts';
   import { registerActions } from '#lib/app/palette-actions.svelte.ts';
   import { defineShortcuts } from '#lib/app/shortcuts.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
   import DrawioEditor from '#lib/app/viewers/DrawioEditor.svelte';
   import ExcalidrawEditor from '#lib/app/viewers/ExcalidrawEditor.svelte';
   import GenericViewer from '#lib/app/viewers/GenericViewer.svelte';
+  import { provideHeader } from '#lib/app/viewers/header.svelte.ts';
+  import Tray from '#lib/app/viewers/Tray.svelte';
   import HtmlEditor from '#lib/app/viewers/HtmlEditor.svelte';
   import HtmlViewer from '#lib/app/viewers/HtmlViewer.svelte';
   import MarkdownEditor from '#lib/app/viewers/MarkdownEditor.svelte';
@@ -46,9 +54,10 @@
   let { file, edit = false }: { file: FileItem; edit?: boolean } = $props();
 
   const win = useWindow();
+  /** Where the viewers' own header tools land (HeaderTools): beside the mode switch, or in the phone dock. */
+  const hdr = provideHeader();
   const id = win?.id ?? '';
   const focused = () => win?.focused ?? true;
-  const maximized = () => win?.maximized ?? false;
 
   // Content loads on open (cache, then a conditional request); files with an inline viewer use a signed URL instead.
   /** A bundle's content is its manifest: it is viewed through the signed URL and has no text editor. */
@@ -81,35 +90,59 @@
   };
 
   // ---- editing ----------------------------------------------------------------------------------
+  // `editing` is a draft session; `mode` is what the window shows. Going back to the preview with unsaved changes
+  // keeps the draft (the preview shows it, the save tool still says so); a clean preview ends the session.
+  type Mode = 'view' | 'edit' | 'split' | 'source';
   let editing = $state(false);
+  let mode = $state<Mode>('view');
+  /** The edit mode `e` returns to: the layout last used. */
+  let lastEdit = $state<Exclude<Mode, 'view'>>('split');
   let draft = $state('');
   let baseText = $state('');
   let saving = $state(false);
-  let leaveAsk = $state(false);
+  /** Discarding a draft can't be undone: it is confirmed in place, at the control that asked. */
+  let ask = $state<ConfirmRequest | null>(null);
   const dirty = $derived(editing && draft !== baseText);
-  /** Wide kinds use the whole canvas; documents keep a reading measure. */
-  const wide = $derived(
-    editing ||
-      file.kind === 'sheet' ||
-      file.kind === 'excalidraw' ||
-      file.kind === 'drawio' ||
-      file.kind === 'html',
-  );
+  /** The editor is on screen (not the preview of a draft). */
+  const editorOn = $derived(editing && mode !== 'view');
+  /** Markdown and HTML edit as source, alone or beside a live preview; the rest edit in place. */
+  const sourceKind = $derived(file.kind === 'markdown' || file.kind === 'html');
+  /** A document you read keeps its measure and padding; every other kind runs to the window's edges. */
+  const reading = $derived(file.kind === 'markdown' && !editorOn);
+  /** What the viewers show: the draft while there is one. */
+  const shown = $derived(editing ? draft : (text ?? ''));
 
   function begin() {
     baseText = text ?? '';
     draft = baseText;
     editing = true;
   }
+  function setMode(m: Mode) {
+    if (!canEdit || m === mode) return;
+    if (m === 'view') {
+      mode = 'view';
+      if (!dirty) editing = false;
+      return;
+    }
+    if (!editing) begin();
+    mode = m;
+    lastEdit = m;
+  }
   function toggleEdit() {
     if (!canEdit) return;
-    if (!editing) return begin();
-    if (dirty) leaveAsk = true;
-    else editing = false;
+    setMode(editorOn ? 'view' : sourceKind ? (lastEdit === 'edit' ? 'split' : lastEdit) : 'edit');
+  }
+  function discard() {
+    editing = false;
+    mode = 'view';
+    saveError = '';
   }
   /** A failed save keeps the editor as it is: the text stays and the state says "retry". */
   let saveError = $state('');
   let progress = $state(0);
+  /** A beat of "Saved" on the save tool after a save lands. */
+  let justSaved = $state(false);
+  let savedTimer: ReturnType<typeof setTimeout> | undefined;
   async function save() {
     if (!dirty || saving) return;
     saving = true;
@@ -119,7 +152,11 @@
     try {
       await store.saveContent(file, sent, (l, t) => (progress = t ? l / t : 0));
       baseText = sent;
-      toast('Saved');
+      justSaved = true;
+      clearTimeout(savedTimer);
+      savedTimer = setTimeout(() => (justSaved = false), 1600);
+      // saved from the preview: nothing left to edit (the save tool stays for its beat of "Saved")
+      if (mode === 'view' && draft === sent) editing = false;
     } catch (e) {
       saveError = e instanceof Error ? e.message : 'Could not save';
     } finally {
@@ -127,10 +164,13 @@
     }
   }
 
+  // A save upserts a new object for the same file: only a different file (previous / next) resets the session.
+  const fileId = $derived(file.id);
   $effect(() => {
-    void file.id;
+    void fileId;
     untrack(() => {
       editing = false;
+      mode = 'view';
       saveError = '';
       wantsEdit = edit;
     });
@@ -140,7 +180,7 @@
   $effect(() => {
     if (wantsEdit && canEdit) {
       wantsEdit = false;
-      untrack(begin);
+      untrack(() => setMode(sourceKind ? 'split' : 'edit'));
     }
   });
   $effect(() => {
@@ -150,37 +190,52 @@
   // ---- menus ------------------------------------------------------------------------------------
   const menu = $derived.by<MenuEntry[]>(() => {
     const kept = itemMenu([file]).filter(
-      (e) => !('value' in e) || !['open', 'share', 'download'].includes(e.value),
+      (e) => !('value' in e) || !['open', 'share'].includes(e.value),
     );
     // dropping entries can leave a separator at either end or two in a row
     const isSep = (e?: MenuEntry) => !!e && !('value' in e);
-    return kept.filter(
+    const tidy = kept.filter(
       (e, i) => !isSep(e) || (i > 0 && i < kept.length - 1 && !isSep(kept[i - 1])),
     );
+    return dirty
+      ? [
+          { value: 'discard', label: 'Discard changes', icon: Undo, danger: true },
+          { type: 'separator' },
+          ...tidy,
+        ]
+      : tidy;
   });
   function onMenu(v: string) {
+    if (v === 'discard')
+      return void (ask = {
+        anchor: anchorFor(),
+        message: `Drop your unsaved edits to ${file.name}?`,
+        confirmLabel: 'Discard changes',
+        run: discard,
+      });
+    if (v === 'rename') return void (renaming = true); // the title, in place
     if (v === 'trash') {
       trashItems([file]);
       return wm.close(id);
     }
     runItemAction(v, [file]);
   }
-  // A rename from the menu lands in ui.renamingId (the listings rename inline); here it opens a small dialog.
-  let renameOpen = $state(false);
-  let newName = $state('');
+  // A rename from the menu lands in ui.renamingId (the listings rename inline); here it edits the window's title.
+  let renaming = $state(false);
   $effect(() => {
     if (ui.renamingId !== file.id) return;
     untrack(() => {
       ui.renamingId = null;
-      newName = file.name;
-      renameOpen = true;
+      renaming = true;
     });
   });
-  function doRename() {
-    const res = store.rename(file, newName.trim());
-    if (!res.ok) return void toast.error(res.error);
-    renameOpen = false;
-    void goto(store.hrefOf(store.file(file.id) ?? file), { replace: true });
+  function rename(name: string) {
+    // `file` is a prop of the view for the old URL: once the store has the new name it no longer resolves,
+    // so everything that is needed afterwards is read first and the window is retargeted in the same tick.
+    const item = file;
+    const res = store.rename(item, name);
+    if (!res.ok) return res.error;
+    wm.retarget(id, store.hrefOf(store.file(item.id) ?? item));
   }
 
   /** Window keys only act on the focused window. */
@@ -188,23 +243,32 @@
     defs.map((d) => ({ ...d, when: () => focused() && (d.when?.() ?? true) }));
 
   function close() {
-    if (dirty) leaveAsk = true;
-    else wm.close(id);
+    if (!dirty) return wm.close(id);
+    ask = {
+      anchor: anchorFor(),
+      message: `Close and drop your unsaved edits to ${file.name}?`,
+      confirmLabel: 'Discard and close',
+      align: 'end',
+      run: () => {
+        editing = false;
+        wm.close(id);
+      },
+    };
   }
 
-  const status = $derived(
-    saving
-      ? {
-          tone: 'info',
-          label:
-            progress > 0 && progress < 1 ? `Saving… ${Math.round(progress * 100)}%` : 'Saving…',
-        }
-      : saveError
-        ? { tone: 'danger', label: 'Save failed' }
-        : dirty
-          ? { tone: 'warning', label: 'Unsaved changes' }
-          : { tone: 'success', label: editing ? 'No changes yet' : 'Saved' },
-  );
+  /** The save tool is the save state: its glyph, colour and tooltip say whether there is anything to save. */
+  const saveState = $derived.by(() => {
+    const pct = progress > 0 && progress < 1 ? ` ${Math.round(progress * 100)}%` : '';
+    if (saving) return { state: 'saving', label: `Saving…${pct}`, hint: undefined };
+    if (saveError) return { state: 'failed', label: 'Save failed, try again', hint: saveError };
+    if (dirty) return { state: 'dirty', label: 'Save', hint: 'Unsaved changes' };
+    if (justSaved) return { state: 'saved', label: 'Saved', hint: undefined };
+    return {
+      state: 'clean',
+      label: 'Nothing to save',
+      hint: `Updated ${relativeTime(file.updatedAt)} by ${store.actorName(file.updatedBy)}`,
+    };
+  });
 
   onMount(() =>
     defineShortcuts(
@@ -234,7 +298,7 @@
         : [
             {
               id: 'file:edit',
-              label: editing ? 'Stop editing' : 'Edit this file',
+              label: editorOn ? 'Back to the preview' : 'Edit this file',
               icon: Pencil,
               shortcut: 'e',
               run: toggleEdit,
@@ -253,50 +317,66 @@
 
 <Sheet
   title={file.name}
-  size={wide ? 'wide' : 'reading'}
+  size={reading ? 'reading' : 'wide'}
+  flush={!reading}
+  bind:renaming
+  onrename={rename}
   onclose={close}
-  canEscape={() => !editing}
+  canEscape={() => !editorOn}
   prev={step(at - 1)}
   next={step(at + 1)}
 >
   {#snippet glyph()}<FileIcon kind={file.kind} name={file.name} size={16} />{/snippet}
-  {#snippet meta()}{@render saveState()}{/snippet}
+  {#snippet lead()}
+    {#if !wm.narrow}{@render leadTools('sm', 'bottom')}{/if}
+  {/snippet}
   {#snippet actions()}
-    {#if maximized()}
+    {#if !wm.narrow}
       {@render fileTools('sm', 'bottom')}
+      <span class="sep"></span>
     {/if}
   {/snippet}
   {#if waiting}
     <ContentState name={file.name} error={content.error} onretry={content.reload} />
   {:else if file.kind === 'markdown'}
-    {#if editing}
-      <MarkdownEditor bind:value={draft} onsave={save} />
+    {#if editorOn}
+      <MarkdownEditor
+        bind:value={draft}
+        bind:layout={() => (mode === 'source' ? 'source' : 'split'), (l) => setMode(l)}
+        flush
+        onsave={save}
+      />
     {:else}
-      <MarkdownViewer source={text ?? ''} />
+      <MarkdownViewer source={shown} />
     {/if}
   {:else if file.kind === 'sheet'}
-    <SheetViewer
-      bind:value={() => (editing ? draft : (text ?? '')), (v) => editing && (draft = v)}
-      editable={editing}
-    />
+    <SheetViewer bind:value={() => shown, (v) => editing && (draft = v)} editable={editorOn} />
   {:else if file.kind === 'html'}
-    {#if editing}
-      <HtmlEditor bind:value={draft} title="Live preview of {file.name}" onsave={save} />
+    {#if editorOn}
+      <HtmlEditor
+        bind:value={draft}
+        bind:layout={() => (mode === 'source' ? 'source' : 'split'), (l) => setMode(l)}
+        flush
+        title="Live preview of {file.name}"
+        onsave={save}
+      />
+    {:else if editing}
+      <HtmlViewer source={draft} title={file.name} />
     {:else}
       <HtmlViewer src={raw.url} title={file.name} />
     {/if}
   {:else if file.kind === 'excalidraw'}
     {#key file.id}
       <ExcalidrawEditor
-        bind:value={() => (editing ? draft : (text ?? '')), (v) => editing && (draft = v)}
-        {editing}
+        bind:value={() => shown, (v) => editing && (draft = v)}
+        editing={editorOn}
       />
     {/key}
   {:else if file.kind === 'drawio'}
     {#key file.id}
       <DrawioEditor
-        bind:value={() => (editing ? draft : (text ?? '')), (v) => editing && (draft = v)}
-        {editing}
+        bind:value={() => shown, (v) => editing && (draft = v)}
+        editing={editorOn}
         onsave={save}
       />
     {/key}
@@ -312,139 +392,159 @@
   {/if}
 </Sheet>
 
+<!-- Left of the header, after the title: the mode switch (preview / split / source, or view / edit), then the
+     viewer's own tools. Nothing here is filled with the accent: the content is what should draw the eye. -->
+{#snippet leadTools(size: 'sm' | 'md', side: 'left' | 'bottom')}
+  {#if canEdit}
+    <Tray label="Mode">
+      {#if sourceKind}
+        <Tool
+          icon={Eye}
+          label="Preview"
+          hint={dirty ? 'Your changes stay until you save or discard them' : undefined}
+          shortcut={editorOn ? 'e' : undefined}
+          pressed={mode === 'view'}
+          onclick={() => setMode('view')}
+          {size}
+          {side}
+        />
+        <Tool
+          icon={Columns}
+          label="Split"
+          hint={file.kind === 'html'
+            ? 'Source beside a live preview; scripts only run in its sandbox'
+            : 'Source beside a live preview'}
+          shortcut={!editorOn && lastEdit === 'split' ? 'e' : undefined}
+          pressed={mode === 'split'}
+          onclick={() => setMode('split')}
+          {size}
+          {side}
+        />
+        <Tool
+          icon={Code}
+          label="Source"
+          hint={file.kind === 'markdown'
+            ? 'Mod+B bold · Mod+I italic · Mod+K link'
+            : 'HTML is saved as-is'}
+          shortcut={!editorOn && lastEdit === 'source' ? 'e' : undefined}
+          pressed={mode === 'source'}
+          onclick={() => setMode('source')}
+          {size}
+          {side}
+        />
+      {:else}
+        <Tool
+          icon={Eye}
+          label="View"
+          hint={dirty ? 'Your changes stay until you save or discard them' : undefined}
+          shortcut={editorOn ? 'e' : undefined}
+          pressed={mode === 'view'}
+          onclick={() => setMode('view')}
+          {size}
+          {side}
+        />
+        <Tool
+          icon={Pencil}
+          label="Edit"
+          shortcut={editorOn ? undefined : 'e'}
+          pressed={mode === 'edit'}
+          onclick={() => setMode('edit')}
+          {size}
+          {side}
+        />
+      {/if}
+    </Tray>
+  {/if}
+  {#each hdr.entries as entry (entry)}{@render entry.tools(size, side)}{/each}
+{/snippet}
+
+<!-- Right of the header: the save state, then the file's own actions (download lives in More). -->
 {#snippet fileTools(size: 'sm' | 'md', side: 'left' | 'bottom')}
-  {#if editing}
-    <Tool
-      icon={Save}
-      label="Save"
-      hint={dirty ? undefined : 'Nothing to save yet'}
-      shortcut="mod+s"
-      tone="accent"
-      disabled={!dirty || saving}
-      onclick={save}
-      {size}
-      {side}
-    />
-    <Tool
-      icon={Undo}
-      label="Stop editing"
-      hint={dirty ? 'Your unsaved changes are dropped' : undefined}
-      shortcut="e"
-      onclick={toggleEdit}
-      {size}
-      {side}
-    />
-    <span class="sep"></span>
-  {:else if canEdit}
-    <Tool icon={Pencil} label="Edit" shortcut="e" onclick={toggleEdit} {size} {side} />
+  {#if editing || saving || justSaved}
+    <span class="save" data-state={saveState.state}>
+      <Tool
+        icon={saveState.state === 'saving' ? Loader : saveState.state === 'saved' ? Check : Save}
+        label={saveState.label}
+        hint={saveState.hint}
+        shortcut={dirty ? 'mod+s' : undefined}
+        badge={saveState.state === 'dirty' || saveState.state === 'failed'}
+        onclick={save}
+        {size}
+        {side}
+      />
+    </span>
   {/if}
   <Tool
-    icon={Download}
-    label="Download"
-    hint={formatSize(file.size)}
-    onclick={() => download([file])}
+    icon={Share}
+    label="Share"
+    hint="Create a link anyone can open"
+    onclick={(e) => ui.shareItem(file, e.currentTarget as HTMLElement)}
     {size}
     {side}
   />
-  {#if !editing}
-    <span class="sep"></span>
-    <Tool
-      icon={Share}
-      label="Share"
-      hint="Create a link anyone can open"
-      tone="accent"
-      onclick={() => ui.shareItem(file)}
-      {size}
-      {side}
-    />
-  {/if}
   <Tool icon={More} label="More" {menu} onAction={onMenu} menuAlign="end" {size} {side} />
 {/snippet}
 
-{#snippet saveState()}
-  <span
-    class="status"
-    data-tone={status.tone}
-    title="{status.label} · updated {relativeTime(file.updatedAt)} by {store.actorName(
-      file.updatedBy,
-    )}"
-  >
-    {#if status.tone === 'success'}<Icon
-        icon={Check}
-        style="width: 14px; height: 14px"
-      />{:else}<Icon icon={Dot} style="width: 14px; height: 14px" />{/if}
-    {status.label}
-    {#if saveError}<button type="button" class="retry" onclick={save} title={saveError}
-        >Retry</button
-      >{/if}
-  </span>
-{/snippet}
-
-<!-- The dock (bottom right); a maximised window shows these tools in its header. -->
-{#if focused() && !maximized()}
+<!-- Phones only: the header has no room, so the tools stay in the dock (bottom right). -->
+{#if focused() && wm.narrow}
   <Island at="br" id="dock" steady={dirty}>
-    <Pod orientation="vertical" label="File">{@render fileTools('md', 'left')}</Pod>
+    <Pod orientation="vertical" label="File">
+      {@render leadTools('md', 'left')}
+      {@render fileTools('md', 'left')}
+    </Pod>
   </Island>
 {/if}
 
-<Dialog bind:open={renameOpen} title="Rename" size="sm">
-  <form id="canvas-rename" onsubmit={(e) => (e.preventDefault(), doRename())}>
-    <TextField label="Name" bind:value={newName} />
-  </form>
-  {#snippet footer()}
-    <Button onclick={() => (renameOpen = false)}>Cancel</Button>
-    <Button
-      variant="primary"
-      type="submit"
-      form="canvas-rename"
-      disabled={!newName.trim() || newName === file.name}>Rename</Button
-    >
-  {/snippet}
-</Dialog>
-<ConfirmDialog
-  bind:open={leaveAsk}
-  title="Discard your changes?"
-  description="You have unsaved edits to {file.name}."
-  confirmLabel="Discard changes"
-  cancelLabel="Keep editing"
-  tone="danger"
-  onconfirm={() => {
-    leaveAsk = false;
-    editing = false;
-  }}
-/>
+<Confirm bind:request={ask} />
 
 <style>
-  .status {
+  /* The save tool carries the save state: quiet when there is nothing to save, a warning dot for unsaved
+     changes, a spinner while saving, a check for a beat after, danger when it failed. */
+  .save {
     display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    font: var(--type-caption);
-    font-variant-numeric: tabular-nums;
-    color: var(--color-fg-muted);
-    white-space: nowrap;
   }
-  .status[data-tone='success'] :global(svg) {
+  .save[data-state='clean'] :global(.tool) {
+    color: var(--color-fg-subtle);
+    cursor: default;
+  }
+  .save[data-state='clean'] :global(.tool:hover) {
+    background: transparent;
+  }
+  .save[data-state='dirty'] :global(.tool) {
+    color: var(--color-fg);
+  }
+  .save[data-state='saving'] :global(.tool) {
+    color: var(--color-fg-muted);
+    cursor: progress;
+  }
+  .save[data-state='saving'] :global(svg) {
+    animation: spin 800ms linear infinite;
+  }
+  .save[data-state='saved'] :global(.tool) {
     color: var(--color-success);
   }
-  .status[data-tone='warning'] {
-    color: var(--color-warning);
+  .save[data-state='saved'] :global(svg) {
+    animation: pop var(--duration-slow) var(--ease-spring);
   }
-  .status[data-tone='danger'] {
+  .save[data-state='failed'] :global(.tool) {
     color: var(--color-danger);
   }
-  .retry {
-    padding: 0 var(--space-1);
-    font: inherit;
-    color: var(--color-accent);
-    background: none;
-    border: 0;
-    text-decoration: underline;
-    cursor: pointer;
+  .save :global(.badge[data-dot]) {
+    top: 4px;
+    right: 4px;
+    width: 7px;
+    height: 7px;
+    background: var(--color-warning);
   }
-  .status[data-tone='info'] {
-    color: var(--color-info);
+  .save[data-state='failed'] :global(.badge[data-dot]) {
+    background: var(--color-danger);
   }
+  @media (prefers-reduced-motion: reduce) {
+    .save :global(svg) {
+      animation: none !important;
+    }
+  }
+
   /* separators in the header (the Pod styles them in islands) */
   :global(.head) .sep {
     width: 1px;

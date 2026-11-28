@@ -22,3 +22,12 @@ export { default as Places } from './Places.svelte';
 export { default as Graph } from './Graph.svelte';
 export { default as FolderCanvas } from './FolderCanvas.svelte';
 export { default as FileSheet } from './FileSheet.svelte';
+// Action grid (stream C): item menus as tiles + swatches + rows. Tool's `menu` and app/ContextMenu render it automatically
+// for entries that carry a `group` (see MenuEntry in lib/components/Menu.svelte).
+export { ActionGrid } from '#lib/components/index.ts';
+
+// Overlays (anchored, instead of centred dialogs)
+export { default as Flyout, type FlyoutAnchor } from './Flyout.svelte';
+export { default as Confirm, type ConfirmRequest } from './Confirm.svelte';
+export { default as InlineName } from './InlineName.svelte';
+export { default as Chips } from './Chips.svelte';

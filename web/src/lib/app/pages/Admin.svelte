@@ -1,24 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Sheet } from '#lib/canvas/index.ts';
+  import { Chips, Confirm, Flyout, Sheet, type ConfirmRequest } from '#lib/canvas/index.ts';
   import { More, ShieldCheck, ShieldOff, Trash, UserPlus } from '#lib/icons/index.ts';
   import { goto } from '$app/navigation';
   import { toast } from '@ui-sdk/svelte/toast';
   import {
     Avatar,
     Badge,
-    Banner,
     Button,
-    ConfirmDialog,
     CopyField,
-    Dialog,
     EmptyState,
     Icon,
     Menu,
-    Select,
     Table,
     TextField,
-    Textarea,
     type MenuEntry,
   } from '#lib/components/index.ts';
   import { inviteState } from '#lib/app/account/account.svelte.ts';
@@ -61,9 +56,7 @@
   const nameOf = (id: string) => users.find((u) => u.id === id)?.name ?? 'An admin';
 
   // ---- users
-  let removing = $state<string | null>(null);
-  let removeOpen = $state(false);
-  const removeTarget = $derived(users.find((u) => u.id === removing));
+  let ask = $state<ConfirmRequest | null>(null);
 
   function userMenu(u: AdminUser): MenuEntry[] {
     return [
@@ -79,10 +72,8 @@
     ];
   }
   function onUserAction(id: string, action: string) {
-    if (action === 'remove') {
-      removing = id;
-      removeOpen = true;
-    } else void changeRole(id, action as 'admin' | 'member');
+    if (action === 'remove') askRemove(id);
+    else void changeRole(id, action as 'admin' | 'member');
   }
   async function changeRole(id: string, role: 'admin' | 'member') {
     try {
@@ -94,31 +85,41 @@
       toast.error(errorTitle(e), { description: e instanceof Error ? e.message : undefined });
     }
   }
-  async function doRemoveUser() {
-    const id = removing;
-    removing = null;
-    if (!id) return;
-    try {
-      await removeUser(id);
-      toast('User removed');
-      await load();
-    } catch (e) {
-      toast.error(errorTitle(e), {
-        description: e instanceof Error ? e.message : 'Could not remove the user',
-      });
-    }
+  /** The ⋯ button of that user's row: the menu closed, the confirmation opens where it was. */
+  function askRemove(id: string) {
+    const u = users.find((x) => x.id === id);
+    if (!u) return;
+    ask = {
+      anchor: [...document.querySelectorAll('[aria-label^="Actions for "]')].find(
+        (b) => b.getAttribute('aria-label') === `Actions for ${u.name}`,
+      ),
+      side: 'left',
+      align: 'center',
+      message: `${u.name} loses access right away and their files are deleted. This can’t be undone.`,
+      confirmLabel: 'Remove user',
+      run: async () => {
+        try {
+          await removeUser(id);
+          toast('User removed');
+          await load();
+        } catch (e) {
+          toast.error(errorTitle(e), {
+            description: e instanceof Error ? e.message : 'Could not remove the user',
+          });
+        }
+      },
+    };
   }
 
   // ---- invites
   let inviting = $state(false);
   let email = $state('');
   let note = $state('');
-  let expiry = $state<string | null>('7');
+  let expiry = $state<string>('7');
   let emailError = $state<string>();
   let link = $state<string | null>(null);
   let busy = $state(false);
-  let revokingInvite = $state<string | null>(null);
-  let revokeOpen = $state(false);
+  let inviteAnchor = $state<Element | undefined>();
 
   const inviteExpiry = [
     { value: '1', label: '1 day' },
@@ -127,7 +128,8 @@
     { value: '30', label: '30 days' },
   ];
 
-  function openInvite() {
+  function openInvite(e: MouseEvent) {
+    inviteAnchor = e.currentTarget as Element;
     email = '';
     note = '';
     expiry = '7';
@@ -156,19 +158,25 @@
       busy = false;
     }
   }
-  async function doRevokeInvite() {
-    const id = revokingInvite;
-    revokingInvite = null;
-    if (!id) return;
-    try {
-      await revokeInvite(id);
-      toast('Invite revoked');
-      await load();
-    } catch (e) {
-      toast.error('Could not revoke the invite', {
-        description: e instanceof Error ? e.message : undefined,
-      });
-    }
+  function askRevokeInvite(inv: Invite, anchor: Element) {
+    ask = {
+      anchor,
+      side: 'left',
+      align: 'center',
+      message: 'The link stops working. You can invite them again later.',
+      confirmLabel: 'Revoke invite',
+      run: async () => {
+        try {
+          await revokeInvite(inv.id);
+          toast('Invite revoked');
+          await load();
+        } catch (e) {
+          toast.error('Could not revoke the invite', {
+            description: e instanceof Error ? e.message : undefined,
+          });
+        }
+      },
+    };
   }
 
   const stateTone = { pending: 'info', accepted: 'success', expired: 'neutral' } as const;
@@ -258,7 +266,7 @@
               <h2 id="invites-h">Invites</h2>
               <p>Folio is invite-only. {pendingCount} pending.</p>
             </div>
-            <Button variant="primary" icon={UserPlus} onclick={openInvite}>Invite someone</Button>
+            <Button icon={UserPlus} onclick={openInvite}>Invite someone</Button>
           </header>
           {#if invites.length}
             <Table aria-label="Invites">
@@ -302,10 +310,7 @@
                           variant="ghost"
                           icon={Trash}
                           aria-label="Revoke invite for {inv.email}"
-                          onclick={() => {
-                            revokingInvite = inv.id;
-                            revokeOpen = true;
-                          }}
+                          onclick={(e) => askRevokeInvite(inv, e.currentTarget as Element)}
                         >
                           {st === 'pending' ? 'Revoke' : 'Delete'}
                         </Button>
@@ -327,67 +332,57 @@
       </div>
     </div>
 
-    <Dialog
+    <Flyout
       bind:open={inviting}
+      anchor={inviteAnchor}
+      align="end"
+      size="lg"
       title={link ? 'Invite created' : 'Invite someone'}
-      description={link
-        ? undefined
-        : 'They get a link to choose a name and password. Folio does not send email, so share the link yourself.'}
     >
       {#if link}
         <div class="stack">
-          <Banner tone="warning" title="Copy the link now"
-            >It is shown only once. If you lose it, revoke the invite and create a new one.</Banner
-          >
+          <p class="hint">
+            Copy the link now and send it yourself. It is shown only once: if you lose it, revoke
+            the invite and create a new one.
+          </p>
           <CopyField text={link} tone="warning" aria-label="Invite link" />
+          <div class="actions">
+            <Button size="sm" onclick={() => (inviting = false)}>Done</Button>
+          </div>
         </div>
       {:else}
-        <form id="invite-form" class="stack" onsubmit={submitInvite}>
+        <form class="stack" onsubmit={submitInvite}>
+          <p class="hint">
+            They get a link to choose a name and password. Folio does not send email.
+          </p>
           <TextField
-            label="Email"
+            size="sm"
+            aria-label="Email"
             type="email"
             bind:value={email}
             error={emailError}
             placeholder="name@example.com"
             autocomplete="off"
           />
-          <Textarea
-            label="Note (optional)"
+          <TextField
+            size="sm"
+            aria-label="Note (optional)"
             bind:value={note}
-            rows={2}
-            placeholder="Only you see this: team, role, why"
+            placeholder="Note (optional): only you see it"
+            autocomplete="off"
           />
-          <Select label="Link expires after" options={inviteExpiry} bind:value={expiry} />
+          <div class="field">
+            <span class="hint">Link expires after</span>
+            <Chips label="Link expires after" options={inviteExpiry} bind:value={expiry} />
+          </div>
+          <div class="actions">
+            <Button type="submit" size="sm" icon={UserPlus} loading={busy}>Create invite</Button>
+          </div>
         </form>
       {/if}
-      {#snippet footer()}
-        {#if link}
-          <Button variant="primary" onclick={() => (inviting = false)}>Done</Button>
-        {:else}
-          <Button onclick={() => (inviting = false)}>Cancel</Button>
-          <Button variant="primary" type="submit" form="invite-form" loading={busy}
-            >Create invite</Button
-          >
-        {/if}
-      {/snippet}
-    </Dialog>
+    </Flyout>
 
-    <ConfirmDialog
-      bind:open={removeOpen}
-      title="Remove {removeTarget?.name ?? 'user'}?"
-      description="They lose access right away and their files are deleted. This cannot be undone."
-      confirmLabel="Remove user"
-      tone="danger"
-      onconfirm={doRemoveUser}
-    />
-    <ConfirmDialog
-      bind:open={revokeOpen}
-      title="Revoke this invite?"
-      description="The link stops working. You can invite them again later."
-      confirmLabel="Revoke invite"
-      tone="danger"
-      onconfirm={doRevokeInvite}
-    />
+    <Confirm bind:request={ask} />
   {/if}
 </Sheet>
 
@@ -447,7 +442,21 @@
   .stack {
     display: flex;
     flex-direction: column;
-    gap: var(--space-6);
+    gap: var(--space-3);
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .hint {
+    margin: 0;
+    font: var(--type-caption);
+    color: var(--color-fg-subtle);
+  }
+  .actions {
+    display: flex;
+    justify-content: flex-end;
   }
 
   /* Phones: keep who, role and the actions; the rest is in the details of a wider screen */

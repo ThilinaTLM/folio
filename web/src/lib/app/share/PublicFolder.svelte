@@ -6,13 +6,12 @@
   import {
     Breadcrumbs,
     Button,
-    ConfirmDialog,
-    Dialog,
     EmptyState,
     IconButton,
     SegmentedControl,
     TextField,
   } from '#lib/components/index.ts';
+  import { Confirm, Flyout, type ConfirmRequest } from '#lib/canvas/index.ts';
   import FileIcon from '#lib/components/FileIcon.svelte';
   import FolderIcon from '#lib/components/FolderIcon.svelte';
   import type { Folder, Item } from '#lib/store/index.ts';
@@ -59,8 +58,8 @@
   let newFolderOpen = $state(false);
   let folderName = $state('');
   let folderError = $state('');
-  let removing = $state<Item | null>(null);
-  let removeOpen = $state(false);
+  let newFolderAnchor = $state<Element | undefined>();
+  let ask = $state<ConfirmRequest | null>(null);
 
   function createFolder(e: SubmitEvent) {
     e.preventDefault();
@@ -89,12 +88,18 @@
     };
     input.click();
   }
-  function remove() {
-    if (removing) {
-      const r = model.remove(removing);
-      if (!r.ok) toast.error(r.error);
-    }
-    removing = null;
+  function askRemove(item: Item, anchor: Element) {
+    ask = {
+      anchor,
+      side: 'bottom',
+      align: 'end',
+      message: `Delete “${item.name}”? It moves to the owner's trash, where they can restore it.`,
+      confirmLabel: 'Delete',
+      run: () => {
+        const r = model.remove(item);
+        if (!r.ok) toast.error(r.error);
+      },
+    };
   }
 </script>
 
@@ -106,8 +111,12 @@
         <Button
           size="sm"
           icon={FolderPlus}
-          onclick={() => ((folderName = ''), (folderError = ''), (newFolderOpen = true))}
-          >New folder</Button
+          onclick={(e) => (
+            (folderName = ''),
+            (folderError = ''),
+            (newFolderAnchor = e.currentTarget as Element),
+            (newFolderOpen = true)
+          )}>New folder</Button
         >
         <Button size="sm" icon={FilePlus} onclick={newDocument}>New document</Button>
         <Button size="sm" icon={Upload} onclick={upload}>Upload</Button>
@@ -155,7 +164,7 @@
                 size="sm"
                 icon={Trash}
                 label="Delete {item.name}"
-                onclick={() => ((removing = item), (removeOpen = true))}
+                onclick={(e) => askRemove(item, e.currentTarget as Element)}
               /></span
             >{/if}
         </li>
@@ -184,7 +193,7 @@
               size="sm"
               icon={Trash}
               label="Delete {item.name}"
-              onclick={() => ((removing = item), (removeOpen = true))}
+              onclick={(e) => askRemove(item, e.currentTarget as Element)}
             />{/if}
         </li>
       {/each}
@@ -192,27 +201,33 @@
   {/if}
 </div>
 
-<Dialog bind:open={newFolderOpen} title="New folder" size="sm">
-  <form id="public-new-folder" onsubmit={createFolder}>
-    <TextField label="Name" bind:value={folderName} error={folderError} autocomplete="off" />
+<Flyout bind:open={newFolderOpen} anchor={newFolderAnchor} title="New folder">
+  <form class="new" onsubmit={createFolder}>
+    <TextField
+      size="sm"
+      aria-label="Folder name"
+      placeholder="Folder name"
+      bind:value={folderName}
+      error={folderError}
+      autocomplete="off"
+    />
+    <div class="new-actions">
+      <Button type="submit" size="sm" disabled={!folderName.trim()}>Create</Button>
+    </div>
   </form>
-  {#snippet footer()}
-    <Button onclick={() => (newFolderOpen = false)}>Cancel</Button>
-    <Button variant="primary" type="submit" form="public-new-folder" disabled={!folderName.trim()}
-      >Create</Button
-    >
-  {/snippet}
-</Dialog>
-<ConfirmDialog
-  bind:open={removeOpen}
-  tone="danger"
-  title="Delete “{removing?.name ?? ''}”?"
-  description="It moves to the owner's trash, where they can restore it."
-  confirmLabel="Delete"
-  onconfirm={remove}
-/>
+</Flyout>
+<Confirm bind:request={ask} />
 
 <style>
+  .new {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .new-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
   .tools {
     display: flex;
     flex-wrap: wrap;

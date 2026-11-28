@@ -108,7 +108,8 @@ class WindowManager {
       this.#z = this.windows.length + 1;
       this.focused =
         [...this.windows].filter((w) => !w.min).sort((a, b) => b.z - a.z)[0]?.id ?? null;
-      this.#seq = this.windows.length;
+      // ids must stay unique: windows that no longer resolve were dropped, so count from the highest id kept
+      this.#seq = Math.max(0, ...this.windows.map((w) => Number(w.id.slice(1)) || 0));
     } catch {
       /* a corrupt entry just means no windows */
     }

@@ -6,6 +6,7 @@ import type { Component } from 'svelte';
 import {
   Clock,
   FileX,
+  Keyboard,
   Link,
   Settings as SettingsIcon,
   ShieldCheck,
@@ -16,6 +17,7 @@ import Admin from '#lib/app/pages/Admin.svelte';
 import NotFound from '#lib/app/pages/NotFound.svelte';
 import Recent from '#lib/app/pages/Recent.svelte';
 import Settings from '#lib/app/pages/Settings.svelte';
+import Shortcuts from '#lib/app/pages/Shortcuts.svelte';
 import Shared from '#lib/app/pages/Shared.svelte';
 import Trash from '#lib/app/pages/Trash.svelte';
 import { store, type Item } from '#lib/store/index.ts';
@@ -40,6 +42,12 @@ const pages: Record<string, Page> = {
   '/recent': { title: 'Recent', icon: Clock, size: 'reading', component: Recent },
   '/shared': { title: 'Shared links', icon: Link, size: 'wide', component: Shared },
   '/trash': { title: 'Trash', icon: Trash2, size: 'wide', component: Trash },
+  '/shortcuts': {
+    title: 'Keyboard shortcuts',
+    icon: Keyboard,
+    size: 'reading',
+    component: Shortcuts,
+  },
   '/admin': { title: 'Admin', icon: ShieldCheck, size: 'wide', component: Admin },
 };
 const sections = ['profile', 'password', 'appearance'];

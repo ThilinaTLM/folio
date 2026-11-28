@@ -9,7 +9,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { fade, scale as pop } from 'svelte/transition';
-  import { toast } from '@ui-sdk/svelte/toast';
   import { Link, Pin } from '#lib/icons/index.ts';
   import {
     createTooltipController,
@@ -24,6 +23,7 @@
   import { formatSize, kindName, plural, relativeTime } from '#lib/app/format.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
   import { store, type Folder, type Id, type Item } from '#lib/store/index.ts';
+  import InlineName from './InlineName.svelte';
   import { edgePath, FOCUS_H, layoutGraph, NODE_H, NODE_W, type GraphNode } from './graph.ts';
 
   let {
@@ -175,7 +175,7 @@
     const nodeEl = (e.target as Element).closest<HTMLElement>('.node');
     const id = nodeEl?.dataset.node;
     const n = id ? g.byId.get(id) : undefined;
-    if (n && onmenu && touches.size === 1 && !(e.target as Element).closest('form, input')) {
+    if (n && onmenu && touches.size === 1 && !(e.target as Element).closest('.renaming, input')) {
       const at = { x: e.clientX, y: e.clientY };
       press = {
         id: e.pointerId,
@@ -376,20 +376,28 @@
     }
   }
 
-  // Inline rename (F2 / menu → ui.renamingId).
-  let draftName = $state('');
-  $effect(() => {
-    const id = ui.renamingId;
-    if (id && g.byId.has(id)) untrack(() => (draftName = g.byId.get(id)!.item.name));
-  });
-  function commitRename(item: Item) {
-    const name = draftName.trim();
-    ui.renamingId = null;
-    if (!name || name === item.name) return;
+  // Inline rename (F2 / menu → ui.renamingId): InlineName on the node. Returns the error to show, if any.
+  function rename(item: Item, name: string): string | undefined {
     const res = store.rename(item, name);
-    if (!res.ok) toast.error(res.error);
-    else if (item.id === focus.id) onopen(store.item(item.id) ?? item); // the URL follows the new name
+    if (!res.ok) return res.error;
+    ui.renamingId = null;
+    if (item.id === focus.id) onopen(store.item(item.id) ?? item); // the URL follows the new name
   }
+
+  // Naming a new folder puts a ghost node at the end of the column: bring it into view.
+  $effect(() => {
+    if (ui.newFolderOpen && ghost)
+      untrack(() => {
+        const sx = ghostAt.x * s + tx;
+        const sy = ghostAt.y * s + ty;
+        if (sx < 40 || sx > vw - NODE_W * s - 40 || sy < 96 || sy > vh - 120) {
+          gliding = true;
+          tx += vw / 2 - NODE_W * s * 0.5 - sx;
+          ty += vh / 2 - sy;
+          camera = { moved: true, scale: s };
+        }
+      });
+  });
 
   const tip = createTooltipController<Id>();
   const edgeColor = (id: Id) => {
@@ -416,7 +424,7 @@
   style:--focus-h="{FOCUS_H}px"
   {onpointerdown}
   oncontextmenu={(e) => {
-    if (!onmenu || (e.target as Element).closest('.node form, input')) return;
+    if (!onmenu || (e.target as Element).closest('.renaming, input')) return;
     // A touch long press is handled by the pointer code above (the browser's own event is not sent everywhere).
     if ((e as unknown as PointerEvent).pointerType === 'touch') return void e.preventDefault();
     const id = (e.target as Element).closest<HTMLElement>('.node')?.dataset.node;
@@ -470,24 +478,16 @@
           out:fade={{ duration: 120 }}
         >
           {#if ui.renamingId === n.item.id}
-            <form class="main" onsubmit={(e) => (e.preventDefault(), commitRename(n.item))}>
+            <div class="main renaming">
               <ItemIcon item={n.item} size={20} />
-              <!-- svelte-ignore a11y_autofocus -->
-              <input
-                class="rename"
-                aria-label="New name"
-                bind:value={draftName}
-                autofocus
-                onfocus={(e) =>
-                  e.currentTarget.setSelectionRange(
-                    0,
-                    draftName.lastIndexOf('.') > 0 ? draftName.lastIndexOf('.') : draftName.length,
-                  )}
-                onblur={() => commitRename(n.item)}
-                onkeydown={(e) =>
-                  e.key === 'Escape' && (e.stopPropagation(), (ui.renamingId = null))}
+              <InlineName
+                value={n.item.name}
+                select="stem"
+                label="New name"
+                onsubmit={(name) => rename(n.item, name)}
+                oncancel={() => (ui.renamingId = null)}
               />
-            </form>
+            </div>
           {:else}
             <TooltipTrigger controller={tip} payload={n.item.id}>
               {#snippet render({ props })}
@@ -737,18 +737,16 @@
     background: var(--edge);
   }
 
-  .rename {
-    flex: 1;
-    min-width: 0;
-    font: inherit;
-    color: inherit;
-    background: transparent;
-    border: 0;
-    outline: none;
-  }
-  form.main {
-    border-color: var(--color-focus);
+  .main.renaming {
+    border-color: var(--color-fg-muted);
     cursor: text;
+  }
+  .main.renaming:has(:global([data-invalid])) {
+    border-color: var(--color-danger);
+  }
+  /* the validation note hangs below the field: above the nodes that follow */
+  .node:has(.renaming) {
+    z-index: 3;
   }
 
   .ghost {

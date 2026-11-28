@@ -1,6 +1,8 @@
 <script module lang="ts">
   import type { IconGlyph as MenuIcon } from './Icon.svelte';
 
+  export type MenuGroup = 'tiles' | 'swatches' | 'rows';
+
   export type MenuEntry =
     | {
         type?: 'item';
@@ -11,6 +13,18 @@
         shortcut?: string;
         danger?: boolean;
         disabled?: boolean;
+        /**
+         * Action-grid placement. Any entry with a `group` turns the whole menu into an action grid (ActionGrid.svelte):
+         * `tiles` = icon-over-label tiles, `swatches` = a row of colour dots (needs `color`), `rows` = compact list rows
+         * at the bottom (the default for ungrouped entries of a grid menu). Menus with no `group` stay plain lists.
+         */
+        group?: MenuGroup;
+        /** Swatches: any CSS colour, e.g. `var(--color-folder-red)`. */
+        color?: string;
+        /** Swatches: this one is the current choice. */
+        current?: boolean;
+        /** One line of help for the tile's tooltip (the shortcut is shown there too). */
+        hint?: string;
       }
     | { type: 'separator' }
     | { type: 'label'; label: string }

@@ -1,109 +1,116 @@
 <!--
-  HTML in a sandboxed iframe (no allow-same-origin: opaque origin, see file-kinds.md) inside a device
-  frame with a width toggle. `src` is the URL to load (later a signed /raw/t/... URL on the user-content
-  host); without it the HTML in `source` is rendered through `srcdoc` (the mock, design pages, live preview).
+  HTML in a sandboxed iframe (no allow-same-origin: opaque origin, see file-kinds.md). `src` is the URL to load
+  (a signed /raw/t/... URL on the user-content host); without it the HTML in `source` is rendered through
+  `srcdoc` (the live preview). The page fills its host; Tablet and Mobile show it in a device frame.
+  The preview width and the sandbox note are header tools (HeaderTools), not a bar in the body.
+  The iframe's color-scheme follows the app, so pages using prefers-color-scheme / light-dark() follow too.
 -->
 <script lang="ts">
   import { Monitor, Phone, ShieldCheck, Tablet } from '#lib/icons/index.ts';
-  import { SegmentedControl, Icon } from '#lib/components/index.ts';
+  import Tool from '#lib/canvas/Tool.svelte';
+  import { scheme } from '#lib/app/theme.svelte.ts';
+  import HeaderTools from './HeaderTools.svelte';
+  import { preview } from './header.svelte.ts';
+  import Tray from './Tray.svelte';
 
   let { src, source = '', title }: { src?: string; source?: string; title: string } = $props();
 
-  let device = $state('desktop');
   // Layout widths of the device frames (intrinsic geometry, not spacing).
-  const widths: Record<string, string> = { desktop: '100%', tablet: '768px', mobile: '390px' };
+  const widths = { desktop: '100%', tablet: '768px', mobile: '390px' };
+  const devices = [
+    { value: 'desktop', label: 'Desktop', icon: Monitor },
+    { value: 'tablet', label: 'Tablet', icon: Tablet },
+    { value: 'mobile', label: 'Mobile', icon: Phone },
+  ] as const;
+
+  /** The live preview also hints "light dark" so a page with no styling of its own follows the app. */
+  const doc = $derived.by(() => {
+    const meta = '<meta name="color-scheme" content="light dark">';
+    if (/<head[^>]*>/i.test(source)) return source.replace(/<head[^>]*>/i, (m) => m + meta);
+    if (/<html[^>]*>/i.test(source)) return source.replace(/<html[^>]*>/i, (m) => m + meta);
+    const dt = /^\s*<!doctype[^>]*>/i.exec(source);
+    return dt ? dt[0] + meta + source.slice(dt[0].length) : meta + source;
+  });
 </script>
 
-<div class="html-view">
-  <div class="bar">
-    <SegmentedControl
-      size="sm"
-      aria-label="Preview width"
-      bind:value={device}
-      options={[
-        { value: 'desktop', label: 'Desktop', icon: Monitor },
-        { value: 'tablet', label: 'Tablet', icon: Tablet },
-        { value: 'mobile', label: 'Mobile', icon: Phone },
-      ]}
-    />
-    <span class="note"
-      ><Icon icon={ShieldCheck} size="sm" /> Sandboxed: scripts run, but without access to your session</span
-    >
-  </div>
-  <div class="stage">
-    <div class="frame" data-device={device} style:width={widths[device]}>
-      <!-- never allow-same-origin: the page runs in an opaque origin -->
-      {#if src}
-        <iframe
-          {title}
-          {src}
-          sandbox="allow-scripts allow-forms allow-popups allow-modals"
-          referrerpolicy="no-referrer"
-        ></iframe>
-      {:else}
-        <iframe
-          {title}
-          srcdoc={source}
-          sandbox="allow-scripts allow-forms allow-popups allow-modals"
-          referrerpolicy="no-referrer"
-        ></iframe>
-      {/if}
-    </div>
+<HeaderTools tools={headerTools} />
+
+{#snippet headerTools(size: 'sm' | 'md', side: 'left' | 'bottom')}
+  <Tray label="Preview width">
+    {#each devices as d (d.value)}
+      <Tool
+        icon={d.icon}
+        label={d.label}
+        pressed={preview.device === d.value}
+        onclick={() => (preview.device = d.value)}
+        {size}
+        {side}
+      />
+    {/each}
+  </Tray>
+  <Tool
+    icon={ShieldCheck}
+    label="Sandboxed"
+    hint="Scripts run, but without access to your session"
+    {size}
+    {side}
+  />
+{/snippet}
+
+<div class="html-view" data-fill-window data-device={preview.device}>
+  <div class="frame" style:width={widths[preview.device]}>
+    <!-- never allow-same-origin: the page runs in an opaque origin -->
+    {#if src}
+      <iframe
+        {title}
+        {src}
+        style:color-scheme={scheme.name}
+        sandbox="allow-scripts allow-forms allow-popups allow-modals"
+        referrerpolicy="no-referrer"
+      ></iframe>
+    {:else}
+      <iframe
+        {title}
+        srcdoc={doc}
+        style:color-scheme={scheme.name}
+        sandbox="allow-scripts allow-forms allow-popups allow-modals"
+        referrerpolicy="no-referrer"
+      ></iframe>
+    {/if}
   </div>
 </div>
 
 <style>
   .html-view {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-  .bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    flex-wrap: wrap;
-  }
-  .note {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    font: var(--type-caption);
-    color: var(--color-fg-subtle);
-  }
-  .stage {
-    display: flex;
     justify-content: center;
-    padding: var(--space-6);
-    background: var(--color-bg-subtle);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
+    min-width: 0;
+    height: 60dvh; /* outside a window; a window's body overrides it to fill */
+    min-height: 16rem;
     overflow-x: auto;
+  }
+  /* a device frame sits on a calm surface; the desktop page is the window's content */
+  .html-view:not([data-device='desktop']) {
+    padding: var(--space-4);
+    background: var(--color-bg-subtle);
   }
   .frame {
     max-width: 100%;
+    height: 100%;
     flex: none;
+    overflow: hidden;
+    transition: width var(--duration-slow) var(--ease-standard);
+  }
+  .html-view:not([data-device='desktop']) .frame {
     background: var(--color-surface);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius);
     box-shadow: var(--shadow-md);
-    overflow: hidden;
-    transition: width var(--duration-slow) var(--ease-standard);
-  }
-  .frame:not([data-device='desktop']) {
-    border-width: var(--space-2);
-    border-style: solid;
-    border-color: var(--color-fg);
-    border-radius: var(--radius);
   }
   iframe {
     display: block;
     width: 100%;
-    height: 60dvh;
+    height: 100%;
     border: 0;
-    background: white; /* a web page's own canvas; not a theme color */
-    color-scheme: light;
   }
 </style>

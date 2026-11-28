@@ -50,7 +50,7 @@ there is no version history. Pages run scripts in a sandbox and cannot reach you
 Choose **Share** on a file or folder. **Create link** makes a view link that expires in 7 days and copies it. You can
 instead pick `view` or `edit`, an expiry (never, 1, 7, 30 days or a date) and a label. The full link is shown only
 once, when created. Anyone with a link can open it without an account; `edit` links also let them save changes and
-add or delete items inside the share. A folder share covers everything inside. Revoke a link from the share dialog or
+add or delete items inside the share. A folder share covers everything inside. Revoke a link from the Share card or
 from **Shared links**.
 
 ## Trash

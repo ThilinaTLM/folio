@@ -8,7 +8,7 @@
   import { Spinner } from '#lib/components/index.ts';
   import { parseScene } from './excalidraw/scene.ts';
   import type { Island } from './excalidraw/island.ts';
-  import { isDark } from './theme.ts';
+  import { scheme } from '#lib/app/theme.svelte.ts';
 
   let {
     value = $bindable(''),
@@ -36,7 +36,7 @@
         island = m.mount(host!, {
           scene: p.scene,
           readonly: !editing,
-          dark: isDark(),
+          dark: scheme.dark,
           onchange: (json) => {
             known = json;
             value = json;
@@ -47,19 +47,18 @@
         status = 'ready';
       })
       .catch(() => (status = 'failed'));
-    const mo = new MutationObserver(() => island?.setOptions({ dark: isDark() }));
-    mo.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['style', 'class', 'data-theme'],
-    });
     return () => {
       dead = true;
-      mo.disconnect();
       island?.unmount();
       island = undefined;
     };
   });
 
+  // Follows Folio's light / dark scheme live.
+  $effect(() => {
+    const dark = scheme.dark;
+    island?.setOptions({ dark });
+  });
   $effect(() => {
     const e = editing;
     island?.setOptions({ readonly: !e });
@@ -96,12 +95,16 @@
 <style>
   .frame {
     position: relative;
-    height: 70dvh;
-    min-height: 24rem; /* a drawing needs room even in a short window */
+    height: 70dvh; /* outside a window; a window's body overrides it to fill */
+    min-height: 16rem;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
     overflow: hidden;
+  }
+  /* the canvas is transparent (island.ts): Folio's surface is the paper, in light and dark */
+  .host :global(.excalidraw),
+  .host :global(.excalidraw.theme--dark) {
+    --color-surface-lowest: var(--color-surface);
+    background: var(--color-surface);
   }
   .host {
     position: absolute;

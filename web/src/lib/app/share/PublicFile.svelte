@@ -1,9 +1,10 @@
 <!--
   A shared file. Uses the same viewers as the file window (lib/app/viewers): read-only by default, with a
-  Read/Edit toggle (markdown, sheet, html) on edit links.
+  Read/Edit toggle (markdown, sheet, html) on edit links. The header carries the same icon tools as the window's:
+  the mode tray, the viewers' own tools (device sizes, row/column actions), layout, save, download.
 -->
 <script lang="ts">
-  import { BookOpen, Download, Pencil, Save } from '#lib/icons/index.ts';
+  import { Download, Eye, Loader, Pencil, Save } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { saveBlob } from '#lib/app/actions.ts';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
@@ -15,7 +16,10 @@
   import MarkdownEditor from '#lib/app/viewers/MarkdownEditor.svelte';
   import MarkdownViewer from '#lib/app/viewers/MarkdownViewer.svelte';
   import SheetViewer from '#lib/app/viewers/SheetViewer.svelte';
-  import { Button, SegmentedControl } from '#lib/components/index.ts';
+  import Tool from '#lib/canvas/Tool.svelte';
+  import { provideHeader } from '#lib/app/viewers/header.svelte.ts';
+  import LayoutTray from '#lib/app/viewers/LayoutTray.svelte';
+  import Tray from '#lib/app/viewers/Tray.svelte';
   import FileIcon from '#lib/components/FileIcon.svelte';
   import type { FileItem } from '#lib/store/index.ts';
   import { loadBlob } from '#lib/store/content.ts';
@@ -25,6 +29,10 @@
   import { BUNDLE_CONTENT_TYPE } from '@folio/shared';
 
   let { file, model }: { file: FileItem; model: PublicModel } = $props();
+
+  const hdr = provideHeader();
+  let layout = $state<'split' | 'source'>('split');
+  const sourceKind = $derived(file.kind === 'markdown' || file.kind === 'html');
 
   const bundle = $derived(file.contentType === BUNDLE_CONTENT_TYPE);
   const content = useText(
@@ -63,8 +71,8 @@
   const dirty = $derived(editing && draft !== (text ?? ''));
   const source = $derived(editing ? draft : (text ?? ''));
 
-  function setMode(v: string | null) {
-    if (!v || (v === 'edit') === editing) return;
+  function setMode(v: 'read' | 'edit') {
+    if ((v === 'edit') === editing) return;
     if (v === 'edit') draft = text ?? '';
     editing = v === 'edit';
   }
@@ -100,22 +108,42 @@
     </div>
     <div class="actions">
       {#if canEdit}
-        <SegmentedControl
-          aria-label="Mode"
-          value={editing ? 'edit' : 'read'}
-          onValueChange={setMode}
-          options={[
-            { value: 'read', label: 'Read', icon: BookOpen },
-            { value: 'edit', label: 'Edit', icon: Pencil },
-          ]}
+        <Tray label="Mode">
+          <Tool
+            icon={Eye}
+            label="Read"
+            pressed={!editing}
+            onclick={() => setMode('read')}
+            size="sm"
+            side="bottom"
+          />
+          <Tool
+            icon={Pencil}
+            label="Edit"
+            pressed={editing}
+            onclick={() => setMode('edit')}
+            size="sm"
+            side="bottom"
+          />
+        </Tray>
+      {/if}
+      {#if editing && sourceKind}
+        <LayoutTray bind:layout hint={file.kind === 'html' ? 'HTML is saved as-is' : undefined} />
+      {/if}
+      {#each hdr.entries as entry (entry)}{@render entry.tools('sm', 'bottom')}{/each}
+      {#if editing}
+        <Tool
+          icon={saving ? Loader : Save}
+          label={saveError ? 'Save failed, try again' : saving ? 'Saving…' : 'Save'}
+          hint={saveError || (dirty ? 'Unsaved changes' : 'Nothing to save')}
+          badge={dirty || !!saveError}
+          disabled={!dirty || saving}
+          onclick={save}
+          size="sm"
+          side="bottom"
         />
       {/if}
-      {#if editing}
-        <Button variant="primary" icon={Save} loading={saving} disabled={!dirty} onclick={save}
-          >{saveError ? 'Save failed, retry' : 'Save'}</Button
-        >
-      {/if}
-      <Button icon={Download} onclick={download}>Download</Button>
+      <Tool icon={Download} label="Download" onclick={download} size="sm" side="bottom" />
     </div>
   </header>
 
@@ -123,7 +151,7 @@
     <ContentState name={file.name} error={content.error} onretry={content.reload} />
   {:else if file.kind === 'markdown'}
     {#if editing}
-      <MarkdownEditor bind:value={draft} onsave={save} />
+      <MarkdownEditor bind:value={draft} bind:layout bar={false} onsave={save} />
     {:else}
       <MarkdownViewer source={text ?? ''} />
     {/if}
@@ -131,7 +159,13 @@
     <SheetViewer bind:value={() => source, (v) => editing && (draft = v)} editable={editing} />
   {:else if file.kind === 'html'}
     {#if editing}
-      <HtmlEditor bind:value={draft} title="Live preview of {file.name}" onsave={save} />
+      <HtmlEditor
+        bind:value={draft}
+        bind:layout
+        bar={false}
+        title="Live preview of {file.name}"
+        onsave={save}
+      />
     {:else}
       <HtmlViewer src={raw.url} title={file.name} />
     {/if}
