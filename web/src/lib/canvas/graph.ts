@@ -38,7 +38,7 @@ export interface GraphSource {
 
 export const NODE_W = 192;
 export const NODE_H = 36;
-export const FOCUS_H = 48;
+export const FOCUS_H = 40;
 const COL = NODE_W + 80;
 const ROW = NODE_H + 8;
 const GROUP_GAP = 12;

@@ -12,8 +12,9 @@
     background: color-mix(in oklab, var(--color-surface) 88%, transparent);
     backdrop-filter: blur(12px) saturate(1.4);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-full);
-    box-shadow: var(--shadow-lg);
+    /* Islands are tools, not pills: a soft square that nests the tools (10 − 4 padding = 6). */
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md); /* same lift as the graph nodes */
     color: var(--color-fg);
   }
   .pod[data-shape='panel'] {
@@ -22,6 +23,7 @@
     gap: 0;
     padding: 0;
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg); /* panels are cards over the graph, like menus */
     overflow: hidden;
   }
   .pod[data-tone='accent'] {
@@ -71,13 +73,13 @@
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: var(--control-md);
-    height: var(--control-md);
+    width: var(--control-tool);
+    height: var(--control-tool);
     padding: 0;
     color: var(--color-fg-muted);
     background: transparent;
     border: 0;
-    border-radius: var(--radius-full);
+    border-radius: var(--radius-sm);
     text-decoration: none;
     cursor: pointer;
     transition:
@@ -88,7 +90,23 @@
   .tool[data-size='sm'] {
     width: var(--control-sm);
     height: var(--control-sm);
-    border-radius: var(--radius-md);
+    --_icon: var(--icon-sm);
+    --_glyph: var(--icon-sm);
+  }
+  /* One glyph box per tool size, whatever the caller passed: line icons a step under filled glyphs
+     (logo, file and folder icons) so they read optically the same. Avatars keep their own size. */
+  .tool {
+    --_icon: var(--icon-tool);
+    --_glyph: var(--icon-md);
+  }
+  .tool > svg[data-slot='icon'] {
+    width: var(--_icon);
+    height: var(--_icon);
+  }
+  .tool > svg:not([data-slot='icon']),
+  .tool > .folder-icon > svg {
+    width: var(--_glyph);
+    height: var(--_glyph);
   }
   .tool[data-size='sm'] .badge {
     top: -3px;

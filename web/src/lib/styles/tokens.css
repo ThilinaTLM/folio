@@ -171,8 +171,10 @@
   /* @group Sizing */
   --control-sm: 28px; /* Dense: toolbars, table cells, inline actions */
   --control-md: 36px; /* Default: buttons, inputs, list rows */
+  --control-tool: 32px; /* Canvas tools in islands: compact, between sm and md */
   --icon-sm: 16px; /* Icons in controls and rows */
-  --icon-md: 20px; /* Standalone icons: headers, empty states */
+  --icon-md: 20px; /* Standalone icons: headers, empty states; filled glyphs (logo, file/folder icons) in canvas tools */
+  --icon-tool: 18px; /* Line (Lucide) icons in canvas tools: a step under the filled glyphs so they read the same size */
   /* @group Layout widths */
   --width-tile: 15rem; /* Min width of a tile: icon + name + meta side by side */
   --width-panel: 20rem; /* Side panels and drawers: comments, preview, details */

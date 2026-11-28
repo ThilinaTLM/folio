@@ -327,7 +327,7 @@
         >
           {#if ui.renamingId === n.item.id}
             <form class="main" onsubmit={(e) => (e.preventDefault(), commitRename(n.item))}>
-              <ItemIcon item={n.item} size={n.role === 'focus' ? 24 : 20} />
+              <ItemIcon item={n.item} size={20} />
               <!-- svelte-ignore a11y_autofocus -->
               <input
                 class="rename"
@@ -353,7 +353,7 @@
                   onclick={(e) => activate(n, e)}
                   onfocus={() => (cursor = n.item.id)}
                 >
-                  <ItemIcon item={n.item} size={n.role === 'focus' ? 24 : 20} />
+                  <ItemIcon item={n.item} size={20} />
                   <span class="name">{n.item.id === store.rootId ? 'My files' : n.item.name}</span>
                   {#if m.pinned && n.role !== 'ancestor'}<Icon icon={Pin} size="sm" class="mark" />{/if}
                   {#if m.shared && n.role !== 'ancestor'}<Icon icon={Link} size="sm" class="mark" />{/if}
@@ -499,10 +499,20 @@
     color: var(--color-fg-subtle);
   }
 
+  /* The focus stands out by weight and border, not size: same type as the other nodes. It may grow up to
+     64 px wider than a column to fit its name, centred on its spot; the overflow covers only the ends of
+     its own edges (the gap between columns is 80). Longer names still ellipsize; the tooltip has the rest. */
+  .node[data-role='focus'] {
+    width: max-content;
+    min-width: var(--node-w);
+    max-width: calc(var(--node-w) + 64px);
+    transform: translateX(calc(var(--node-w) / 2 - 50%));
+  }
   .node[data-role='focus'] .main {
     height: var(--focus-h);
     padding-inline: var(--space-3);
-    font: var(--type-heading);
+    font: var(--type-label);
+    font-weight: var(--weight-strong);
     border: 2px solid var(--edge);
     cursor: default;
   }

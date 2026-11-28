@@ -152,7 +152,7 @@
   {:else}
     <button type="button" class="pod pill" onclick={() => (ui.palette = true)} aria-label="Open the command palette (in {location})" aria-keyshortcuts="Meta+K Control+K">
       <Icon icon={Search} size="sm" />
-      <ItemIcon item={here} size={16} />
+      <ItemIcon item={here} size={20} />
       <span class="where">{location}</span>
       <Kbd>{displayKey('mod+k')}</Kbd>
     </button>
@@ -166,12 +166,18 @@
   }
   .pill {
     gap: var(--space-2);
-    height: calc(var(--control-md) + var(--space-2));
-    padding-inline: var(--space-4) var(--space-2);
+    /* Same height as the islands beside it: a tool, the pod padding and the border. */
+    height: calc(var(--control-tool) + 2 * var(--space-1) + 2px);
+    padding-inline: var(--space-3) var(--space-2);
     font: var(--type-ui);
     color: var(--color-fg-muted);
     cursor: text;
     transition: scale var(--duration-fast) var(--ease-spring);
+  }
+  /* Icons sized like the tools in the other islands (canvas.css): line 18, filled glyphs 20. */
+  .pill > :global(svg[data-slot='icon']) {
+    width: var(--icon-tool);
+    height: var(--icon-tool);
   }
   .pill:hover {
     color: var(--color-fg);
@@ -200,6 +206,7 @@
     width: min(var(--width-reading), calc(100vw - var(--space-8)));
     padding: 0;
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
     overflow: hidden;
     animation: grow var(--duration-slow) var(--ease-spring);
   }

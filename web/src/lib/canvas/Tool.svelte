@@ -47,7 +47,8 @@
     menu?: MenuEntry[];
     onAction?: (value: string) => void;
     menuAlign?: 'start' | 'center' | 'end';
-    /** md: islands (36, 20 px icons); sm: window headers and dense rows (28, 16 px icons). */
+    /** md: islands (36; 18 px line icons, 20 px filled glyphs); sm: window headers and dense rows (28, 16 px).
+     *  canvas.css sizes the glyph, so a `glyph` snippet's own size prop doesn't matter. */
     size?: 'sm' | 'md';
   } = $props();
 

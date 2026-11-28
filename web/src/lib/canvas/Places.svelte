@@ -20,7 +20,7 @@
 
 <Pod label="Places">
   <Tool label="My files" hint="{formatSize(store.usedBytes())} used" shortcut="g h" href="/files" side="bottom">
-    {#snippet glyph()}<LogoMark size={24} />{/snippet}
+    {#snippet glyph()}<LogoMark size={20} />{/snippet}
   </Tool>
   <span class="more">
   <Tool icon={Clock} label="Recent" hint="What you and your agents changed lately" shortcut="g r" href="/recent" side="bottom" pressed={at('/recent')} />

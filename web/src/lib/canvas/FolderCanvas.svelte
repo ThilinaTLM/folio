@@ -210,7 +210,7 @@
 {#if shares.length}
   <Island at="tr" id="links" order={1}>
     <Pod label="Links">
-      <Tool icon={Link} label="Shared with {shares.length === 1 ? 'a link' : `${shares.length} links`}" hint="Anyone with the link can {shares[0].permission}. Click to manage." side="left" badge={shares.length > 1 ? shares.length : undefined} onclick={() => ui.shareItem(folder)} />
+      <Tool icon={Link} label="Shared with {shares.length === 1 ? 'a link' : `${shares.length} links`}" hint="Anyone with the link can {shares[0]?.permission}. Click to manage." side="left" badge={shares.length > 1 ? shares.length : undefined} onclick={() => ui.shareItem(folder)} />
     </Pod>
   </Island>
 {/if}
@@ -224,6 +224,7 @@
   }
   .ghost-node :global(.tool) {
     border: 1.5px dashed var(--color-border-strong);
+    border-radius: var(--radius-md); /* matches the graph nodes */
   }
   .note {
     width: min(var(--width-form), calc(100vw - var(--space-8)));
