@@ -26,7 +26,7 @@ Inkwell was a diagram dashboard with a heavy editor UI. Folio flips that priorit
 - Formulas in sheets, XLSX import or export.
 - Public sign-up. The instance is invite-only, as in Inkwell.
 - Mobile-first UI. The UI should work on small screens but is designed for desktop.
-- Offline sync or a `git`-like working copy.
+- Offline sync, local-first storage or a `git`-like working copy. The SPA caches the tree and writes optimistically, but the server holds the only real copy ([architecture.md](architecture.md#client-cache-and-optimistic-writes)).
 - Tags across folders.
 - User-to-user ACLs. Each user owns a tree and shares through links.
 - Full-text search of file contents. Search covers names and descriptions only.

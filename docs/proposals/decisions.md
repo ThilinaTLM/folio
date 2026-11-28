@@ -10,6 +10,10 @@ Part of the [Folio proposals](README.md). There are no open questions.
 - **No user-to-user ACLs.** Each user owns a tree and shares through links.
 - **No comments.** No threads, anchors or `comment` share permission. Shares are `view` or `edit`.
 - **No versioning.** No revisions, history, diff or restore, and no `version`/`If-Match`. Writes are last-write-wins ([architecture.md](architecture.md#writes)).
+- **Client cache, not local-first.** The SPA loads the whole tree once (`GET /api/tree`, revision `ETag`), resolves
+  paths, listings and search on the client, and writes optimistically with rollback. The server holds the only real
+  copy: no offline queue, no merge ([architecture.md](architecture.md#client-cache-and-optimistic-writes)). Chosen for
+  a fast UI and fewer requests, without the conflict handling that true local-first would need under last-write-wins.
 - **Domains:** `folio.tlmtech.dev` for the app, `folio-usercontent.tlmtech.dev` for user content.
 - **Cloud resources:** Folio has its own D1 database and R2 bucket, separate from Inkwell.
 - **Wrangler, not Terraform.** One `server/wrangler.jsonc` for local dev and deploy; `wrangler deploy` ships the Worker

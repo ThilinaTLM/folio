@@ -13,7 +13,7 @@ Folio is a self-hosted, Cloudflare-native (Worker + D1 + R2, deployed with Wrang
 | [overview.md](overview.md) | Summary, goals, non-goals |
 | [folders.md](folders.md) | Folders: organizing, metadata, pins, README, trash, UI |
 | [file-kinds.md](file-kinds.md) | Kinds, sheet, HTML, templates |
-| [architecture.md](architecture.md) | Components, repo layout, writes |
+| [architecture.md](architecture.md) | Components, repo layout, writes, client cache |
 | [infrastructure.md](infrastructure.md) | Wrangler config and deployment |
 | [data-model.md](data-model.md) | D1 tables, paths, trash |
 | [api.md](api.md) | HTTP API sketch |

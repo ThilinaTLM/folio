@@ -25,7 +25,7 @@ Folders are the main way to organize things in Folio. A person uploads to `/proj
 
 | Operation | Behavior |
 |---|---|
-| Create | Creating a path creates missing parents (`{path, parents: true}`) |
+| Create | Creating a path creates missing parents: the client resolves the path in its tree and queues one optimistic folder create per missing segment, with client-generated IDs ([architecture.md](architecture.md#client-cache-and-optimistic-writes)) |
 | Rename / move | Moves the whole subtree in one D1 update (only the folder row changes). A move into its own subtree is rejected with 409 (cycle check). A name clash returns 409 |
 | Copy | Copies the subtree: new rows plus one R2 put per file (the R2 binding has no copy) |
 | Trash | Trashing a folder trashes its subtree as one unit, and restoring it brings back the whole unit. If the original parent is gone, it is restored to the root. Items trashed on their own earlier stay in the trash |
@@ -44,7 +44,7 @@ Folders are the main way to organize things in Folio. A person uploads to `/proj
 
 - `PATCH /api/folders/:id` accepts `name`, `parent_id`, `description`, `color`, `icon`, `pinned`, `sort`.
 - `PATCH /api/files/:id` accepts `pinned`.
-- `GET /api/ls` returns folders and files in one list, with `type`.
+- `GET /api/tree` returns every folder (with its metadata) and file of the user's tree; listings are built on the client.
 - `GET /api/folders/:id/zip` streams a zip of the subtree.
 
 ## Data model additions

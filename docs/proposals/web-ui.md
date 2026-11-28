@@ -11,6 +11,7 @@ Part of the [Folio proposals](README.md). Styling: [design-system.md](design-sys
 | Headless components | ui-sdk (`@ui-sdk/svelte`, `@ui-sdk/core`, `0.1.0-beta.17`, <https://ui-sdk.dev>) |
 | Styling | Plain CSS driven by design tokens as CSS custom properties. No Tailwind, no shadcn |
 | Fonts | Self-hosted with `@fontsource` packages. No third-party font CDN (CSP) |
+| Data | One reactive tree store (Svelte 5 runes): server snapshot + pending ops, optimistic writes, IndexedDB snapshot, in-memory content LRU ([architecture.md](architecture.md#client-cache-and-optimistic-writes)). The mock store (`#lib/mock`) has the same read/write interface, so swapping it for the real one does not touch components |
 | Color scheme | ui-sdk `createColorScheme` |
 | Icons | Lucide (`@lucide/svelte`) for UI; custom `FileIcon` / `FolderIcon` for files and folders ([design-system.md](design-system.md#file-and-folder-icons)) |
 | Markdown / HTML source editing | CodeMirror 6 |
