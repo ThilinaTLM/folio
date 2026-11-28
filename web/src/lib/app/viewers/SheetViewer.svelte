@@ -2,7 +2,8 @@
   CSV grid: A1 column letters, row numbers, sticky header row and row-number column.
   Click / shift-click / drag / arrow keys select a range (shown as an A1 ref in the toolbar).
   Edit mode (`editable`): Enter or F2 edits a cell, typing replaces it, Delete clears, add/remove row/column.
-  Not virtualised: the mock sheets are tens of rows; a real one would window the <tbody>.
+  Virtualised: only the rows in (and just around) the viewport are in the DOM; spacer rows keep the scroll height.
+  Pure: `value` is the CSV text (two-way), `onchange` fires after each edit.
 -->
 <script lang="ts">
   import { tick } from 'svelte';
@@ -14,12 +15,17 @@
   let {
     value = $bindable(''),
     editable = false,
+    onchange,
   }: {
     value?: string;
     editable?: boolean;
+    onchange?: (value: string) => void;
   } = $props();
 
-  const grid = $derived(parseCsv(value));
+  const grid = $derived.by(() => {
+    const g = parseCsv(value);
+    return g.length ? g : [['']];
+  });
   const nCols = $derived(Math.max(1, ...grid.map((r) => r.length)));
   const nRows = $derived(grid.length);
 
@@ -50,6 +56,34 @@
     const g = grid.map((r) => Array.from({ length: nCols }, (_, i) => r[i] ?? ''));
     mut(g);
     value = toCsv(g);
+    onchange?.(value);
+  }
+
+  // ---- windowing (rows have one fixed height) ----
+  const OVERSCAN = 8;
+  let scrollTop = $state(0);
+  let viewH = $state(480);
+  let rowH = $state(32);
+  let headH = $state(32);
+  const first = $derived(Math.max(0, Math.floor(scrollTop / rowH) - OVERSCAN));
+  const last = $derived(Math.min(nRows, Math.ceil((scrollTop + viewH) / rowH) + OVERSCAN));
+  const shown = $derived(Array.from({ length: Math.max(0, last - first) }, (_, i) => first + i));
+  function measure() {
+    const tr = scroller?.querySelector<HTMLElement>('tbody tr[data-row]');
+    if (tr && tr.offsetHeight) rowH = tr.offsetHeight;
+    const th = scroller?.querySelector<HTMLElement>('thead th');
+    if (th && th.offsetHeight) headH = th.offsetHeight;
+    viewH = scroller?.clientHeight ?? viewH;
+  }
+  $effect(() => {
+    void nRows;
+    measure();
+  });
+  function reveal(r: number, c: number) {
+    const top = r * rowH;
+    if (top < scroller.scrollTop) scroller.scrollTop = top;
+    else if (top + rowH > scroller.scrollTop + scroller.clientHeight - headH) scroller.scrollTop = top + rowH - scroller.clientHeight + headH;
+    scroller.querySelector(`[data-r="${r}"][data-c="${c}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   function startEdit(r: number, c: number, text = cell(r, c)) {
@@ -68,7 +102,10 @@
     const fr = Math.max(0, Math.min(nRows - 1, r));
     const fc = Math.max(0, Math.min(nCols - 1, c));
     setCur(extend && cur ? { ...cur, fr, fc } : { ar: fr, ac: fc, fr, fc });
-    tick().then(() => scroller?.querySelector(`[data-r="${fr}"][data-c="${fc}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    if (scroller) {
+      reveal(fr, fc);
+      tick().then(() => reveal(fr, fc));
+    }
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -157,6 +194,8 @@
   <div
     class="scroll"
     bind:this={scroller}
+    onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)}
+    bind:clientHeight={viewH}
     role="grid"
     tabindex="0"
     aria-label="Spreadsheet, {nRows} rows by {nCols} columns"
@@ -179,8 +218,9 @@
         </tr>
       </thead>
       <tbody>
-        {#each grid as _, r (r)}
-          <tr>
+        {#if first > 0}<tr aria-hidden="true" style:height="{first * rowH}px"></tr>{/if}
+        {#each shown as r (r)}
+          <tr data-row={r} aria-rowindex={r + 1}>
             <th
               scope="row"
               class="rn"
@@ -221,6 +261,7 @@
             {/each}
           </tr>
         {/each}
+        {#if last < nRows}<tr aria-hidden="true" style:height="{(nRows - last) * rowH}px"></tr>{/if}
       </tbody>
     </table>
   </div>

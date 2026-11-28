@@ -11,3 +11,8 @@ dist
 target
 .terraform
 *.tfstate*
+
+# generated static assets (web/scripts/*-assets.mjs)
+web/static/drawio/
+web/static/excalidraw-assets/
+.dev.vars

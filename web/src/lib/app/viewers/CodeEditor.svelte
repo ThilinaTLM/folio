@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Compartment, EditorState, RangeSetBuilder } from '@codemirror/state';
+  import { Compartment, EditorSelection, EditorState, RangeSetBuilder } from '@codemirror/state';
   import { Decoration, EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
   import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
   import { HighlightStyle, bracketMatching, indentOnInput, syntaxHighlighting } from '@codemirror/language';
@@ -21,6 +21,8 @@
     onsave,
     errorLines = [],
     autofocus = true,
+    readonly = false,
+    onchange,
   }: {
     value?: string;
     language?: 'markdown' | 'html' | 'yaml' | 'text';
@@ -29,11 +31,42 @@
     /** 1-based line numbers to mark as errors. */
     errorLines?: number[];
     autofocus?: boolean;
+    readonly?: boolean;
+    /** Called with the new text after each edit made in the editor (not for external `value` changes). */
+    onchange?: (value: string) => void;
   } = $props();
 
   let host: HTMLDivElement;
   let view: EditorView | undefined;
   const errors = new Compartment();
+  const ro = new Compartment();
+  let external = false;
+
+  /** Wraps the selection (or inserts the markers); a second press unwraps. */
+  function wrap(before: string, after = before) {
+    return (v: EditorView) => {
+      v.dispatch(
+        v.state.changeByRange((r) => {
+          const text = v.state.sliceDoc(r.from, r.to);
+          const around = v.state.sliceDoc(Math.max(0, r.from - before.length), r.to + after.length);
+          if (r.empty || around !== before + text + after) {
+            return { changes: [{ from: r.from, insert: before }, { from: r.to, insert: after }], range: EditorSelection.range(r.from + before.length, r.to + before.length) };
+          }
+          return {
+            changes: [{ from: r.from - before.length, to: r.from }, { from: r.to, to: r.to + after.length }],
+            range: EditorSelection.range(r.from - before.length, r.to - before.length),
+          };
+        }),
+      );
+      return true;
+    };
+  }
+  const markdownKeys = [
+    { key: 'Mod-b', run: wrap('**'), preventDefault: true },
+    { key: 'Mod-i', run: wrap('*'), preventDefault: true },
+    { key: 'Mod-e', run: wrap('`'), preventDefault: true },
+    { key: 'Mod-k', run: wrap('[', '](url)'), preventDefault: true },
+  ];
 
   function errorExtension(lines: number[]) {
     return EditorView.decorations.compute(['doc'], (state) => {
@@ -96,16 +129,21 @@
           EditorView.contentAttributes.of({ 'aria-label': label, 'aria-multiline': 'true' }),
           language === 'html' ? html() : language === 'markdown' ? markdown() : language === 'yaml' ? yaml() : [],
           errors.of(errorExtension(errorLines)),
+          ro.of(EditorState.readOnly.of(readonly)),
           syntaxHighlighting(highlight),
           theme,
           keymap.of([
             { key: 'Mod-s', run: () => (onsave?.(), true), preventDefault: true },
+            ...(language === 'markdown' ? markdownKeys : []),
             indentWithTab,
             ...defaultKeymap,
             ...historyKeymap,
           ]),
           EditorView.updateListener.of((u) => {
-            if (u.docChanged) value = u.state.doc.toString();
+            if (u.docChanged) {
+              value = u.state.doc.toString();
+              if (!external) onchange?.(value);
+            }
           }),
         ],
       }),
@@ -115,6 +153,10 @@
   });
 
   $effect(() => {
+    const r = readonly;
+    view?.dispatch({ effects: ro.reconfigure(EditorState.readOnly.of(r)) });
+  });
+  $effect(() => {
     const lines = errorLines;
     view?.dispatch({ effects: errors.reconfigure(errorExtension(lines)) });
   });
@@ -123,7 +165,9 @@
   $effect(() => {
     const next = value;
     if (view && next !== view.state.doc.toString()) {
+      external = true;
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: next } });
+      external = false;
     }
   });
 </script>

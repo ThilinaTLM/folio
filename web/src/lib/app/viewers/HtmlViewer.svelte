@@ -1,12 +1,13 @@
 <!--
   HTML in a sandboxed iframe (no allow-same-origin: opaque origin, see file-kinds.md) inside a device
-  frame with a width toggle. The real app loads it from the user-content hostname; the mock uses srcdoc.
+  frame with a width toggle. `src` is the URL to load (later a signed /raw/t/... URL on the user-content
+  host); without it the HTML in `source` is rendered through `srcdoc` (the mock, design pages, live preview).
 -->
 <script lang="ts">
   import { Monitor, Phone, ShieldCheck, Tablet } from '#lib/icons/index.ts';
   import { SegmentedControl, Icon } from '#lib/components/index.ts';
 
-  let { source, title }: { source: string; title: string } = $props();
+  let { src, source = '', title }: { src?: string; source?: string; title: string } = $props();
 
   let device = $state('desktop');
   // Layout widths of the device frames (intrinsic geometry, not spacing).
@@ -29,7 +30,12 @@
   </div>
   <div class="stage">
     <div class="frame" data-device={device} style:width={widths[device]}>
-      <iframe {title} sandbox="allow-scripts allow-forms allow-popups allow-modals" srcdoc={source}></iframe>
+      <!-- never allow-same-origin: the page runs in an opaque origin -->
+      {#if src}
+        <iframe {title} {src} sandbox="allow-scripts allow-forms allow-popups allow-modals" referrerpolicy="no-referrer"></iframe>
+      {:else}
+        <iframe {title} srcdoc={source} sandbox="allow-scripts allow-forms allow-popups allow-modals" referrerpolicy="no-referrer"></iframe>
+      {/if}
     </div>
   </div>
 </div>
