@@ -132,7 +132,7 @@
     padding: var(--space-4);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-md);
   }
   .grid a:hover,
@@ -144,7 +144,7 @@
     place-items: center;
     padding: var(--space-4);
     background: var(--color-bg-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
     width: 100%;
   }
   .grid .name {
@@ -166,7 +166,7 @@
     min-height: var(--control-md);
     padding: var(--space-1) var(--space-2);
     font: var(--type-ui);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
   }
   .rows .name {
     flex: 1;

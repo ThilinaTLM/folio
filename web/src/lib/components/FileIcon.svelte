@@ -84,16 +84,6 @@
       <!-- 2×2 grid -->
       <rect x="7.5" y="11" width="9" height="8" rx="1.25" />
       <path d="M7.5 15h9M12 11v8" />
-    {:else if kind === 'form'}
-      <!-- radio rows -->
-      <circle class="solid" cx="9" cy="13" r="1.7" />
-      <path d="M12.25 13h4.25" />
-      {#if !small}
-        <circle cx="9" cy="17.25" r="1.45" />
-        <path d="M12.25 17.25h3" />
-      {:else}
-        <path d="M8 17.25h8.5" />
-      {/if}
     {:else if kind === 'html'}
       <!-- </> -->
       <path d="M9.75 12 7.25 15l2.5 3M14.25 12l2.5 3-2.5 3" />

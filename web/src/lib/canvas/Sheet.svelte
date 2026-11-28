@@ -253,7 +253,7 @@
     min-width: 0;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-sm);
     outline: none;
     transition:
@@ -287,7 +287,7 @@
     min-height: calc(var(--control-sm) + var(--space-2));
     padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
     border-bottom: 1px solid var(--color-border);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-radius: var(--radius) var(--radius) 0 0;
     cursor: grab;
     touch-action: none;
   }
@@ -341,7 +341,7 @@
     display: flex;
     flex: 1;
     min-height: 0;
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    border-radius: 0 0 var(--radius) var(--radius);
     overflow: hidden;
   }
   .body {

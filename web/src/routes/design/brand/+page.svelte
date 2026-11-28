@@ -55,7 +55,7 @@
     min-height: 10rem;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   .tile-inverse {
     background: var(--color-fg);
@@ -79,7 +79,7 @@
     padding: var(--space-4);
     background: var(--color-accent-subtle);
     border: 1px solid var(--color-accent);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   code {
     padding-inline: var(--space-1);

@@ -52,13 +52,6 @@ export const folderEntries: Entry[] = [
     pinned: true,
   },
   {
-    name: 'onboarding.form.yaml',
-    type: 'file',
-    kind: 'form',
-    meta: '3 KB · 3 responses',
-    pinned: true,
-  },
-  {
     name: 'designs',
     type: 'folder',
     color: 'purple',

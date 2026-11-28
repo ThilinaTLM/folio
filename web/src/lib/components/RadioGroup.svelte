@@ -21,7 +21,7 @@
     value?: string | null;
     orientation?: 'vertical' | 'horizontal';
     disabled?: boolean;
-    /** `tile`: each option is a full-width tappable card row (guest forms). */
+    /** `tile`: each option is a full-width tappable card row. */
     variant?: 'default' | 'tile';
     name?: string;
     /** Names the group when there is no `label` (e.g. the id of a question heading). */

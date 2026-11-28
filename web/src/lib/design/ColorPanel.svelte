@@ -104,7 +104,7 @@
     background: var(--color-bg);
     color: var(--color-fg);
     border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     min-width: 0;
   }
   .panel-title {
@@ -132,7 +132,7 @@
   .chip {
     height: var(--space-8);
     border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
   }
   .meta {
     display: grid;

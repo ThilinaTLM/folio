@@ -6,7 +6,7 @@
 import { kindOf } from '#lib/kinds.ts';
 import * as seed from './seed.ts';
 import type {
-  ApiToken, FileItem, Folder, FolderColor, FolderSort, FormResponse, Id, Invite, Item,
+  ApiToken, FileItem, Folder, FolderColor, FolderSort, Id, Invite, Item,
   Listing, Result, Share, SharePermission, SortDir, SortKey, TrashEntry, User,
 } from './types.ts';
 
@@ -38,7 +38,7 @@ export function fuzzyScore(query: string, text: string): number {
 }
 
 export function splitName(name: string): { stem: string; ext: string } {
-  const m = /^(.*?)(\.form\.yaml|\.[^.]+)$/.exec(name);
+  const m = /^(.*?)(\.[^.]+)$/.exec(name);
   return m && m[1] ? { stem: m[1], ext: m[2] } : { stem: name, ext: '' };
 }
 
@@ -48,7 +48,6 @@ class FolioStore {
   files = $state<FileItem[]>(clone(seed.files));
   contents = $state<Record<Id, string>>(clone(seed.contents));
   shares = $state<Share[]>(clone(seed.shares));
-  formResponses = $state<FormResponse[]>(clone(seed.formResponses));
   apiTokens = $state<ApiToken[]>(clone(seed.apiTokens));
   invites = $state<Invite[]>(clone(seed.invites));
 
@@ -213,9 +212,6 @@ class FolioStore {
     f.size = new TextEncoder().encode(text).length;
     f.updatedAt = iso();
     f.updatedBy = this.me.id;
-  }
-  responsesOf(fileId: Id): FormResponse[] {
-    return this.formResponses.filter((r) => r.fileId === fileId);
   }
 
   // ---- names --------------------------------------------------------------------------------
@@ -482,24 +478,6 @@ class FolioStore {
     if (patch.expiresAt !== undefined) s.expiresAt = patch.expiresAt || undefined;
   }
   // --- end share agent ---
-
-  // --- forms ---
-  /** Open or close a form to new responses. */
-  setFormState(fileId: Id, state: 'open' | 'closed'): void {
-    const f = this.file(fileId);
-    if (f) f.state = state;
-  }
-  /** A guest submission (what `POST /api/public/:token/responses` does). */
-  submitResponse(fileId: Id, answers: FormResponse['answers'], shareId?: Id): FormResponse {
-    const r: FormResponse = { id: newId('r'), fileId, answers, shareId, submittedAt: iso() };
-    this.formResponses.push(r);
-    return this.formResponses.at(-1)!;
-  }
-  deleteResponse(id: Id): void {
-    const i = this.formResponses.findIndex((r) => r.id === id);
-    if (i >= 0) this.formResponses.splice(i, 1);
-  }
-  // --- end forms ---
 }
 
 export const store = new FolioStore();

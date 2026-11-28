@@ -1,4 +1,4 @@
-export type FileKind = 'markdown' | 'excalidraw' | 'drawio' | 'sheet' | 'form' | 'html' | 'file';
+export type FileKind = 'markdown' | 'excalidraw' | 'drawio' | 'sheet' | 'html' | 'file';
 
 export interface KindInfo {
   kind: FileKind;
@@ -41,13 +41,6 @@ export const kinds: KindInfo[] = [
     description: 'Tabular data as RFC 4180 CSV, with A1 cell addressing.',
   },
   {
-    kind: 'form',
-    label: 'Form',
-    extensions: ['.form.yaml'],
-    token: '--color-kind-form',
-    description: 'Forms that collect anonymous responses through a link.',
-  },
-  {
     kind: 'html',
     label: 'HTML',
     extensions: ['.html', 'dir/.zip with index.html'],
@@ -65,7 +58,6 @@ export const kinds: KindInfo[] = [
 
 export function kindOf(name: string): FileKind {
   const n = name.toLowerCase();
-  if (n.endsWith('.form.yaml')) return 'form';
   if (n.endsWith('.md')) return 'markdown';
   if (n.endsWith('.excalidraw')) return 'excalidraw';
   if (n.endsWith('.drawio')) return 'drawio';

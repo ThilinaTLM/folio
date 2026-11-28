@@ -2,7 +2,7 @@
 
 Part of the [Folio proposals](README.md). Storage: [data-model.md](data-model.md). Sharing: [security.md](security.md).
 
-Folders are the main way to organize things in Folio. People and agents use the same tree: an agent publishes to `/projects/acme/`, and a person finds the file there in the web UI.
+Folders are the main way to organize things in Folio. A person uploads to `/projects/acme/`, and anyone with a link to that folder finds the file there.
 
 ## Model
 
@@ -19,37 +19,26 @@ Folders are the main way to organize things in Folio. People and agents use the 
 | `pinned` | Pinned items come first in their folder and in the prompt's suggestions |
 | `sort` | Default sort for the folder: `name`, `updated`, `kind` (and `asc`/`desc`) |
 
-- **README.** If a folder contains `README.md`, the folder shows a README island that opens it as a note (`r`). This lets an agent explain a folder with plain content and no extra API.
+- **README.** If a folder contains `README.md`, the folder shows a README island that opens it as a note (`r`). This explains a folder with plain content and no extra API.
 
 ## Operations
 
 | Operation | Behavior |
 |---|---|
-| Create | `mkdir -p` creates missing parents. `push --create-parents` does the same for files |
-| Rename / move | Moves the whole subtree in one D1 update (only the folder row changes). A move into its own subtree is rejected with 409 (cycle check). A name clash returns 409 / exit 4 |
+| Create | Creating a path creates missing parents (`{path, parents: true}`) |
+| Rename / move | Moves the whole subtree in one D1 update (only the folder row changes). A move into its own subtree is rejected with 409 (cycle check). A name clash returns 409 |
 | Copy | Copies the subtree: new rows plus one R2 put per file (the R2 binding has no copy) |
 | Trash | Trashing a folder trashes its subtree as one unit, and restoring it brings back the whole unit. If the original parent is gone, it is restored to the root. Items trashed on their own earlier stay in the trash |
 | Share | A folder share link covers everything under it, including items added later ([security.md](security.md)) |
-| Download | `pull -r` in the CLI. In the web UI, a zip built in the Worker as a stream, limited to 100 MB for v1 |
+| Download | A zip built in the Worker as a stream, limited to 100 MB |
 
 ## Web UI
 
 - **Folder view** (`/files/<path>`): the folder graph (see [canvas.md](canvas.md)). The folder is the focus node, its ancestors run left, sibling folders hang off the parent, children fan out right (pinned first, then folders, then files). Count bubbles peek into a subfolder; ⇧/⌘-click selects for move, trash and share.
-- **Moving:** *Move to…* (a Command palette that searches folders).
-- **Empty folder:** shows the upload and new-file actions, plus a line saying agents can publish here too. No CLI commands are shown in the UI.
-
-## CLI
-
-```text
-folio mkdir [-p] PATH [--color C] [--icon E] [--description D]
-folio ls [PATH] [-r] [--kind K] [--long]       # folders first, pinned on top
-folio tree [PATH] [--depth N]
-folio mv SRC DST | cp [-r] SRC DST | rm [-r] PATH
-folio folder set PATH [--color C] [--icon E] [--description D] [--sort S]
-folio pin PATH | unpin PATH
-```
-
-`folio ls --json` returns entries with `type: "folder" | "file"` and the metadata fields above.
+- **Moving:** drag onto a folder node, or *Move to…* (a Command palette that searches folders).
+- **Context menus:** every folder and file node has one (open, rename, move, pin, share, download, trash, folder
+  settings), and so does the graph background (new, upload).
+- **Empty folder:** shows the upload and new-file actions, and accepts dropped files.
 
 ## API additions
 
@@ -63,9 +52,3 @@ folio pin PATH | unpin PATH
 - `folders`: `description`, `color`, `icon`, `pinned_at`, `sort`.
 - `files`: `pinned_at`.
 - Trashing a subtree sets `deleted_at` on the folder and records a `trash_batch_id` on every row it trashed, so a restore brings back exactly that set.
-
-## Not in v1
-
-- Tags or labels across folders. Folders, pins and search cover v1. Tags are an [open question](open-questions.md).
-- Smart folders (saved searches).
-- Per-folder permissions for other members. There are still no user-to-user ACLs. Sharing is by link.

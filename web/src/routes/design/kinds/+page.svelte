@@ -45,7 +45,6 @@
     { name: 'architecture.excalidraw', meta: '48 KB' },
     { name: 'pipeline.drawio', meta: '21 KB' },
     { name: 'budget.csv', meta: '8 KB' },
-    { name: 'offsite.form.yaml', meta: '3 KB' },
     { name: 'report.html', meta: '210 KB' },
     { name: 'kickoff.png', meta: '1.2 MB' },
     { name: 'contract.pdf', meta: '380 KB' },
@@ -211,7 +210,7 @@
     display: grid;
     place-items: center;
     aspect-ratio: 4 / 3;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     border: 1px solid var(--color-border);
     background:
       linear-gradient(var(--color-border) 1px, transparent 1px) 0 0 / 12.5% 16.66%,
@@ -240,7 +239,7 @@
     gap: var(--space-3);
     align-items: flex-start;
     padding: var(--space-4);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     box-shadow: var(--shadow-sm);
@@ -289,7 +288,7 @@
     align-items: center;
     gap: var(--space-1);
     padding: var(--space-4);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
   }
@@ -326,7 +325,7 @@
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
   }
@@ -342,7 +341,7 @@
   .listing {
     max-width: var(--width-reading);
     padding: var(--space-1);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     box-shadow: var(--shadow-sm);
@@ -353,7 +352,7 @@
     gap: var(--space-2);
     height: var(--control-md);
     padding-inline: var(--space-2);
-    border-radius: calc(var(--radius-lg) - var(--space-1));
+    border-radius: var(--radius-sm);
   }
   .listing li:hover {
     background: var(--color-surface-hover);

@@ -18,7 +18,7 @@
     /** Secondary line under the label. */
     description?: string;
     name?: string;
-    /** `tile`: a full-width tappable card row (guest forms). */
+    /** `tile`: a full-width tappable card row. */
     variant?: 'default' | 'tile';
     children?: Snippet;
   } = $props();

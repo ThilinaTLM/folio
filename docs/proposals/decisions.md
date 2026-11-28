@@ -1,0 +1,19 @@
+# Decisions
+
+Part of the [Folio proposals](README.md). There are no open questions.
+
+- **Brand direction:** **Playful** ([design-system.md](design-system.md#brand-direction)).
+- **Web UI only.** No CLI, no bundled agent skill and no API tokens. The web UI authenticates with session
+  cookies only.
+- **Folders** are first-class, with metadata, pins and READMEs ([folders.md](folders.md)).
+- **No tags.** Folders, pins and search are enough.
+- **No user-to-user ACLs.** Each user owns a tree and shares through links.
+- **No comments.** No threads, anchors or `comment` share permission. Shares are `view` or `edit`.
+- **No versioning.** No revisions, history, diff or restore, and no `version`/`If-Match`. Writes are last-write-wins ([architecture.md](architecture.md#writes)).
+- **Domains:** `folio.tlmtech.dev` for the app, `folio-usercontent.tlmtech.dev` for user content.
+- **Cloud resources:** Folio has its own D1 database and R2 bucket, separate from Inkwell.
+- **Terraform state** lives in an R2 bucket used as an S3-compatible backend ([infrastructure.md](infrastructure.md)).
+- **D1 migrations** run with `wrangler d1 migrations apply --remote`. No custom runner ([infrastructure.md](infrastructure.md)).
+- **Canvas UI** ([canvas.md](canvas.md)): Recent, Shared links and Trash are always sheets; sheets use list or grid
+  views, never tables; context menus wherever they mean something; drag and drop to move and upload; touch gestures;
+  large folders wrap into a grid cluster; public share pages use a read-only canvas.

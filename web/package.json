@@ -37,8 +37,7 @@
     "@ui-sdk/svelte": "0.1.0-beta.17",
     "codemirror": "^6.0.2",
     "dompurify": "^3.5.0",
-    "marked": "^18.3.0",
-    "yaml": "^2.9.1"
+    "marked": "^18.3.0"
   },
   "imports": {
     "#lib": "./src/lib/index.ts",

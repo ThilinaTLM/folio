@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Button, Tag } from '#lib/components/index.ts';
+  import { Button } from '#lib/components/index.ts';
   import PageHeader from '#lib/design/PageHeader.svelte';
   import Section from '#lib/design/Section.svelte';
   import { readValues, semanticTokens, withPrefix } from '#lib/tokens.ts';
 
   const space = withPrefix(semanticTokens, '--space-');
-  const radii = withPrefix(semanticTokens, '--radius-');
+  const radii = withPrefix(semanticTokens, '--radius');
   const shadows = withPrefix(semanticTokens, '--shadow-');
   const durations = withPrefix(semanticTokens, '--duration-');
   const easings = withPrefix(semanticTokens, '--ease-');
@@ -34,7 +34,7 @@
 
 <PageHeader
   title="Spacing & motion"
-  lead="A small, fixed set: seven spacing steps, three radii, four shadows, two control sizes, two icon sizes. One way to do each thing."
+  lead="A small, fixed set: seven spacing steps, two radii plus round, four shadows, three control sizes, three icon sizes. One way to do each thing."
 />
 
 <Section
@@ -55,7 +55,7 @@
 
 <Section
   title="Radius"
-  description="Three radii plus --radius-full. They nest: an inner radius is the outer radius minus the padding between them."
+  description="One radius for everything, --radius-sm for what sits inside a padded surface, and --radius-full only for round things."
 >
   <ul class="tiles" role="list">
     {#each radii as token (token.name)}
@@ -71,32 +71,26 @@
 
 <Section
   title="Nesting radii"
-  description="A card (14) with 4px padding holds a row (10); the row with 4px padding holds a tag (6). Each corner stays parallel to the one around it, so the gap looks even all the way round."
+  description="A surface (8) with 4px padding holds rows (4): the inner radius is the outer one minus the padding, so the gap looks even all the way round. That is the only reason to use --radius-sm."
 >
   <div class="nests">
     <figure class="nest-fig">
       <div class="demo-card">
-        <div class="demo-row">
-          <Tag>tag</Tag>
-          <span>row</span>
-        </div>
+        <div class="demo-row"><span>row</span></div>
       </div>
       <figcaption>
         <strong>Right</strong>
-        <span class="formula">card 14 − 4 = row 10 − 4 = tag <b>6</b></span>
-        <span class="desc">radius-lg, space-1, radius-md, space-1, radius-sm.</span>
+        <span class="formula">surface 8 − 4 = row <b>4</b></span>
+        <span class="desc">radius, space-1, radius-sm.</span>
       </figcaption>
     </figure>
     <figure class="nest-fig">
       <div class="demo-card">
-        <div class="demo-row wrong">
-          <Tag>tag</Tag>
-          <span>row</span>
-        </div>
+        <div class="demo-row wrong"><span>row</span></div>
       </div>
       <figcaption>
         <strong>Same radius twice</strong>
-        <span class="formula">14 inside 14: the gap pinches at the corners</span>
+        <span class="formula">8 inside 8: the gap pinches at the corners</span>
         <span class="desc">What it looks like when you skip the rule.</span>
       </figcaption>
     </figure>
@@ -307,7 +301,7 @@
   .tile.card {
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   .tile.pressed {
     background: var(--color-accent);
@@ -328,7 +322,7 @@
   .demo-card {
     padding: var(--space-1);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     background: var(--color-bg-subtle);
     box-shadow: var(--shadow-md);
   }
@@ -337,12 +331,12 @@
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-1);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: var(--color-accent-subtle);
     height: var(--control-md);
   }
   .demo-row.wrong {
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   figcaption {
     display: flex;
@@ -378,7 +372,7 @@
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
   }
   .motion-row:hover {
     background: var(--color-surface-hover);

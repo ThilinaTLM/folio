@@ -51,9 +51,9 @@ The numbers refresh once the export finishes.
 
 export const acmeReadme = `# Acme engagement
 
-Everything for the Acme engagement: reviews, diagrams and the onboarding form.
+Everything for the Acme engagement: reviews and diagrams.
 
-Agents publish here. Diagrams live in \`architecture.excalidraw\`; the offsite form collects answers until **Dec 31**.
+Agents publish here. Diagrams live in \`architecture.excalidraw\`.
 
 ## Layout
 
@@ -217,69 +217,6 @@ c,qa,0.83
 a,code,0.55
 b,code,0.61
 c,code,0.74
-`;
-
-export const offsiteForm = `title: Team offsite 2027
-description: |
-  Tell us what you need so we can plan the trip.
-  Takes about **2 minutes**, and you can skip anything optional.
-questions:
-  - id: name
-    type: short_text
-    label: Your name
-    required: true
-  - id: email
-    type: email
-    label: Email
-    help: Only used to send you the itinerary.
-  - id: dates
-    type: single_choice
-    label: Which dates work?
-    required: true
-    options:
-      - Mar 4-6
-      - Mar 11-13
-      - { id: apr_1_3, label: Apr 1-3 }
-    allow_other: true
-  - id: venue
-    type: dropdown
-    label: Preferred venue
-    options: [Mountains, Beach, City]
-  - id: diet
-    type: multi_choice
-    label: Dietary needs
-    help: Pick everything that applies.
-    options: [Vegetarian, Vegan, Gluten-free, None]
-    allow_other: true
-  - id: budget
-    type: number
-    label: Max you'd spend on travel (USD)
-  - id: available_from
-    type: date
-    label: Earliest day you can leave
-  - id: guest
-    type: yes_no
-    label: Bringing a guest?
-    help: Guests are **not** covered by the team budget.
-  - id: excitement
-    type: scale
-    label: How excited are you?
-    min: 1
-    max: 10
-    min_label: Not at all
-    max_label: Can't wait
-  - id: last_year
-    type: rating
-    label: How was last year's offsite?
-  - id: ideas
-    type: long_text
-    label: Activity ideas
-    help: Anything goes, from *hiking* to a long dinner.
-closes_at: 2026-12-31T00:00:00Z
-confirmation: |
-  **Thanks, you're in!**
-
-  We'll email the itinerary in January. Questions? Ask Maya.
 `;
 
 export const reportHtml = `<!doctype html>

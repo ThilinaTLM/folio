@@ -61,7 +61,7 @@
       <h3>2 · Semantic <small>{semanticTokens.length} tokens</small></h3>
       <p>
         Roles: <code>--color-bg</code>, <code>--color-accent</code>, <code>--space-4</code>,
-        <code>--radius-md</code>… Colors use <code>light-dark()</code>, resolved from the
+        <code>--radius</code>… Colors use <code>light-dark()</code>, resolved from the
         <code>color-scheme</code>
         that ui-sdk's <code>createColorScheme</code> sets via <code>data-color-scheme</code> on
         <code>&lt;html&gt;</code>.
@@ -111,13 +111,13 @@
   .principles li {
     padding: var(--space-3) var(--space-4);
     background: var(--color-bg-subtle);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     border: 1px solid var(--color-border);
   }
   .layers li {
     padding: var(--space-4);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   .layers h3 {
     font: var(--type-body);
@@ -137,7 +137,7 @@
     padding: var(--space-4);
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     overflow-x: auto;
     font: var(--type-ui);
   }
@@ -164,7 +164,7 @@
     text-decoration: none;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     transition:
       border-color var(--duration-fast) var(--ease-standard),
       box-shadow var(--duration-fast) var(--ease-standard);

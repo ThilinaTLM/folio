@@ -468,7 +468,7 @@
     text-align: start;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-md);
     cursor: pointer;
     transition:

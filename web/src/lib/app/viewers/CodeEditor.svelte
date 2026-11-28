@@ -137,7 +137,7 @@
     overflow: hidden;
     background: var(--color-surface);
     border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   .editor:focus-within {
     outline: 2px solid var(--color-focus);

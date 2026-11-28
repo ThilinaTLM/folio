@@ -203,7 +203,7 @@
   }
   .ghost-node :global(.tool) {
     border: 1.5px dashed var(--color-border-strong);
-    border-radius: var(--radius-md); /* matches the graph nodes */
+    border-radius: var(--radius); /* matches the graph nodes */
   }
   .note {
     width: min(var(--width-form), calc(100vw - var(--space-8)));

@@ -25,11 +25,10 @@ ui-sdk is in beta, so the web package pins exact versions and keeps its own thin
 A deliberately smaller scope than Inkwell:
 
 - **Design system pages** (`/design`): see [design-system.md](design-system.md#overview-pages). Built first.
-- **Browser** ([folders.md](folders.md#web-ui)): a folder tree with pins, folder pages (breadcrumbs, header, README), a list or grid of folders and files with kind icons, search (names and descriptions), trash, and *Shared with links*. Drag and drop for upload and move.
+- **Browser** ([folders.md](folders.md#web-ui), [canvas.md](canvas.md)): the folder graph with pins, README, kind icons, search (names and descriptions), and Recent, *Shared links* and Trash sheets. Drag and drop for upload and move, and context menus on everything that has actions.
 - **File page:** a viewer or editor for each kind ([file-kinds.md](file-kinds.md)), and a header (path, save state, share, download). Saving replaces the content (last write wins).
-- **Shared view (`/s/:token`):** the same viewer, read-only for view links, with an editor for edit links. Forms render as the fill-in page. HTML is shown in a sandboxed iframe loaded from the user-content hostname.
-- **Form page (owner):** a builder (questions list ⇄ YAML), plus a responses tab with a table, per-question summaries and CSV export.
-- **Settings:** profile, password, API tokens (create and revoke), admin (users and invites).
-- **No CLI commands in the UI.** No "copy CLI command" actions, CLI snippets or agent setup page. Every screen stands on its own for a person using the browser.
+- **Shared view (`/s/:token`):** the same viewer, read-only for view links, with an editor for edit links. HTML is shown in a sandboxed iframe loaded from the user-content hostname.
+- **Settings:** profile, password, appearance, admin (users and invites).
+- **No tables in sheets.** Lists of things use list or grid views ([canvas.md](canvas.md#principles)).
 
 Rendered Markdown, Mermaid and KaTeX output is sanitized ([security.md](security.md)).

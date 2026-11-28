@@ -30,7 +30,7 @@
     padding: var(--space-6);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-md);
     max-height: 100%; /* the card scrolls itself inside the file page */
     overflow: auto;
@@ -53,7 +53,7 @@
     padding: var(--space-4);
     background: var(--color-bg-subtle);
     border: 1px dashed var(--color-border-strong);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   .md-content :global(.mermaid-box-label) {
     font: var(--type-label);

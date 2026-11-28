@@ -23,13 +23,13 @@ Playful, but made by hand. The aim is software that feels like **a desk of paper
 
 Rules that keep it from looking generated:
 
-- **Concentric radii.** A nested element's radius is the outer radius minus the padding between them. Three radii: `--radius-sm` (6) inside things (checkbox, tag, kbd, menu items, tiles in cards), `--radius-md` (10) controls and rows, `--radius-lg` (14) containers (cards, menus, popovers, dialogs, panels). A 14 px menu with 4 px padding holds 10 px rows, and those hold 6 px tags. No pills except avatars, switches and count badges (`--radius-full`).
+- **One radius.** Fewer options, more consistency: `--radius` (8) for everything (buttons, inputs, rows, cards, menus, popovers, tooltips, dialogs, windows, canvas islands, graph nodes). `--radius-sm` (4) for small parts (checkbox, tag, kbd) and for anything nested in a padded surface (menu items, tools in an island), since a nested radius is the outer radius minus the padding: an 8 px menu with 4 px padding holds 4 px items. `--radius-full` only for things that are round (avatars, switches, radios, count badges, dots, progress); no pill-shaped buttons or bars.
 - **Few borders, chosen deliberately.** Cards have a 1 px `--color-border` plus the paper edge. Inputs use `--color-border-strong`. Lists are divided by spacing and hover fills, not by a rule between every row.
 - **One accent job.** Coral pink is for the single primary action in a view, the current selection, focus and links. It is never used for decoration. Danger is orange-red and is shown as a tinted button (`--color-danger-subtle` + `--color-danger` text), so it can't be mistaken for the primary. A solid danger button appears only inside a confirmation dialog.
 - **Color goes to content.** Strong color comes from file kinds and folder colors. The chrome stays cream / plum-neutral.
 - **Spacing rhythm.** A 4 px base and seven steps (`--space-1…12`), picked by role ([Token set](#token-set)). Controls are 28 or 36 px (`--control-sm|md`); list rows are 36 px. Page gutter 32 px. Sections 48 px apart.
 - **Icons.** Lucide (`@lucide/svelte`) for UI actions, at 1.75 stroke, sized with `--icon-sm` (16, in controls and rows) or `--icon-md` (20, standalone). Our own icons for files and folders only. Never mix Lucide file or folder glyphs into listings.
-- **Use the full width.** App pages never cap their width or centre themselves. Only reading content (rendered Markdown, guest forms) and single-column form inputs have a measure (`--width-reading`, `--width-form`).
+- **Use the full width.** App pages never cap their width or centre themselves. Only reading content (rendered Markdown) and single-column form inputs have a measure (`--width-reading`, `--width-form`).
 - **The canvas.** No sidebar, no top bar, no page headers. The folder graph fills the window; everything else is a sheet over it; controls float in islands and exist only while they apply. Icon-only controls with rich tooltips. Build screens from the canvas kit (`lib/canvas`, gallery `/design/canvas`); the rules are in [canvas.md](canvas.md).
 - **Motion** is short (120–220 ms). The spring is for things you press or toggle, not for page content.
 
@@ -37,7 +37,7 @@ Rules that keep it from looking generated:
 
 Files and folders get a **custom icon set** (`FileIcon.svelte`, `FolderIcon.svelte`). It is designed on a 24 × 24 grid and shown at 16, 20, 24, 32 and 48 px.
 
-- **File = a sheet.** A rounded sheet with a folded top-right corner, filled with the kind color. The fold is a darker shade of the same color. A white, bold, geometric glyph sits in the lower part of the sheet. One glyph per kind: markdown `#`, excalidraw a scribble loop, drawio two connected nodes, sheet a 2 × 2 grid, form two radio rows, html `</>`. Plain files use a neutral sheet, with a glyph for common types (image, PDF, video, audio, archive, text) or none.
+- **File = a sheet.** A rounded sheet with a folded top-right corner, filled with the kind color. The fold is a darker shade of the same color. A white, bold, geometric glyph sits in the lower part of the sheet. One glyph per kind: markdown `#`, excalidraw a scribble loop, drawio two connected nodes, sheet a 2 × 2 grid, html `</>`. Plain files use a neutral sheet, with a glyph for common types (image, PDF, video, audio, archive, text) or none.
 - **Folder = a pocket.** A back panel with a tab, and a front pocket with a soft curved lip. When the folder has items, a white sheet peeks out of the pocket. An empty folder shows no sheet. The pocket takes the folder color. An emoji, if set, sits on the pocket.
 - **Badges** in the bottom-right corner, with a ring in the background color: *shared* (link), *pinned*.
 - At 16 px the glyph is simplified (thicker, fewer strokes), so icons stay crisp in trees and rows.
@@ -105,7 +105,7 @@ Semantic tokens for type, space, radius, size, elevation, motion and layering ar
 | `--color-warning`, `--color-warning-subtle` | Warnings |
 | `--color-info`, `--color-info-subtle` | Info |
 | `--color-backdrop` | Dialog overlay |
-| `--color-kind-markdown`, `--color-kind-excalidraw`, `--color-kind-drawio`, `--color-kind-sheet`, `--color-kind-form`, `--color-kind-html`, `--color-kind-file` | File-kind colors |
+| `--color-kind-markdown`, `--color-kind-excalidraw`, `--color-kind-drawio`, `--color-kind-sheet`, `--color-kind-html`, `--color-kind-file` | File-kind colors |
 
 ## Token set
 
@@ -127,13 +127,13 @@ Eight styles, applied as `font: var(--type-*)`. Add `letter-spacing: var(--track
 | `--type-caption` | 12 / 16 | Meta, timestamps, badges, hints |
 | `--type-ui` | 14 / 20 | **Default** UI text: rows, controls, menus |
 | `--type-label` | 14 / 20, 500 | Labels, names, emphasized UI text |
-| `--type-body` | 16 / 26 | Reading only: rendered Markdown, form descriptions |
+| `--type-body` | 16 / 26 | Reading only: rendered Markdown |
 | `--type-heading` | 20 / 28, 600 | Dialog and panel titles, Markdown h2 |
 | `--type-title` | 26 / 32, display face | Page titles: folder and file names |
-| `--type-display` | 34 / 40, display face | Public pages: form title, share landing, empty states |
+| `--type-display` | 34 / 40, display face | Public pages: share landing, empty states |
 | `--type-code` | 13 / 20, mono | Code, paths, IDs |
 
-**Weight.** `--weight-strong` (600) is the only allowed weight modifier. Write `font: var(--type-caption); font-weight: var(--weight-strong);`. Use it for section labels (`SectionLabel`), table header cells, the password-strength emphasis, guest form question labels (`--type-body` + strong, not `--type-heading`), and `<strong>` (set once in `base.css`). Do not write numeric weights anywhere else.
+**Weight.** `--weight-strong` (600) is the only allowed weight modifier. Write `font: var(--type-caption); font-weight: var(--weight-strong);`. Use it for section labels (`SectionLabel`), table header cells, the password-strength emphasis, and `<strong>` (set once in `base.css`). Do not write numeric weights anywhere else.
 
 Families: `--font-display` (Bricolage Grotesque, titles and the wordmark only), `--font-sans` (DM Sans, everything else), `--font-mono` (DM Mono, paths, IDs, sizes, code). A family token may be used alone, for inline code that inherits its size.
 
@@ -157,12 +157,11 @@ Seven steps on a 4 px grid.
 
 | Token | px | Use |
 |---|---|---|
-| `--radius-sm` | 6 | Inside things: checkbox, tag, kbd, menu items, tiles inside cards |
-| `--radius-md` | 10 | Controls and rows: buttons, inputs, list rows |
-| `--radius-lg` | 14 | Containers: cards, menus, popovers, dialogs, panels |
-| `--radius-full` | pill | Avatars, switches, count badges |
+| `--radius` | 8 | Everything: controls, rows, cards, menus, popovers, tooltips, dialogs, windows, islands, graph nodes |
+| `--radius-sm` | 4 | Small parts (checkbox, tag, kbd) and things nested in a padded surface (menu items, tools in an island) |
+| `--radius-full` | round | Only round things: avatars, switches, radios, count badges, dots, progress |
 
-Nested radius = outer radius minus the padding between: a 14 px card with 4 px padding holds a 10 px row, which with 4 px padding holds a 6 px tag.
+Nested radius = outer radius minus the padding between: an 8 px surface with 4 px padding holds 4 px rows. Nothing nests deeper than that.
 
 ### Size
 
@@ -184,7 +183,7 @@ Every width in app code maps to one of these. Consistency beats pixel-perfect: a
 | `--width-tile` | 15rem | Min width of a grid tile (files, folders, cards); narrow select filters; section nav column |
 | `--width-panel` | 20 rem | Side panels and default drawers: preview pane; min width of a flexible field |
 | `--width-form` | 28 rem | Single-column forms, auth card, small dialogs (`Dialog size="sm"`), toasts, popovers |
-| `--width-reading` | 42 rem | Reading measure: Markdown, the form fill column, wide drawers (`Drawer size="reading"`), large dialogs (`Dialog size="lg"`), the palette |
+| `--width-reading` | 42 rem | Reading measure: Markdown, wide drawers (`Drawer size="reading"`), large dialogs (`Dialog size="lg"`), the palette |
 | `--sidebar-width` | 256 px | App sidebar |
 
 Dialogs have two sizes, `sm` (`--width-form`, default; `md` is a backward-compatible alias) and `lg` (`--width-reading`). Drawers take `size="panel" | "reading"`.
@@ -222,7 +221,7 @@ ui-sdk components (`@ui-sdk/svelte`, built on `@ui-sdk/core`) are unstyled. They
   [data-slot="button"] {
     height: var(--control-md);
     padding-inline: var(--space-3);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
     background: var(--color-accent);
     color: var(--color-accent-fg);
     transition: background var(--duration-fast) var(--ease-standard);
@@ -246,7 +245,6 @@ Each kind has a color token and an icon. Icons are inline SVG, 16 and 20 px, usi
 | `excalidraw` | `--color-kind-excalidraw` | Pencil on a shape |
 | `drawio` | `--color-kind-drawio` | Connected boxes |
 | `sheet` | `--color-kind-sheet` | Grid |
-| `form` | `--color-kind-form` | Checkbox list |
 | `html` | `--color-kind-html` | Angle brackets |
 | `file` | `--color-kind-file` | Plain page |
 
@@ -288,7 +286,7 @@ Routes under `/design` in `web/`. They are the living documentation and the revi
 
 **Status: chosen — Playful.**
 
-Folio is a stack of colorful sheets. The UI is friendly and bright, so guests who open a share link or fill in a form feel welcome. User content stays the focus: the chrome uses cream and plum neutrals, and strong color goes to the accent, file kinds and folders.
+Folio is a stack of colorful sheets. The UI is friendly and bright, so guests who open a share link feel welcome. User content stays the focus: the chrome uses cream and plum neutrals, and strong color goes to the accent, file kinds and folders.
 
 | Aspect | Choice |
 |---|---|

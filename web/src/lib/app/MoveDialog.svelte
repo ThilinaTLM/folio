@@ -74,7 +74,7 @@
     overflow: auto;
     list-style: none;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
   }
   button {
     display: flex;
@@ -88,7 +88,7 @@
     text-align: start;
     background: none;
     border: 0;
-    border-radius: var(--radius-sm); /* 10 - 4 (padding) */
+    border-radius: var(--radius-sm); /* nested: 8 − 4 (padding) */
     cursor: pointer;
   }
   button:hover {

@@ -57,7 +57,7 @@
     z-index: 100000;
     background: color-mix(in oklab, var(--color-accent) 12%, transparent);
     border: 2px dashed var(--color-accent);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     pointer-events: none;
     transition: all var(--duration-fast) var(--ease-standard);
   }

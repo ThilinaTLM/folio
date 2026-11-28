@@ -101,7 +101,6 @@
   --color-kind-excalidraw: light-dark(oklch(0.56 0.2 295), oklch(0.76 0.15 295)); /* Excalidraw (.excalidraw) */
   --color-kind-drawio: light-dark(oklch(0.64 0.16 50), oklch(0.8 0.13 60)); /* draw.io (.drawio) */
   --color-kind-sheet: light-dark(oklch(0.58 0.15 152), oklch(0.78 0.15 152)); /* Sheet (.csv) */
-  --color-kind-form: light-dark(oklch(0.58 0.2 350), oklch(0.76 0.15 350)); /* Form (.form.yaml) */
   --color-kind-html: light-dark(oklch(0.58 0.11 215), oklch(0.78 0.1 210)); /* HTML (.html, bundles) */
   --color-kind-file: light-dark(oklch(0.6 0.03 300), oklch(0.74 0.03 300)); /* Any other file */
   --color-icon-ink: light-dark(var(--gray-0), var(--gray-1000)); /* Glyph color on kind-colored sheets and badges */
@@ -144,11 +143,10 @@
   --space-8: 32px; /* Page gutter */
   --space-12: 48px; /* Gap between page sections */
 
-  /* @group Radius (nested = outer − padding: 14 − 4 = 10, 10 − 4 = 6) */
-  --radius-sm: 6px; /* Inside things: checkbox, tag, kbd, menu items, tiles in cards */
-  --radius-md: 10px; /* Controls and rows: buttons, inputs, list rows */
-  --radius-lg: 14px; /* Containers: cards, menus, popovers, dialogs, panels */
-  --radius-full: 9999px; /* Avatars, switches, count badges */
+  /* @group Radius: one radius for everything, a smaller one for what sits inside it (8 − 4 padding = 4) */
+  --radius: 8px; /* Everything: buttons, inputs, rows, cards, menus, popovers, tooltips, dialogs, windows, islands, graph nodes */
+  --radius-sm: 4px; /* Small parts and things nested in a padded surface: checkbox, tag, kbd, menu items, tools in an island */
+  --radius-full: 9999px; /* Only things that are round: avatars, switches, radios, count badges, dots, progress */
 
   /* @group Elevation */
   --shadow-sm: 0 1px 0 var(--color-edge); /* Controls at rest */

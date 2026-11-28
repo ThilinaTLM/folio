@@ -6,9 +6,9 @@ Part of the [Folio proposals](README.md). HTML details: [file-kinds.md](file-kin
 
 - Passwords: PBKDF2-SHA256 (WebCrypto), as in Inkwell.
 - Sessions: HMAC-signed HttpOnly, `SameSite=Lax` cookies.
-- API and share tokens: 32 random bytes with a prefix (`fol_`, `fols_`). Only SHA-256 hashes are stored, and the token is shown once.
-- **CSRF.** State-changing requests authenticated by cookie must have a matching `Origin` header, or a custom header (e.g. `X-Folio-Client`) that cross-site forms cannot send. Bearer-token requests are exempt.
-- **Rate limits** (Workers rate-limiting binding) apply to login, `POST /api/auth/token`, invite acceptance, and public form submissions.
+- Share tokens: 32 random bytes with a prefix (`fols_`). Only SHA-256 hashes are stored, and the token is shown once.
+- **CSRF.** State-changing requests authenticated by cookie must have a matching `Origin` header, or a custom header (e.g. `X-Folio-Client`) that cross-site forms cannot send.
+- **Rate limits** (Workers rate-limiting binding) apply to login and invite acceptance.
 
 ## Share links
 
@@ -24,10 +24,9 @@ Part of the [Folio proposals](README.md). HTML details: [file-kinds.md](file-kin
 - Uploaded generic files are served with `Content-Disposition: attachment`, except for a safe list of inline types (images except SVG, PDF, plain text, video). Every response sets `X-Content-Type-Options: nosniff`.
 - **HTML sandbox.** User HTML is served with `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups allow-modals` and no `allow-same-origin`.
   - Such an iframe has an opaque origin, so `SameSite=Lax` session cookies are **not sent** when bundle subresources load. `/raw` therefore uses **short-lived signed capability paths** (`/raw/t/<signed>/…`), not cookies. The signature covers file, content hash and expiry.
-  - **Separate hostname.** User content is served from e.g. `folio-usercontent.<domain>`, so even a sandbox escape does not share an origin with the app. This is defense in depth.
+  - **Separate hostname.** User content is served from `folio-usercontent.tlmtech.dev`, so even a sandbox escape does not share an origin with the app. This is defense in depth.
 - **App CSP.** The SPA uses a strict CSP with a nonce for inline styles and scripts (see [design-system.md](design-system.md#csp-nonce)). Fonts and assets are same-origin.
 
 ## Limits
 
-- Public form submissions are rate-limited per share and IP, with a size limit of 64 KB per response.
 - Content limits: 25 MB per file and 100 MB per HTML bundle (configurable). Bundles larger than the Worker body limit use the per-asset upload flow ([api.md](api.md)).

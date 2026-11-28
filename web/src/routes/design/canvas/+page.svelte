@@ -308,7 +308,7 @@
     padding: var(--space-3) var(--space-4);
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     overflow-x: auto;
     font: var(--type-code);
   }
@@ -359,7 +359,7 @@
     padding: var(--space-2);
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   .slot {
     z-index: 1;
@@ -414,7 +414,7 @@
       radial-gradient(circle at 1px 1px, var(--color-border) 1px, transparent 0) 0 0 / var(--space-5) var(--space-5),
       var(--color-bg-subtle);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   .panel-text {
     font: var(--type-ui);
@@ -427,7 +427,7 @@
     padding: var(--space-6);
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   .tool-cell {
     display: flex;
@@ -441,7 +441,7 @@
     padding: var(--space-4);
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   .graph svg {
     display: block;
@@ -465,7 +465,7 @@
     max-width: calc(var(--width-reading) + var(--space-12));
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-lg);
   }
   .mock-head {

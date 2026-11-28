@@ -1,4 +1,4 @@
-# lib/app: shared screen parts (viewers, forms, dialogs, actions)
+# lib/app: shared screen parts (viewers, dialogs, actions)
 
 Front-end only, on mock data (`#lib/mock/index.ts`). Nothing persists; a reload resets the store.
 
@@ -13,7 +13,6 @@ dialogs. `lib/canvas/views.ts` maps each URL to the graph (folders) or a window 
 | `/` | redirects to `/files` (`routes/+page.ts`) |
 | `/files/[...path]` | folder -> the graph; file -> a `FileSheet` window (viewer by kind, edit mode, previous/next); `?edit` starts editing |
 | `/recent`, `/trash`, `/shared`, `/admin` | `pages/Recent`, `Trash`, `Shared` (every share link: status, permission, expiry, revoke), `Admin` |
-| `/forms/[id]` (-> responses), `/forms/[id]/edit`, `/forms/[id]/fill`, `/forms/[id]/responses` | `pages/FormEdit`, `FormFillPreview`, `FormResponses` (`lib/app/forms`) |
 | `/settings` (-> profile), `/settings/profile`, `password`, `tokens`, `appearance` | one `pages/Settings` window, sections in `pages/settings/` |
 | anything else | `pages/NotFound` window |
 
@@ -26,21 +25,20 @@ Outside the canvas:
 | `/design/*` | design system gallery |
 
 Seeded public links (`fols_` tokens; the mock keeps the full token on the share): `/s/fols_8Kd2Lm4Rt9Vx` (acme folder, view), `/s/fols_Qw71Zc3Hb8Np` (q3-review.md, view),
-`/s/fols_f0ZxJk6Wd2Qa` (offsite form, view), `/s/fols_Rs42Gn7Xf0Cm` (research folder, view), `/s/fols_Ar77Tk2Mw5Dj` (architecture.excalidraw, edit);
+`/s/fols_Rs42Gn7Xf0Cm` (research folder, view), `/s/fols_Ar77Tk2Mw5Dj` (architecture.excalidraw, edit);
 revoked/expired for the not-found page: `fols_n3PaYu5Be1Ts`, `fols_Ex09Pv3Lq8Hz`.
 
 ## Store (`import { store } from '#lib/mock/index.ts'`)
 
 Reads (reactive inside `$derived`/templates): `root`, `resolve(path)`, `pathOf(item)`, `hrefOf(item)`, `ancestors(item)`, `isDescendant(item, ancestorId)`, `folder(id)`, `file(id)`, `item(id)`,
 `children(folderId)`, `list(folderId, sort?)` -> `{pinned, folders, files}`, `count(folderId)`, `kindLabel(item)`, `pinned()`, `recent(n)`, `search(q)`, `all()`,
-`nameTaken(parentId, name)`, `uniqueName(parentId, name)`, `trashEntries()`, `content(fileId)`, `responsesOf(fileId)`,
+`nameTaken(parentId, name)`, `uniqueName(parentId, name)`, `trashEntries()`, `content(fileId)`,
 `sharesOf(targetId?)`, `allShares()` (including revoked/expired), `isShared(item)`, `shareByToken(token)` -> `{share, target}` or `null` (unknown, revoked, expired, trashed target),
-`user(id)`, `actorName(id)`, `isAgent(id)`, `usedBytes()`; plus raw arrays `users, folders, files, shares, formResponses, apiTokens, invites`.
+`user(id)`, `actorName(id)`, `isAgent(id)`, `usedBytes()`; plus raw arrays `users, folders, files, shares, apiTokens, invites`.
 
 Writes: `createFolder`, `createFile`, `rename`, `move`, `copy` (these return `Result`: `{ok:true,value}` or `{ok:false,error}`), `setPinned`, `setFolderMeta`,
 `setContent(fileId, text)` (last write wins), `trash(items)` -> batch id, `restore(item)`,
-`restoreBatch(id)`, `deleteForever(item)`, `emptyTrash()`, `createShare` -> `{share, token}`, `updateShare(id, patch)`, `revokeShare`,
-`setFormState(fileId, 'open'|'closed')`, `submitResponse(fileId, answers, shareId?)`, `deleteResponse(id)`.
+`restoreBatch(id)`, `deleteForever(item)`, `emptyTrash()`, `createShare` -> `{share, token}`, `updateShare(id, patch)`, `revokeShare`.
 Account and admin writes (tokens, invites, roles) live in `account/account.svelte.ts` (`createToken`, `revokeToken`, `createInvite`, `revokeInvite`, `setRole`, `removeUser`).
 
 Token prefixes follow security.md: API tokens `fol_…`, share links `fols_…`. Seed users carry `lastActiveAt`.
@@ -52,10 +50,9 @@ Token prefixes follow security.md: API tokens `fol_…`, share links `fols_…`.
 - Dialogs: `NewFolderDialog`, `MoveDialog` (move/copy), `ShareDialog`, `ShortcutsDialog`. Open with `ui.*` (`ui.svelte.ts`); the prompt is `ui.palette`.
 - `actions.ts`: every item operation with its toast (`trashItems` with undo, `moveInto`, `copyPath`, `itemMenu`/`runItemAction`, `uploadFiles`...). Use these instead of calling the store from UI so feedback stays consistent.
 - `selection.svelte.ts`, `list-context.ts` (what rows need from their list), `dnd.svelte.ts` (drag onto a folder to move; Alt copies).
-- `viewers/`: `MarkdownViewer`, `SheetViewer`, `HtmlViewer`, `DiagramViewer`, `GenericViewer`, `FormCard`, `CodeEditor`; `cells.ts` (A1 helpers for the sheet), `csv.ts`.
-- `forms/`: `FormFill` (props `form`, `state`, `onSubmit`, `preview`), `FormBuilder`, `ResponsesView`; import from `forms/index.ts`.
+- `viewers/`: `MarkdownViewer`, `SheetViewer`, `HtmlViewer`, `DiagramViewer`, `GenericViewer`, `CodeEditor`; `cells.ts` (A1 helpers for the sheet), `csv.ts`.
 - `share/`: public link view. Permission is `view` or `edit`. `PublicFile` uses the same viewers as the file window, read-only (edit links add a Read/Edit toggle for markdown, sheet and html);
-  forms use `FormFill` and `store.submitResponse(fileId, answers, share.id)`. Duplicated from `lib/canvas/FileSheet` on purpose: the draft/save for edit links.
+  Duplicated from `lib/canvas/FileSheet` on purpose: the draft/save for edit links.
 
 ## Shortcuts (`shortcuts.ts`)
 
@@ -68,7 +65,6 @@ Token prefixes follow security.md: API tokens `fol_…`, share links `fols_…`.
 | Folder graph | arrows travel the edges (← parent, → peek / children) · `enter` open · `space` select · `f2` rename · `delete` trash · `mod+a` select all · `escape` clear · `backspace` up · `u` upload · `0` recentre · `=` `-` zoom · `r` README |
 | Focused window | `escape` close · `f` maximise · `m` minimise · `alt+←` / `alt+→` snap · `j` / `k` next / previous file · `` ` `` next window / graph |
 | File sheet | `e` edit · `mod+s` save |
-| Form pages | `e` open the builder · `mod+s` save form · `j`/`k` step through responses (drawer open) |
 
 ## Prompt action registry (`palette-actions.svelte.ts`)
 

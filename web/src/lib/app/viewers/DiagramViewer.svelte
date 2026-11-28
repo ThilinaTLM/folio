@@ -83,7 +83,7 @@
     background-image: radial-gradient(var(--color-border) 1px, transparent 1px);
     background-size: var(--space-6) var(--space-6);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-md);
   }
   svg {

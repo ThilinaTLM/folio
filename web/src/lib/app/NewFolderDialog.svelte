@@ -104,7 +104,7 @@
     font: var(--type-body);
     background: none;
     border: 1px solid transparent;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
     cursor: pointer;
   }
   .swatches button:hover {

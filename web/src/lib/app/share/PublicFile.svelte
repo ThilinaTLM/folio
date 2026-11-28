@@ -1,7 +1,6 @@
 <!--
   A shared file. Uses the same viewers as the file window (lib/app/viewers): read-only by default, with a
   Read/Edit toggle (markdown, sheet, html) on edit links.
-  Forms render with FormFill and submit to the store under the share id.
 -->
 <script lang="ts">
   import BookOpen from '@lucide/svelte/icons/book-open';
@@ -11,7 +10,6 @@
   import { toast } from '@ui-sdk/svelte/toast';
   import { download } from '#lib/app/actions.ts';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
-  import { FormFill, type Answers } from '#lib/app/forms/index.ts';
   import CodeEditor from '#lib/app/viewers/CodeEditor.svelte';
   import DiagramViewer from '#lib/app/viewers/DiagramViewer.svelte';
   import GenericViewer from '#lib/app/viewers/GenericViewer.svelte';
@@ -25,7 +23,6 @@
   let { file, share }: { file: FileItem; share: Share } = $props();
 
   const text = $derived(store.content(file.id));
-  const isForm = $derived(file.kind === 'form');
   const canEdit = $derived(share.permission === 'edit' && (file.kind === 'markdown' || file.kind === 'sheet' || file.kind === 'html'));
 
   // ---- editing (edit links) ---------------------------------------------------------------
@@ -55,10 +52,6 @@
     void file.id;
     editing = false;
   });
-
-  function submit(answers: Answers) {
-    store.submitResponse(file.id, answers as never, share.id);
-  }
 </script>
 
 <section class="main">
@@ -83,15 +76,11 @@
       {#if editing}
         <Button variant="primary" icon={Save} loading={saving} disabled={!dirty} onclick={save}>Save</Button>
       {/if}
-      {#if !isForm}<Button icon={Download} onclick={() => download([file])}>Download</Button>{/if}
+      <Button icon={Download} onclick={() => download([file])}>Download</Button>
     </div>
   </header>
 
-  {#if isForm}
-    <div class="form">
-      <FormFill form={text ?? ''} state={file.state} onSubmit={submit} />
-    </div>
-  {:else if file.kind === 'markdown'}
+  {#if file.kind === 'markdown'}
     {#if editing}
       <div class="modebar">
         <SegmentedControl size="sm" aria-label="Editor layout" bind:value={layout} options={[{ value: 'source', label: 'Source' }, { value: 'split', label: 'Split' }]} />
@@ -159,11 +148,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-  }
-  .form {
-    width: 100%;
-    max-width: var(--width-reading);
-    margin-inline: auto;
   }
   .modebar {
     display: flex;

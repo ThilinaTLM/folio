@@ -5,15 +5,12 @@ Part of the [Folio proposals](README.md).
 ```mermaid
 flowchart LR
   subgraph Clients
-    CLI["folio CLI (Rust)<br/>Bearer token"]
-    Agent["AI agent<br/>+ bundled SKILL.md"] --> CLI
     Web["Web SPA (SvelteKit)<br/>session cookie"]
     Guest["Guest via share link"]
   end
-  CLI -->|REST /api| W
   Web -->|REST /api| W
   Guest -->|/s/:token, /api/public| W
-  W["Cloudflare Worker (Hono)"] --> D1[("D1<br/>metadata,<br/>responses, tokens")]
+  W["Cloudflare Worker (Hono)"] --> D1[("D1<br/>metadata,<br/>shares")]
   W --> R2[("R2<br/>file content,<br/>HTML assets")]
   W -->|ASSETS binding| SPA["Built SPA + draw.io assets"]
 ```
@@ -24,26 +21,23 @@ flowchart LR
 
 ## Repository layout
 
-A pnpm workspace. `web/` comes first, because the design system is built before the server ([delivery-plan.md](delivery-plan.md)). The other packages are added in later phases.
+A pnpm workspace. `web/` comes first, because the design system is built before the server ([delivery-plan.md](delivery-plan.md)). The other packages follow in phase 1.
 
 ```
 folio/
-├── web/           SvelteKit (Svelte 5), adapter-static SPA, ui-sdk, plain CSS tokens   (first)
-├── shared/        TS package: kinds, Zod schemas (form, API DTOs), path utilities      (later)
-├── server/        Cloudflare Worker: Hono, Drizzle (D1), R2. Bundled with esbuild      (later)
-├── cli/           Rust crate, binary `folio`                                           (later)
-├── infra/         Terraform (Cloudflare provider v5): D1, R2, Worker, domain, cron     (later)
-├── skill/         SKILL.md (+ references), embedded into the CLI at build time         (later)
+├── web/           SvelteKit (Svelte 5), adapter-static SPA, ui-sdk, plain CSS tokens   (phase 0)
+├── shared/        TS package: kinds, Zod schemas (API DTOs), path utilities          (phase 1)
+├── server/        Cloudflare Worker: Hono, Drizzle (D1), R2. Bundled with esbuild      (phase 1)
+├── infra/         Terraform (Cloudflare provider v5): D1, R2, Worker, domain, cron     (phase 1)
 ├── docs/
 │   ├── proposals/
 │   └── brand/
-├── package.json   pnpm workspace root (web, then shared, server)
-└── Cargo.toml     Rust workspace (cli)
+└── package.json   pnpm workspace root (web, then shared, server)
 ```
 
 ## Writes
 
-- **Last write wins.** There are no versions, no `If-Match` and no version history. A file has exactly one current content. Two people saving the same file at once is rare for this app, and the cost (one overwritten edit) is accepted to keep the CLI, API and UI simple.
+- **Last write wins.** There are no versions, no `If-Match` and no version history. A file has exactly one current content. Two people saving the same file at once is rare for this app, and the cost (one overwritten edit) is accepted to keep the API and UI simple.
 - **Blobs are keyed by content hash:** `files/{id}/c/{sha256}`. A new content never overwrites the blob a reader may be streaming.
 - **Write order.**
   1. If the content hash matches the current content, do nothing and report `unchanged`.

@@ -205,7 +205,7 @@
     align-items: stretch;
     width: min(var(--width-reading), calc(100vw - var(--space-8)));
     padding: 0;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-lg);
     overflow: hidden;
     animation: grow var(--duration-slow) var(--ease-spring);

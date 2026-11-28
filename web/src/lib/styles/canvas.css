@@ -12,8 +12,8 @@
     background: color-mix(in oklab, var(--color-surface) 88%, transparent);
     backdrop-filter: blur(12px) saturate(1.4);
     border: 1px solid var(--color-border);
-    /* Islands are tools, not pills: a soft square that nests the tools (10 − 4 padding = 6). */
-    border-radius: var(--radius-md);
+    /* Islands are surfaces like windows and menus (--radius); their tools are nested (--radius-sm). */
+    border-radius: var(--radius);
     box-shadow: var(--shadow-md); /* same lift as the graph nodes */
     color: var(--color-fg);
   }
@@ -22,7 +22,7 @@
     align-items: stretch;
     gap: 0;
     padding: 0;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-lg); /* panels are cards over the graph, like menus */
     overflow: hidden;
   }
@@ -168,7 +168,8 @@
     box-shadow: 0 0 0 2px var(--color-surface);
   }
 
-  /* Window controls (Sheet header): round paper buttons on a soft tray, with a little spring.
+  /* Window controls (Sheet header): paper buttons on a soft tray, with a little spring. Same corners as
+     the islands: the tray is a surface (--radius), its buttons are nested (--radius-sm).
      Glyphs are WindowGlyph (one grid, one optical size). Close tints danger. */
   .wnav,
   .wctl {
@@ -185,11 +186,7 @@
     margin-inline-start: var(--space-1);
     padding: 2px; /* intrinsic: the tray's lip, so the tray stays a 28 px control */
     background: var(--color-bg-subtle);
-    border-radius: var(--radius-full);
-  }
-  .wnav .tool,
-  .wctl .tool {
-    border-radius: var(--radius-full);
+    border-radius: var(--radius);
   }
   .wctl .tool {
     width: calc(var(--control-sm) - 4px); /* intrinsic: fits the tray */
@@ -241,7 +238,7 @@
     background: var(--color-surface);
     color: var(--color-fg);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-lg);
   }
   [data-rich] .tip-head {

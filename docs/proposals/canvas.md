@@ -1,13 +1,13 @@
 # Canvas: a chrome-less, graph-first interface
 
-Status: **the app.** The classic layout (sidebar, top bar, grid and list views) is gone. Kit: `web/src/lib/canvas`
+Status: **the app.** The classic layout (sidebar, top bar, folder grid and list pages) is gone. Kit: `web/src/lib/canvas`
 (exported from `index.ts`), styles `web/src/lib/styles/canvas.css`, gallery `/design/canvas`. Routes: `routes/(app)`.
 
 ## Why
 
 The classic layout (sidebar, top bar, header, toolbar, grid) is the layout of every file manager. It spends most of
 the screen on chrome that's only needed some of the time, and the tree view shows hierarchy as indentation, not as
-the shape it is. Folio's users are people and agents publishing to folders. They mostly arrive at one place, look,
+the shape it is. Folio's users are people publishing to folders. They mostly arrive at one place, look,
 and act. The canvas gives the whole window to content and brings controls in only when they apply.
 
 ## Principles
@@ -34,17 +34,25 @@ and act. The canvas gives the whole window to content and brings controls in onl
    Scrolling a file hushes the islands; moving the pointer brings them back. Unsaved changes keep the dock visible.
 4. **Icons first, rich tooltips.** Controls are icon-only. Their tooltips are small cards: name, shortcut, and one
    line of help ("Replaces the file for everyone", "Anyone with the link can view"). Tooltips open away from their island's
-   edge. Node tooltips show kind, size, who changed it last (with the agent badge), description and link status.
+   edge. Node tooltips show kind, size, who changed it last, description and link status.
 5. **Purpose-built primitives** instead of generic components: `Pod` (island surface), `Tool` (icon control with a
    rich tooltip, optionally a menu), `Island` (placement), the graph node, the count bubble, the ghost "new" node.
+6. **Context menus wherever they mean something.** Right-click (or long press on touch, or the context-menu key /
+   ⇧F10) opens the actions for what is under the pointer: graph nodes (open, rename, move, pin, share, download,
+   trash), the graph background (new, upload, paste), a selection (its dock tools), items in sheet lists and grids,
+   the window header (minimise, maximise, snap, close), dock tools and minimised windows. The menu holds the same
+   actions as the dock and the prompt, never ones found only there. Built on the ui-sdk `Menu` in context mode.
+7. **No tables in sheets.** Sheets that list things (Recent, Shared links, Trash, Admin) use a
+   **list** or a **grid** view, with a toggle where both make sense. The only table-like surface is the CSV sheet
+   editor, because there the grid is the content.
 
 ## Windows
 
 Everything that isn't the folder graph opens in a **window** over it: files, Recent, Shared links, Trash, Settings,
-Admin, the form builder and responses. It works like a small floating window manager (`lib/canvas/wm.svelte.ts`):
+Admin. Recent, Shared links and Trash are always sheets, not modes of the graph. It works like a small floating window manager (`lib/canvas/wm.svelte.ts`):
 
 - **Several at once.** Opening a file adds a window; opening something already open focuses it. Each URL maps to a
-  window key: one per file, one Settings window for every `/settings/*` section, one per form mode.
+  window key: one per file and one Settings window for every `/settings/*` section.
 - **The URL follows the focus.** It names the focused window, or the folder when the graph has focus (click the
   graph). Navigating to a URL opens or focuses its window. Back and forward work the same way.
 - **Move and resize.** Drag the header; drag any edge or corner. Click anywhere in a window to bring it forward.
@@ -69,8 +77,7 @@ Admin, the form builder and responses. It works like a small floating window man
   stroke, so the set reads evenly. They sit as round paper buttons on a soft tray; hover lifts a button onto its
   paper edge with a small spring (close turns a quarter and tints danger); press pushes it down 1 px.
 - **Phones**: windows always fill the space between the island rows and can't be dragged; the dock still works.
-- Settings → Appearance chooses whether new windows open floating or maximised. Form builder and responses open
-  maximised.
+- Settings → Appearance chooses whether new windows open floating or maximised.
 
 Add a page: a component that renders `<Sheet title=…>` (the window chrome), plus a case in `lib/canvas/views.ts`.
 
@@ -104,12 +111,10 @@ Add a page: a component that renders `<Sheet title=…>` (the window chrome), pl
 - **Camera**: the wheel (or a pinch) zooms around the pointer; drag the background to pan, Shift + wheel pans vertically, sideways swipes pan horizontally. The view re-frames on arrival:
   the parent, the focus and everything to its right, plus ancestors while they fit.
 
-## Open questions
-
-- **Large folders.** One column of 36 px nodes reads well up to about 40 children. Beyond that: wrap children into
-  a grid cluster under one edge, or group by kind with a count node that expands.
-- **Lenses for Recent, Shared and Trash.** They are sheets today. They could also be lenses over the graph: recent
-  highlights what changed and dims the rest, shared marks every linked node, trash shows a ghost layer.
-- **Drag and drop** onto folder nodes to move (the classic UI has it, `dnd.svelte.ts`), and file drops on the canvas.
-- **Touch**: pinch to zoom, long press to select.
-- **Public share pages** could use the same canvas, read-only, rooted at the shared folder.
+- **Large folders.** One column of 36 px nodes reads well up to about 40 children. Beyond that, the children wrap
+  into a grid cluster under one edge.
+- **Drag and drop.** Drag nodes (or a selection) onto a folder node to move them (`dnd.svelte.ts`). Drop files from
+  the desktop on the canvas to upload into the focused folder, or on a folder node to upload there.
+- **Touch.** Pinch zooms, drag pans, and a long press selects the node and opens its context menu.
+- **Public share pages** use the same canvas, read-only, rooted at the shared folder. Edit shares get the tools
+  their permission allows ([security.md](security.md#share-links)).

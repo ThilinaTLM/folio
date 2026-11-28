@@ -50,7 +50,7 @@
     font: var(--type-ui);
     color: var(--color-fg-muted);
     text-decoration: none;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
   }
   a:hover {
     background: var(--color-surface-hover);

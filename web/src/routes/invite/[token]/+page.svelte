@@ -65,7 +65,7 @@
     gap: var(--space-3);
     padding: var(--space-3);
     background: var(--color-bg-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
   }
   .inviter p,
   .plain {

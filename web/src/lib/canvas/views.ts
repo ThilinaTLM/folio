@@ -11,9 +11,6 @@ import ShieldCheck from '@lucide/svelte/icons/shield-check';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import type { IconComponent } from '#lib/components/index.ts';
 import Admin from '#lib/app/pages/Admin.svelte';
-import FormEdit from '#lib/app/pages/FormEdit.svelte';
-import FormFillPreview from '#lib/app/pages/FormFillPreview.svelte';
-import FormResponses from '#lib/app/pages/FormResponses.svelte';
 import NotFound from '#lib/app/pages/NotFound.svelte';
 import Recent from '#lib/app/pages/Recent.svelte';
 import Settings from '#lib/app/pages/Settings.svelte';
@@ -55,7 +52,7 @@ export function resolveView(href: string): ({ type: 'folder'; folderId: string }
     const item = store.resolve(path);
     if (item?.type === 'folder') return { type: 'folder', folderId: item.id };
     if (item?.type === 'file') {
-      const wide = item.kind !== 'markdown' && item.kind !== 'form' && item.kind !== 'file';
+      const wide = item.kind !== 'markdown' && item.kind !== 'file';
       return {
         type: 'window',
         key: `file:${item.id}`,
@@ -72,18 +69,6 @@ export function resolveView(href: string): ({ type: 'folder'; folderId: string }
   if (p === '/settings' || p.startsWith('/settings/')) {
     const section = sections.includes(p.split('/')[2]) ? p.split('/')[2] : 'profile';
     return { type: 'window', key: 'settings', title: 'Settings', icon: SettingsIcon, size: 'wide', component: Settings, props: { section } };
-  }
-  const form = /^\/forms\/([^/]+)(?:\/(edit|responses|fill))?$/.exec(p);
-  if (form) {
-    const file = store.file(form[1]);
-    const mode = form[2] ?? 'responses';
-    if (!file || file.kind !== 'form' || file.deletedAt) return notFound(p);
-    const kinds = {
-      edit: { title: `Edit · ${file.name}`, component: FormEdit, size: 'wide', state: 'max' },
-      responses: { title: `Responses · ${file.name}`, component: FormResponses, size: 'wide', state: 'max' },
-      fill: { title: `Guest view · ${file.name}`, component: FormFillPreview, size: 'reading' },
-    } as const;
-    return { type: 'window', key: `form-${mode}:${file.id}`, item: file, props: { file }, ...kinds[mode as keyof typeof kinds] };
   }
   return notFound(p);
 }

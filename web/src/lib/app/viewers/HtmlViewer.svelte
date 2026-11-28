@@ -64,7 +64,7 @@
     padding: var(--space-6);
     background: var(--color-bg-subtle);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     overflow-x: auto;
   }
   .frame {
@@ -72,7 +72,7 @@
     flex: none;
     background: var(--color-surface);
     border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-md);
     overflow: hidden;
     transition: width var(--duration-slow) var(--ease-standard);
@@ -81,7 +81,7 @@
     border-width: var(--space-2);
     border-style: solid;
     border-color: var(--color-fg);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
   }
   iframe {
     display: block;

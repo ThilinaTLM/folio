@@ -236,13 +236,13 @@
     min-width: 0;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius);
     box-shadow: var(--shadow-md);
     overflow: hidden;
     max-height: 100%;
   }
   :global([data-bare]) .sheet {
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
     box-shadow: none;
   }
   .bar {

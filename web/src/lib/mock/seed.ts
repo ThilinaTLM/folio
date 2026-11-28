@@ -1,7 +1,7 @@
 import { kindOf } from '#lib/kinds.ts';
 import * as c from './content.ts';
 import type {
-  ApiToken, FileItem, Folder, FolderColor, FormResponse, Invite, Share, User,
+  ApiToken, FileItem, Folder, FolderColor, Invite, Share, User,
 } from './types.ts';
 
 const H = 3600_000;
@@ -47,12 +47,12 @@ function folder(name: string, parentId: string | null, o: FolderOpts = {}): stri
 
 interface FileOpts {
   at?: number; by?: string; size?: number; content?: string; pinned?: boolean;
-  description?: string; state?: 'open' | 'closed'; deleted?: { at: number; batch: string };
+  description?: string; deleted?: { at: number; batch: string };
 }
 
 const contentTypes: Record<string, string> = {
   markdown: 'text/markdown', excalidraw: 'application/json', drawio: 'application/xml',
-  sheet: 'text/csv', form: 'application/yaml', html: 'text/html',
+  sheet: 'text/csv', html: 'text/html',
 };
 
 function file(name: string, folderId: string, o: FileOpts = {}): string {
@@ -64,7 +64,7 @@ function file(name: string, folderId: string, o: FileOpts = {}): string {
   files.push({
     id, type: 'file', ownerId: ME, folderId, name, kind,
     size: o.size ?? new TextEncoder().encode(o.content ?? '').length, contentType: ct, description: o.description,
-    state: o.state, pinnedAt: o.pinned ? ago(30) : undefined, createdAt: ago(24 * 30), updatedAt: ago(o.at ?? 24 * 5),
+    pinnedAt: o.pinned ? ago(30) : undefined, createdAt: ago(24 * 30), updatedAt: ago(o.at ?? 24 * 5),
     updatedBy: o.by ?? ME, deletedAt: o.deleted ? ago(o.deleted.at) : undefined, trashBatchId: o.deleted?.batch,
   });
   return id;
@@ -86,7 +86,6 @@ export const q3 = file('q3-review.md', acme, { content: c.q3Review, at: 1.5, by:
 export const arch = file('architecture.excalidraw', acme, { size: 48_210, at: 5, by: 'u_jonas' });
 file('pipeline.drawio', acme, { size: 12_880, at: 26, by: 'u_claude' });
 export const budget = file('budget.csv', acme, { content: c.budgetCsv, at: 3, by: 'u_report' });
-export const offsite = file('offsite.form.yaml', acme, { content: c.offsiteForm, state: 'open', at: 24 * 2, by: 'u_maya', description: 'Collects trip preferences' });
 export const report = file('report.html', acme, { content: c.reportHtml, at: 52, by: 'u_report' });
 file('brand-guidelines.pdf', acme, { size: 2_480_000, at: 24 * 12, by: 'u_maya' });
 const images = folder('images', acme, { color: 'teal', at: 24 * 6 });
@@ -129,55 +128,16 @@ const scratch = folder('scratch', projects, { color: 'red', deleted: { at: 3, ba
 file('notes.txt', scratch, { content: 'tmp', deleted: { at: 3, batch: 'b_3' } });
 file('export.csv', scratch, { content: 'a,b\n1,2\n', deleted: { at: 3, batch: 'b_3' } });
 
-// ---- shares, responses, tokens, invites --------------------------------
+// ---- shares, tokens, invites --------------------------------
 
 export const shares: Share[] = [
   { id: 's_1', tokenPrefix: 'fols_8Kd2', token: 'fols_8Kd2Lm4Rt9Vx', targetType: 'folder', targetId: acme, permission: 'view', label: 'Acme client review', expiresAt: ago(-24 * 14), createdBy: ME, createdAt: ago(24 * 6), lastUsedAt: ago(5) },
   { id: 's_2', tokenPrefix: 'fols_Qw71', token: 'fols_Qw71Zc3Hb8Np', targetType: 'file', targetId: q3, permission: 'view', label: 'For the board', expiresAt: ago(-20), createdBy: 'u_maya', createdAt: ago(24 * 3), lastUsedAt: ago(26) },
-  { id: 's_3', tokenPrefix: 'fols_f0Zx', token: 'fols_f0ZxJk6Wd2Qa', targetType: 'file', targetId: offsite, permission: 'view', label: 'Team link', createdBy: ME, createdAt: ago(24 * 2), lastUsedAt: ago(8) },
   { id: 's_4', tokenPrefix: 'fols_n3Pa', token: 'fols_n3PaYu5Be1Ts', targetType: 'file', targetId: report, permission: 'view', createdBy: 'u_report', createdAt: ago(24 * 20), revokedAt: ago(24 * 10) },
   { id: 's_5', tokenPrefix: 'fols_Rs42', token: 'fols_Rs42Gn7Xf0Cm', targetType: 'folder', targetId: research, permission: 'view', label: 'Research readout', expiresAt: ago(-24 * 25), createdBy: ME, createdAt: ago(24 * 9) },
   { id: 's_6', tokenPrefix: 'fols_Ex09', token: 'fols_Ex09Pv3Lq8Hz', targetType: 'file', targetId: budget, permission: 'view', label: 'Q3 budget (old)', expiresAt: ago(24 * 3), createdBy: ME, createdAt: ago(24 * 17) },
   { id: 's_7', tokenPrefix: 'fols_Ar77', token: 'fols_Ar77Tk2Mw5Dj', targetType: 'file', targetId: arch, permission: 'edit', label: 'Whiteboard session', expiresAt: ago(-6), createdBy: 'u_jonas', createdAt: ago(24) },
 ];
-
-// --- forms ---
-// ~26 deterministic responses in three waves (the first had 5 questions, the second added email + venue, the third the rest).
-const people = [
-  'Priya N.', 'Marcus W.', 'Elif K.', 'Sam T.', 'Noor A.', 'Diego R.', 'Hana S.', 'Lukas B.', 'Amara O.', 'Tomás G.', 'Ines F.', 'Kofi M.', 'Yuki H.',
-  'Olivia P.', 'Rahul D.', 'Mei L.', 'Jonas W.', 'Sofia C.', 'Ben A.', 'Chloe V.', 'Omar H.', 'Greta J.', 'Ravi K.', 'Nadia Z.', 'Felix E.', 'Zoe Q.',
-];
-const dateChoices = ['Mar 4-6', 'Mar 11-13', 'apr_1_3'];
-const venues = ['Mountains', 'Beach', 'City'];
-const dietSets: string[][] = [['Vegetarian'], ['None'], ['Vegan', 'Gluten-free'], ['None'], ['Vegetarian'], ['None'], ['Gluten-free'], ['None'], ['Vegan']];
-const ideaTexts = [
-  '', 'Hiking and a long dinner.', 'A cooking class, everyone cooks one course.', '', 'Board games night!', 'Kayaking if the weather holds.',
-  'Keep one afternoon free for walking.', '', 'Karaoke. Please. Karaoke.', 'Visit a local brewery.', 'Quiet morning yoga for anyone who wants it.',
-];
-let lcg = 7;
-const rnd = (n: number) => ((lcg = (lcg * 1103515245 + 12345) % 2147483648), Math.floor(lcg / 65536) % n);
-export const formResponses: FormResponse[] = people.map((name, i) => {
-  const wave = i >= 18 ? 3 : i >= 9 ? 2 : 1;
-  const answers: FormResponse['answers'] = {
-    name,
-    dates: i === 11 ? 'Late April, any weekend' : dateChoices[rnd(3)],
-    diet: i === 14 ? ['Vegetarian', 'Nut allergy'] : dietSets[i % dietSets.length],
-    budget: 200 + rnd(12) * 50,
-    ideas: ideaTexts[i % ideaTexts.length],
-  };
-  if (wave >= 2) {
-    answers.email = `${name.split(' ')[0].toLowerCase().replace(/[^a-z]/g, '')}@example.com`;
-    answers.venue = venues[rnd(3)];
-  }
-  if (wave >= 3) {
-    answers.available_from = `2027-0${2 + rnd(2)}-${String(1 + rnd(27)).padStart(2, '0')}`;
-    answers.guest = rnd(3) === 0;
-    answers.excitement = 3 + rnd(8);
-    answers.last_year = 2 + rnd(4);
-  }
-  return { id: `r_${i + 1}`, fileId: offsite, shareId: 's_3', submittedAt: ago(5 + i * 11 + rnd(6)), answers };
-});
-// --- end forms ---
 
 export const apiTokens: ApiToken[] = [
   { id: 't_1', userId: ME, name: 'claude-agent (laptop)', prefix: 'fol_3kQ9', lastUsedAt: ago(1.5), createdAt: ago(24 * 60) },

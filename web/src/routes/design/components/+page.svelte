@@ -140,7 +140,7 @@
     { id: 'tokens', name: 'CI token', owner: 'tlm', size: 12 },
     { id: 'deploy', name: 'Deploy key', owner: 'agent-1', size: 4 },
     { id: 'share', name: 'Shared link', owner: 'grace', size: 128 },
-    { id: 'form', name: 'Feedback form', owner: 'tlm', size: 31 },
+    { id: 'notes', name: 'Meeting notes', owner: 'tlm', size: 31 },
   ];
   const sortedRows = $derived(
     [...rows].sort((a, b) => (sortKey === 'size' ? a.size - b.size : a.name.localeCompare(b.name)) * (sortDir === 'asc' ? 1 : -1)),
@@ -162,7 +162,6 @@
       size: '84 KB',
     },
     { path: '/budget.csv', name: 'budget.csv', kind: 'sheet', size: '2.1 MB' },
-    { path: '/signup.form.yaml', name: 'signup.form.yaml', kind: 'form', size: '3 KB' },
   ] as const;
 </script>
 
@@ -438,7 +437,7 @@
 
   <ComponentDoc
     title="Choice tiles"
-    note="variant=&quot;tile&quot; on RadioGroup and Checkbox turns each option into a full-width tappable card row. Used by guest forms, where the whole row must be the tap target."
+    note="variant=&quot;tile&quot; on RadioGroup and Checkbox turns each option into a full-width tappable card row. Use it where the whole row must be the tap target."
     imports="import {'{'} RadioGroup, Checkbox {'}'} from '#lib/components/index.ts'"
   >
     <div class="grid two">
@@ -576,7 +575,7 @@
 
   <ComponentDoc
     title="Dialog"
-    note="Two sizes: sm = --width-form (default; md is an alias) and lg = --width-reading. Header, body and footer; Escape and the close button dismiss. Set initialFocus (selector or element) so a form dialog focuses its first field, not the close button. Right-aligned footer with the primary action last. Radius is --radius-lg."
+    note="Two sizes: sm = --width-form (default; md is an alias) and lg = --width-reading. Header, body and footer; Escape and the close button dismiss. Set initialFocus (selector or element) so a form dialog focuses its first field, not the close button. Right-aligned footer with the primary action last. Radius is --radius."
     imports="import {'{'} Dialog {'}'} from '#lib/components/index.ts'"
   >
     <div class="row">
@@ -1141,7 +1140,7 @@
     font: var(--type-ui);
     color: var(--color-fg-muted);
     border: 1px dashed var(--color-border-strong); /* dashed drop-zone look */
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
   }
   .hint {
     font: var(--type-ui);

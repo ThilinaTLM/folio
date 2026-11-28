@@ -24,7 +24,6 @@
   import { ui } from '#lib/app/ui.svelte.ts';
   import CodeEditor from '#lib/app/viewers/CodeEditor.svelte';
   import DiagramViewer from '#lib/app/viewers/DiagramViewer.svelte';
-  import FormCard from '#lib/app/viewers/FormCard.svelte';
   import GenericViewer from '#lib/app/viewers/GenericViewer.svelte';
   import HtmlViewer from '#lib/app/viewers/HtmlViewer.svelte';
   import MarkdownViewer from '#lib/app/viewers/MarkdownViewer.svelte';
@@ -203,8 +202,6 @@
     {/if}
   {:else if file.kind === 'excalidraw' || file.kind === 'drawio'}
     <DiagramViewer {file} />
-  {:else if file.kind === 'form'}
-    <FormCard {file} source={text ?? ''} />
   {:else}
     <GenericViewer {file} />
   {/if}

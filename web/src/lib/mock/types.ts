@@ -83,8 +83,6 @@ export interface FileItem extends ItemBase {
   kind: FileKind;
   size: number;
   contentType: string;
-  /** Forms: accepting responses or not. */
-  state?: 'open' | 'closed';
 }
 
 export type Item = Folder | FileItem;
@@ -107,14 +105,6 @@ export interface Share {
   /** Mock only: the full token, so public `/s/<token>` URLs work. The real API stores a hash. */
   token?: string;
   lastUsedAt?: Iso;
-}
-
-export interface FormResponse {
-  id: Id;
-  fileId: Id;
-  answers: Record<string, string | string[] | number | boolean>;
-  shareId?: Id;
-  submittedAt: Iso;
 }
 
 /** What `list()` returns for one folder, already grouped for display. */

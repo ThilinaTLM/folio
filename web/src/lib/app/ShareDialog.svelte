@@ -208,7 +208,7 @@
     min-height: var(--control-md);
     padding: var(--space-1) var(--space-2);
     font: var(--type-ui);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius);
   }
   li:hover {
     background: var(--color-surface-hover);
