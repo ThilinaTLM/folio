@@ -11,7 +11,7 @@
     "build": "vite build && node scripts/csp-nonce.mjs",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "lint": "prettier --check .",
+    "lint": "prettier --check . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
     "test": "vitest run"
   },
   "devDependencies": {
