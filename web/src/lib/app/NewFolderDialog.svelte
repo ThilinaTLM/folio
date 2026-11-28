@@ -55,9 +55,17 @@
       return;
     }
     ui.newFolderOpen = false;
-    toast(`Created “${res.value.name}”`, {
-      action: { label: 'Open', onAction: () => goto(store.hrefOf(res.value)) },
-    });
+    const created = res.value;
+    void res.done?.then(
+      (ok) =>
+        ok &&
+        toast(`Created “${created.name}”`, {
+          action: {
+            label: 'Open',
+            onAction: () => goto(store.hrefOf(store.item(created.id) ?? created)),
+          },
+        }),
+    );
   }
 </script>
 

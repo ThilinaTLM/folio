@@ -11,6 +11,7 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import {
+    ArrowUp,
     BookOpen,
     Close,
     Copy,
@@ -321,6 +322,17 @@
   {:else}
     <Island at="br" id="dock">
       <Pod orientation="vertical" label="Folder">
+        {#if !isRoot}
+          <Tool
+            icon={ArrowUp}
+            label="Parent folder"
+            hint={store.folder(folder.parentId)?.name || 'My files'}
+            shortcut="backspace"
+            side="left"
+            onclick={() => openItem(store.folder(folder.parentId)!)}
+          />
+          <span class="sep"></span>
+        {/if}
         <Tool
           icon={FolderPlus}
           label="New folder"

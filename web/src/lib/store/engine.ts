@@ -64,6 +64,11 @@ export class Engine {
   #trashBase: TrashEntry[] | null = null;
   #view: Tree | null = null;
   #running = false;
+  #done = new Map<string, (ok: boolean) => void>();
+  #settle(opId: string, ok: boolean) {
+    this.#done.get(opId)?.(ok);
+    this.#done.delete(opId);
+  }
   #revalidating: Promise<void> | null = null;
   #idle: (() => void)[] = [];
   #deps: EngineDeps;
@@ -106,6 +111,7 @@ export class Engine {
   }
 
   clear() {
+    for (const id of [...this.#done.keys()]) this.#settle(id, false);
     this.snapshot = null;
     this.#entries = [];
     this.#trashBase = null;
@@ -115,7 +121,13 @@ export class Engine {
   // ---- writes -------------------------------------------------------------------------------
 
   /** Checks the op locally; if it passes it enters the view at once and the queue. */
-  enqueue(input: OpInput): { ok: true; op: Op } | { ok: false; error: ApiError } {
+  /**
+   * `done` settles when the server has answered: true = confirmed, false = failed (or dropped). Success feedback
+   * ("Created …") should wait for it so it cannot be followed by an error about the same action.
+   */
+  enqueue(
+    input: OpInput,
+  ): { ok: true; op: Op; done: Promise<boolean> } | { ok: false; error: ApiError } {
     const tree = this.view();
     if (!tree)
       return { ok: false, error: new ApiError('unknown', 'Not loaded yet', { local: true }) };
@@ -131,10 +143,11 @@ export class Engine {
       op.captured = subtreeOf(tree, item);
       op.originalPath = pathOfIn(tree, item);
     }
+    const done = new Promise<boolean>((r) => this.#done.set(op.opId, r));
     this.#entries.push({ kind: 'op', op });
     this.#changed();
     void this.#pump();
-    return { ok: true, op };
+    return { ok: true, op, done };
   }
 
   /** Runs `run` after everything queued before it. Not optimistic. Rejects with the error. */
@@ -164,12 +177,15 @@ export class Engine {
         try {
           const reply = entry.kind === 'op' ? await this.#deps.send(entry.op) : await entry.run();
           this.#confirm(entry, reply);
+          if (entry.kind === 'op') this.#settle(entry.op.opId, true);
           if (entry.kind === 'task') entry.resolve((reply as { value?: unknown }).value);
         } catch (e) {
           this.#drop(entry);
           this.#changed();
-          if (entry.kind === 'op') this.#deps.onError(e, entry.op);
-          else entry.reject(e);
+          if (entry.kind === 'op') {
+            this.#deps.onError(e, entry.op);
+            this.#settle(entry.op.opId, false);
+          } else entry.reject(e);
           void this.revalidate(); // after any failed write
         }
       }

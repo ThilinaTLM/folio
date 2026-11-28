@@ -166,6 +166,16 @@
 
 <Island at="tr" id="account">
   <Pod label="Account">
+    {#if store.me?.role === 'admin'}
+      <Tool
+        icon={Shield}
+        label="Admin"
+        hint="Users and invites"
+        href="/admin"
+        side="left"
+        pressed={page.url.pathname.startsWith('/admin')}
+      />
+    {/if}
     <Tool
       label={store.me?.name ?? 'Account'}
       hint="Settings, theme, shortcuts"

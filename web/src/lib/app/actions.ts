@@ -37,22 +37,27 @@ export function trashItems(items: Item[]) {
   const batch = store.trash(items);
   if (!batch.entries.length) return;
   lastTrash = batch;
-  toast(
-    items.length === 1
-      ? `Moved “${items[0].name}” to trash`
-      : `Moved ${plural(items.length, 'item')} to trash`,
-    {
-      action: { label: 'Undo', onAction: () => undoTrash(batch) },
-    },
-  );
+  // The confirmation waits for the server, so it can never be followed by an error about the same action.
+  void batch.done.then((ok) => {
+    if (!ok) {
+      if (lastTrash === batch) lastTrash = null;
+      return;
+    }
+    toast(
+      items.length === 1
+        ? `Moved “${items[0].name}” to trash`
+        : `Moved ${plural(items.length, 'item')} to trash`,
+      { action: { label: 'Undo', onAction: () => undoTrash(batch) } },
+    );
+  });
 }
 
 /** Restores the last trash action (⌘Z); also the Undo toast. */
 export function undoTrash(batch = lastTrash) {
   if (!batch) return;
-  store.restoreTrashed(batch);
+  const restored = store.restoreTrashed(batch);
   if (batch === lastTrash) lastTrash = null;
-  toast('Restored from trash');
+  void restored.then((ok) => ok && toast('Restored from trash'));
 }
 
 export async function copyText(text: string, what: string) {
@@ -104,20 +109,25 @@ export async function download(items: Item[]) {
 }
 
 export function setPinned(items: Item[], pinned: boolean) {
+  const dones: Promise<boolean>[] = [];
   for (const i of items) {
     const r = store.setPinned(i, pinned);
     if (!r.ok) return void toast.error(r.error);
+    if (r.done) dones.push(r.done);
   }
-  toast(pinned ? 'Pinned' : 'Unpinned');
+  void Promise.all(dones).then((r) => r.every(Boolean) && toast(pinned ? 'Pinned' : 'Unpinned'));
 }
 
 export function moveInto(items: Item[], targetId: string, copy = false) {
   const res = copy ? store.copy(items, targetId) : store.move(items, targetId);
   if (!res.ok) toast.error(res.error);
-  else
-    toast(
-      `${copy ? 'Copied' : 'Moved'} ${plural(items.length, 'item')} to ${store.folder(targetId)?.name || 'My files'}`,
+  else {
+    const where = store.folder(targetId)?.name || 'My files';
+    void res.done?.then(
+      (ok) =>
+        ok && toast(`${copy ? 'Copied' : 'Moved'} ${plural(items.length, 'item')} to ${where}`),
     );
+  }
   return res.ok;
 }
 

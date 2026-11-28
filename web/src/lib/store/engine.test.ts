@@ -233,3 +233,30 @@ describe('delete forever (trash)', () => {
     expect(engine.trashView()!.map((e) => e.item.id)).toEqual(['d_GONE']);
   });
 });
+
+describe('done (feedback waits for the server)', () => {
+  it('resolves true once confirmed and false when the op fails', async () => {
+    let fail = false;
+    const { engine } = setup({
+      send: async () => {
+        if (fail) throw new ApiError('name_conflict', 'taken');
+        return { rev: 11 };
+      },
+    });
+    const a = engine.enqueue({ type: 'createFolder', id: 'd_A1', parentId: ROOT, name: 'a1' });
+    expect(a.ok && (await a.done)).toBe(true);
+    fail = true;
+    const b = engine.enqueue({ type: 'createFolder', id: 'd_B1', parentId: ROOT, name: 'b1' });
+    expect(b.ok && (await b.done)).toBe(false);
+  });
+
+  it('resolves false for ops still queued when the engine is cleared (sign-out)', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const { engine } = setup({ send: async () => (await gate, { rev: 11 }) });
+    const a = engine.enqueue({ type: 'createFolder', id: 'd_A1', parentId: ROOT, name: 'a1' });
+    engine.clear();
+    expect(a.ok && (await a.done)).toBe(false);
+    release();
+  });
+});

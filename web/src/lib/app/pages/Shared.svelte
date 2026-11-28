@@ -240,9 +240,12 @@
     gap: var(--space-1);
   }
 
-  /* Phones: item, permission, expiry and the actions */
+  /* Phones: item, permission and the actions (expiry and status are in the share dialog and on wider screens) */
   @media (max-width: 640px) {
-    .page :global(:is(th, td):is(:nth-child(3), :nth-child(5))) {
+    .path {
+      display: none;
+    }
+    .page :global(:is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(5))) {
       display: none;
     }
   }

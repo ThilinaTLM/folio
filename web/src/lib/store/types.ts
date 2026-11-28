@@ -106,7 +106,12 @@ export interface Listing {
 }
 
 export type Result<T = undefined> =
-  { ok: true; value: T } | { ok: false; error: string; code?: string };
+  | {
+      ok: true;
+      value: T;
+      /** Settles when the server answered: true confirmed, false failed. */ done?: Promise<boolean>;
+    }
+  | { ok: false; error: string; code?: string };
 
 export interface TrashEntry {
   item: Item;

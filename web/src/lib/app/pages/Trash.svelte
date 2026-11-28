@@ -20,8 +20,7 @@
   let target = $state<TrashEntry | null>(null);
 
   function restore(e: TrashEntry) {
-    store.restore(e.item);
-    toast(`Restored “${e.item.name}”`);
+    void store.restore(e.item).then((ok) => ok && toast(`Restored “${e.item.name}”`));
   }
 </script>
 
@@ -102,8 +101,7 @@
   description="{plural(entries.length, 'item')} will be deleted permanently. This can't be undone."
   confirmLabel="Empty trash"
   onconfirm={() => {
-    store.emptyTrash();
-    toast('Trash emptied');
+    void store.emptyTrash().done.then((ok) => ok && toast('Trash emptied'));
   }}
 />
 <ConfirmDialog
@@ -113,8 +111,7 @@
   description="This can't be undone."
   confirmLabel="Delete forever"
   onconfirm={() => {
-    if (target) store.deleteForever(target.item);
-    toast('Deleted forever');
+    if (target) void store.deleteForever(target.item).then((ok) => ok && toast('Deleted forever'));
   }}
 />
 

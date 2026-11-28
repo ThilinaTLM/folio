@@ -39,13 +39,17 @@ import type {
   User,
 } from './types.ts';
 
-const ok = <T>(value: T): Result<T> => ({ ok: true, value });
+const ok = <T>(value: T, done?: Promise<boolean>): Result<T> => ({ ok: true, value, done });
+/** True when every write was confirmed. */
+const allDone = (ds: Promise<boolean>[]) => Promise.all(ds).then((r) => r.every(Boolean));
 const fail = (e: ApiError): Result<never> => ({ ok: false, error: e.message, code: e.code });
 
 /** What `trash()` returns, so the caller can undo it. */
 export interface TrashedBatch {
   /** The trashed items with their subtrees (one entry per trash request). */
   entries: { id: Id; items: Item[] }[];
+  /** Settles when the server answered every request: true if all were confirmed. */
+  done: Promise<boolean>;
 }
 
 export type Status = 'booting' | 'ready' | 'signed-out';
@@ -261,7 +265,7 @@ class FolioStore extends TreeReader {
       icon: input.icon || undefined,
       description: input.description?.trim() || undefined,
     });
-    return r.ok ? ok(this.folder(id)!) : fail(r.error);
+    return r.ok ? ok(this.folder(id)!, r.done) : fail(r.error);
   }
 
   /** `/a/b/c` from the root (or `from`): makes the missing folders and returns the last one. */
@@ -306,7 +310,7 @@ class FolioStore extends TreeReader {
       size: input.size ?? size,
       content,
     });
-    return r.ok ? ok(this.file(id)!) : fail(r.error);
+    return r.ok ? ok(this.file(id)!, r.done) : fail(r.error);
   }
   /** A new file from the kind's template (`templateFor`). */
   createFromTemplate(folderId: Id, name: string): Result<FileItem> {
@@ -317,22 +321,25 @@ class FolioStore extends TreeReader {
     const next = name.trim();
     if (next === item.name) return ok(undefined);
     const r = this.#engine.enqueue({ type: 'rename', id: item.id, name: next });
-    return r.ok ? ok(undefined) : fail(r.error);
+    return r.ok ? ok(undefined, r.done) : fail(r.error);
   }
   /** Moves items into a folder. Refuses clashes and moves into the item's own subtree. */
   move(items: Item[], targetId: Id): Result<number> {
     let moved = 0;
+    const dones: Promise<boolean>[] = [];
     for (const it of items) {
       if (!this.item(it.id) || this.parentId(this.item(it.id)!) === targetId) continue;
       const r = this.#engine.enqueue({ type: 'move', id: it.id, parentId: targetId });
       if (!r.ok) return fail(r.error);
+      dones.push(r.done);
       moved++;
     }
-    return ok(moved);
+    return ok(moved, allDone(dones));
   }
   /** Copies items (and folder subtrees) into a folder, renaming on clash. Returns the new top-level items. */
   copy(items: Item[], targetId: Id): Result<Item[]> {
     const made: Item[] = [];
+    const dones: Promise<boolean>[] = [];
     for (const it of items) {
       const src = this.item(it.id);
       if (!src) continue;
@@ -345,17 +352,18 @@ class FolioStore extends TreeReader {
         name: this.uniqueName(targetId, src.name),
       });
       if (!r.ok) return fail(r.error);
+      dones.push(r.done);
       made.push(this.item(id)!);
     }
-    return ok(made);
+    return ok(made, allDone(dones));
   }
   setPinned(item: Item, pinned: boolean): Result {
     const r = this.#engine.enqueue({ type: 'pin', id: item.id, pinned });
-    return r.ok ? ok(undefined) : fail(r.error);
+    return r.ok ? ok(undefined, r.done) : fail(r.error);
   }
   setFolderMeta(id: Id, patch: FolderMetaPatch): Result {
     const r = this.#engine.enqueue({ type: 'meta', id, patch });
-    return r.ok ? ok(undefined) : fail(r.error);
+    return r.ok ? ok(undefined, r.done) : fail(r.error);
   }
 
   // ---- trash --------------------------------------------------------------------------------
@@ -363,29 +371,38 @@ class FolioStore extends TreeReader {
   /** Trashes items and their subtrees. Pass the result to `restoreTrashed` to undo. */
   trash(items: Item[]): TrashedBatch {
     const entries: TrashedBatch['entries'] = [];
+    const dones: Promise<boolean>[] = [];
     for (const it of items) {
       if (!this.item(it.id)) continue; // already gone with its parent
       const r = this.#engine.enqueue({ type: 'trash', id: it.id });
-      if (r.ok && r.op.type === 'trash') entries.push({ id: it.id, items: r.op.captured ?? [] });
-      else if (!r.ok) toast.error(errorTitle(r.error), { description: r.error.message });
+      if (r.ok && r.op.type === 'trash') {
+        entries.push({ id: it.id, items: r.op.captured ?? [] });
+        dones.push(r.done);
+      } else if (!r.ok) toast.error(errorTitle(r.error), { description: r.error.message });
     }
-    return { entries };
+    return { entries, done: allDone(dones) };
   }
-  restoreTrashed(batch: TrashedBatch) {
-    for (const e of batch.entries)
-      this.#engine.enqueue({ type: 'restore', id: e.id, items: e.items });
+  restoreTrashed(batch: TrashedBatch): Promise<boolean> {
+    return allDone(
+      batch.entries.flatMap((e) => {
+        const r = this.#engine.enqueue({ type: 'restore', id: e.id, items: e.items });
+        return r.ok ? [r.done] : [];
+      }),
+    );
   }
   /** Restore an entry of the trash list. */
-  restore(item: Item) {
-    this.#engine.enqueue({ type: 'restore', id: item.id, items: [item] });
+  restore(item: Item): Promise<boolean> {
+    const r = this.#engine.enqueue({ type: 'restore', id: item.id, items: [item] });
+    return r.ok ? r.done : Promise.resolve(false);
   }
-  deleteForever(item: Item) {
-    this.#engine.enqueue({ type: 'deleteForever', id: item.id });
+  deleteForever(item: Item): Promise<boolean> {
+    const r = this.#engine.enqueue({ type: 'deleteForever', id: item.id });
+    return r.ok ? r.done : Promise.resolve(false);
   }
-  emptyTrash(): number {
-    const n = this.trashEntries().length;
-    this.#engine.enqueue({ type: 'emptyTrash' });
-    return n;
+  emptyTrash(): { count: number; done: Promise<boolean> } {
+    const count = this.trashEntries().length;
+    const r = this.#engine.enqueue({ type: 'emptyTrash' });
+    return { count, done: r.ok ? r.done : Promise.resolve(false) };
   }
   /** Top-level trashed items, newest first (empty until `loadTrash` has run). */
   trashEntries(): TrashEntry[] {
