@@ -405,3 +405,18 @@ export const ChangePasswordBodySchema = z.object({
   new_password: z.string().min(8).max(256),
 });
 export type ChangePasswordBody = z.infer<typeof ChangePasswordBodySchema>;
+
+/** `GET /api/auth/invite/:token` (unauthenticated, rate limited). Unknown/expired/accepted: `404 invite_invalid`. */
+export const InviteInfoSchema = z.object({
+  email: z.string(),
+  note: z.string().nullable(),
+  invited_by_name: z.string(),
+  expires_at: TimestampSchema,
+});
+export type InviteInfo = z.infer<typeof InviteInfoSchema>;
+
+/** `PATCH /api/admin/users/:id`. Response: `AdminUserDto`. Demoting the last admin is `409 last_admin`. */
+export const PatchUserBodySchema = z.object({ role: RoleSchema });
+export type PatchUserBody = z.infer<typeof PatchUserBodySchema>;
+
+/** `DELETE /api/trash/:id` (the trashed item's id or its batch id): permanently delete that batch. `204`. */

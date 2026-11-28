@@ -14,12 +14,13 @@ const ORPHAN_GRACE_MS = 3600_000;
 export async function purgeDeleted(
   env: Bindings,
   db: Db,
-  opts: { ownerId?: string; before?: string },
+  opts: { ownerId?: string; before?: string; batchId?: string },
 ): Promise<{ deleted: number; rev: Map<string, number> }> {
   const cond = (t: typeof files | typeof folders): SQL => {
     const parts: SQL[] = [isNotNull(t.deletedAt)];
     if (opts.ownerId) parts.push(sql`${t.ownerId} = ${opts.ownerId}`);
     if (opts.before) parts.push(lt(t.deletedAt, opts.before));
+    if (opts.batchId) parts.push(sql`${t.trashBatchId} = ${opts.batchId}`);
     return and(...parts)!;
   };
   const fileRows = await db

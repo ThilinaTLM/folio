@@ -1,6 +1,8 @@
 import {
   CreateInviteBodySchema,
   InviteIdSchema,
+  PatchUserBodySchema,
+  type AdminUserDto,
   UserIdSchema,
   newId,
   type AdminUsersResponse,
@@ -85,12 +87,35 @@ admin.delete('/invites/:id', async (c) => {
   return noContent();
 });
 
+const adminCount = async (db: AppEnv['Variables']['db']) =>
+  (await db.get<{ n: number }>(sql`SELECT COUNT(*) AS n FROM users WHERE role = 'admin'`))?.n ?? 0;
+
+admin.patch('/users/:id', async (c) => {
+  const id = parseWith(UserIdSchema, c.req.param('id'));
+  const body = await jsonBody(c, PatchUserBodySchema);
+  const db = c.var.db;
+  const target = await db.select().from(users).where(eq(users.id, id)).get();
+  if (!target) throw notFound('User not found');
+  if (target.role === 'admin' && body.role !== 'admin' && (await adminCount(db)) <= 1) {
+    throw err('last_admin', 'There must be at least one admin');
+  }
+  const [row] = await db.update(users).set({ role: body.role }).where(eq(users.id, id)).returning();
+  const usage = await db.get<{ used: number; n: number }>(
+    sql`SELECT COALESCE(SUM(size), 0) AS used, COUNT(*) AS n FROM files WHERE owner_id = ${id} AND deleted_at IS NULL`,
+  );
+  const out = { ...userDto(row!), used_bytes: usage?.used ?? 0, file_count: usage?.n ?? 0 };
+  return json(c, out as unknown as AdminUserDto);
+});
+
 admin.delete('/users/:id', async (c) => {
   const id = parseWith(UserIdSchema, c.req.param('id'));
   if (id === c.var.user.id) throw err('bad_request', 'You cannot delete your own account');
   const db = c.var.db;
-  const target = await db.select({ id: users.id }).from(users).where(eq(users.id, id)).get();
+  const target = await db.select().from(users).where(eq(users.id, id)).get();
   if (!target) throw notFound('User not found');
+  if (target.role === 'admin' && (await adminCount(db)) <= 1) {
+    throw err('last_admin', 'There must be at least one admin');
+  }
   // Rows go now; blobs are removed by the daily orphan cleanup.
   await db.batch([
     db.delete(shares).where(eq(shares.ownerId, id)),

@@ -1,5 +1,6 @@
+import { newId } from '@folio/shared';
 import { describe, expect, it } from 'vitest';
-import { Client, adminClient, newMember, rawFetch, APP } from './helpers.ts';
+import { APP, Client, E, adminClient, newMember, rawFetch } from './helpers.ts';
 
 describe('auth', () => {
   it('bootstraps the admin on first login and returns me with limits', async () => {
@@ -155,5 +156,78 @@ describe('auth', () => {
     expect((await admin.del(`/api/admin/users/${me.user.id}`)).status).toBe(400);
     expect((await admin.del(`/api/admin/users/${m.user.id}`)).status).toBe(204);
     expect((await admin.del(`/api/admin/users/${m.user.id}`)).status).toBe(404);
+  });
+
+  it('GET /api/auth/invite/:token: info for a valid invite, 404 invite_invalid otherwise', async () => {
+    const { client: admin } = await adminClient();
+    const inv = await admin.post('/api/admin/invites', {
+      email: 'info@example.com',
+      note: 'welcome',
+    });
+    const anon = new Client();
+    const r = await anon.get(`/api/auth/invite/${inv.json.token}`);
+    expect(r.status).toBe(200);
+    expect(r.json).toEqual({
+      email: 'info@example.com',
+      note: 'welcome',
+      invited_by_name: expect.any(String),
+      expires_at: inv.json.invite.expires_at,
+    });
+    expect(JSON.stringify(r.json)).not.toContain(inv.json.token);
+    const unknown = await anon.get('/api/auth/invite/nope');
+    expect(unknown.status).toBe(404);
+    expect(unknown.json.error.code).toBe('invite_invalid');
+    await E.DB.prepare('UPDATE invites SET expires_at = ? WHERE id = ?')
+      .bind(new Date(Date.now() - 1000).toISOString(), inv.json.invite.id)
+      .run();
+    expect((await anon.get(`/api/auth/invite/${inv.json.token}`)).json.error.code).toBe(
+      'invite_invalid',
+    );
+    const inv2 = await admin.post('/api/admin/invites', { email: 'info2@example.com' });
+    await new Client().post('/api/auth/accept-invite', {
+      token: inv2.json.token,
+      name: 'Two',
+      password: 'longenough1',
+    });
+    expect((await anon.get(`/api/auth/invite/${inv2.json.token}`)).status).toBe(404);
+  });
+
+  it('PATCH /api/admin/users/:id changes the role; the last admin cannot be demoted or removed', async () => {
+    const { client: admin, me } = await adminClient();
+    const m = await newMember();
+    expect(
+      (await m.client.patch(`/api/admin/users/${m.me.user.id}`, { role: 'admin' })).status,
+    ).toBe(403);
+    expect((await admin.patch(`/api/admin/users/${m.me.user.id}`, { role: 'owner' })).status).toBe(
+      400,
+    );
+    const up = await admin.patch(`/api/admin/users/${m.me.user.id}`, { role: 'admin' });
+    expect(up.status).toBe(200);
+    expect(up.json).toMatchObject({
+      id: m.me.user.id,
+      role: 'admin',
+      used_bytes: 0,
+      file_count: 0,
+    });
+    expect((await m.client.get('/api/admin/users')).status).toBe(200);
+    // two admins: demoting one is fine, then the other is the last
+    expect(
+      (await admin.patch(`/api/admin/users/${m.me.user.id}`, { role: 'member' })).json.role,
+    ).toBe('member');
+    // make the member an admin again, demote the bootstrap admin, then try to demote the remaining one
+    await admin.patch(`/api/admin/users/${m.me.user.id}`, { role: 'admin' });
+    expect(
+      (await m.client.patch(`/api/admin/users/${me.user.id}`, { role: 'member' })).status,
+    ).toBe(200);
+    const last = await m.client.patch(`/api/admin/users/${m.me.user.id}`, { role: 'member' });
+    expect(last.status).toBe(409);
+    expect(last.json.error.code).toBe('last_admin');
+    expect(
+      (await m.client.patch(`/api/admin/users/${newId('u')}`, { role: 'member' })).status,
+    ).toBe(404);
+    // restore the bootstrap admin for the other tests
+    await m.client.patch(`/api/admin/users/${me.user.id}`, { role: 'admin' });
+    await m.client.patch(`/api/admin/users/${m.me.user.id}`, { role: 'member' });
+    expect((await admin.get('/api/admin/users')).status).toBe(200);
   });
 });

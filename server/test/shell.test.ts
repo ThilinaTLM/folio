@@ -32,7 +32,8 @@ describe('app shell and security headers', () => {
     expect(csp).toContain(`style-src 'self' 'nonce-${nonce}'`);
     for (const d of [
       "default-src 'self'",
-      "img-src 'self' data: blob:",
+      "img-src 'self' data: blob: http://127.0.0.1:8787",
+      "media-src 'self' blob: http://127.0.0.1:8787",
       "frame-src http://127.0.0.1:8787 'self'",
       "connect-src 'self'",
       "font-src 'self'",

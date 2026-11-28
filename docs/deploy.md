@@ -88,8 +88,8 @@ The cron (`0 4 * * *`) is not fired locally. Trigger it by hand with `curl "http
 - **App documents** (every HTML response from `ASSETS`, including SPA fallbacks and `/s/*`): the Worker runs first for
   these, replaces `__FOLIO_CSP_NONCE__` with a fresh nonce (script and style nonce attributes and
   `<meta property="csp-nonce">`), and sends
-  `default-src 'self'; script-src 'self' 'nonce-…'; style-src 'self' 'nonce-…'; img-src 'self' data: blob:;
-  frame-src <USERCONTENT_ORIGIN> 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none';
+  `default-src 'self'; script-src 'self' 'nonce-…'; style-src 'self' 'nonce-…'; img-src 'self' data: blob: <USERCONTENT_ORIGIN>;
+  media-src 'self' blob: <USERCONTENT_ORIGIN>; frame-src <USERCONTENT_ORIGIN> 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none';
   frame-ancestors 'none'`, plus `nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` (`no-referrer` on
   `/s/*` and `/api/public/*`). `run_worker_first` is `/*` minus `/_app/*`, `/excalidraw-assets/*` and `/favicon.svg`,
   so hashed build output and fonts are served by the assets layer without a Worker invocation.

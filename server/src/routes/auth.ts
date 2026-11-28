@@ -3,6 +3,8 @@ import {
   ChangePasswordBodySchema,
   LoginBodySchema,
   PatchMeBodySchema,
+  type InviteInfo,
+  errorEnvelope,
   newId,
 } from '@folio/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
@@ -87,6 +89,34 @@ auth.post('/login', async (c) => {
 auth.post('/logout', (c) => {
   clearSession(c);
   return c.body(null, 204);
+});
+
+auth.get('/invite/:token', async (c) => {
+  await rateLimit(c.env, `invite:${clientIp(c)}`);
+  const db = c.var.db;
+  const invite = await db
+    .select()
+    .from(invites)
+    .where(
+      and(eq(invites.tokenHash, await sha256Hex(c.req.param('token'))), isNull(invites.acceptedAt)),
+    )
+    .get();
+  if (!invite || invite.expiresAt < nowIso()) {
+    // this endpoint reports a bad invite as 404 (accept-invite keeps the code's default 400)
+    return c.json(errorEnvelope('invite_invalid', 'This invite is invalid or has expired'), 404);
+  }
+  const inviter = await db
+    .select({ name: users.name })
+    .from(users)
+    .where(eq(users.id, invite.createdBy))
+    .get();
+  const body: InviteInfo = {
+    email: invite.email,
+    note: invite.note,
+    invited_by_name: inviter?.name ?? 'An admin',
+    expires_at: invite.expiresAt,
+  };
+  return json(c, body);
 });
 
 auth.post('/accept-invite', async (c) => {

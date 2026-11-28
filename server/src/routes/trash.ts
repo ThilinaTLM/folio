@@ -11,7 +11,7 @@ import { Hono } from 'hono';
 import { files, folders, type FileRow, type FolderRow } from '../db/schema.ts';
 import type { AppEnv } from '../env.ts';
 import { fileItem, folderItem } from '../lib/dto.ts';
-import { json, notFound } from '../lib/http.ts';
+import { json, noContent, notFound } from '../lib/http.ts';
 import { requireUser } from '../lib/session.ts';
 import { childNames, commit } from '../lib/tree.ts';
 import { purgeDeleted } from '../services/purge.ts';
@@ -173,4 +173,31 @@ trash.delete('/', async (c) => {
   const { deleted, rev } = await purgeDeleted(c.env, c.var.db, { ownerId: c.var.user.id });
   const body: EmptyTrashResponse = { deleted };
   return json(c, body, 200, rev.get(c.var.user.id));
+});
+
+trash.delete('/:id', async (c) => {
+  const db = c.var.db;
+  const owner = c.var.user.id;
+  const id = c.req.param('id');
+  let batch: string | null = null;
+  if (TrashBatchIdSchema.safeParse(id).success) batch = id;
+  else {
+    const f = await db
+      .select()
+      .from(files)
+      .where(and(eq(files.id, id), eq(files.ownerId, owner), isNotNull(files.deletedAt)))
+      .get();
+    const d = f
+      ? undefined
+      : await db
+          .select()
+          .from(folders)
+          .where(and(eq(folders.id, id), eq(folders.ownerId, owner), isNotNull(folders.deletedAt)))
+          .get();
+    batch = f?.trashBatchId ?? d?.trashBatchId ?? null;
+  }
+  if (!batch) throw notFound('Nothing in the trash with that id');
+  const { deleted, rev } = await purgeDeleted(c.env, db, { ownerId: owner, batchId: batch });
+  if (!deleted) throw notFound('Nothing in the trash with that id');
+  return noContent(rev.get(owner));
 });

@@ -266,4 +266,42 @@ describe('trash', () => {
     expect(await keysOf(g.id)).toEqual([]);
     expect(await keysOf(h.id)).toEqual([]);
   });
+
+  it('DELETE /api/trash/:id permanently deletes one item or batch, and nothing else', async () => {
+    const { client, me } = await newMember();
+    const root = rootOf(me);
+    const a = await client.folder(root, 'a');
+    const inA = await client.file(a.id, 'in.md', 'x');
+    const lone = await client.file(root, 'lone.md', 'y');
+    const other = await client.file(root, 'other.md', 'z');
+    await client.del(`/api/folders/${a.id}`);
+    await client.del(`/api/files/${lone.id}`);
+    await client.del(`/api/files/${other.id}`);
+    const before = (await client.tree()).rev;
+    const d = await client.del(`/api/trash/${lone.id}`);
+    expect(d.status).toBe(204);
+    expect(rev(d)).toBe(before + 1);
+    expect(await keysOf(lone.id)).toEqual([]);
+    expect(
+      await E.DB.prepare('SELECT id FROM files WHERE id = ?').bind(lone.id).first(),
+    ).toBeNull();
+    // a folder takes its whole batch with it
+    const batch = (await client.get('/api/trash')).json.entries.find(
+      (e: any) => e.item.id === a.id,
+    ).batch_id;
+    expect((await client.del(`/api/trash/${batch}`)).status).toBe(204);
+    expect(await keysOf(inA.id)).toEqual([]);
+    expect(await E.DB.prepare('SELECT id FROM folders WHERE id = ?').bind(a.id).first()).toBeNull();
+    // the untouched item remains; repeats and live items are 404
+    expect((await client.get('/api/trash')).json.entries.map((e: any) => e.item.id)).toEqual([
+      other.id,
+    ]);
+    expect((await client.del(`/api/trash/${lone.id}`)).status).toBe(404);
+    const live = await client.file(root, 'live.md');
+    expect((await client.del(`/api/trash/${live.id}`)).status).toBe(404);
+    // another user's trash is out of reach
+    const stranger = await newMember();
+    expect((await stranger.client.del(`/api/trash/${other.id}`)).status).toBe(404);
+    expect((await client.get('/api/trash')).json.entries).toHaveLength(1);
+  });
 });
