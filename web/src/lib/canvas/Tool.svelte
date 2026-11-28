@@ -72,7 +72,7 @@
       {#if menu}
         <Menu {onAction}>
           <MenuTrigger {...props} {...attrs} {disabled}>{@render face()}</MenuTrigger>
-          <MenuContent align={menuAlign} side={side === 'top' ? 'top' : 'bottom'} sideOffset={10}><MenuEntries items={menu} /></MenuContent>
+          <MenuContent align={menuAlign} {side} sideOffset={10}><MenuEntries items={menu} /></MenuContent>
         </Menu>
       {:else if href}
         <a {...props} {...attrs} {href}>{@render face()}</a>

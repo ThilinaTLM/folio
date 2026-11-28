@@ -13,6 +13,8 @@
 
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const enter = (slot: Slot) => ({ y: reduced ? 0 : slot[0] === 't' ? -12 : 12, duration: reduced ? 0 : 180, easing: cubicOut });
+  /** br stands in a row: a leaving dock would push the arriving one aside, so it goes at once. */
+  const leave = (slot: Slot) => (slot === 'br' ? { duration: 0 } : enter(slot));
 </script>
 
 <svelte:window onpointermove={() => stage.wake()} onkeydown={() => stage.wake()} />
@@ -20,7 +22,7 @@
 {#each slots as slot (slot)}
   <div class="slot" data-at={slot} data-away={away(slot) ? '' : undefined}>
     {#each stage.at(slot) as entry (entry.key)}
-      <div class="island" data-island={entry.id} data-quiet={stage.quiet && !entry.steady ? '' : undefined} transition:fly={enter(slot)}>
+      <div class="island" data-island={entry.id} data-quiet={stage.quiet && !entry.steady ? '' : undefined} in:fly={enter(slot)} out:fly={leave(slot)}>
         {@render entry.render()}
       </div>
     {/each}
@@ -55,13 +57,15 @@
   .slot[data-at='tl'] {
     flex-direction: row; /* home, then the trail beside it */
   }
-  .slot[data-at$='c'] {
+  .slot[data-at='br'] {
+    flex-direction: row-reverse; /* the dock column in the corner, smaller bars beside it */
+    align-items: flex-end;
+  }
+  .slot[data-at='tc'] {
     left: 50%;
     translate: -50% 0;
     align-items: center;
     max-width: calc(100vw - var(--space-8));
-  }
-  .slot[data-at='tc'] {
     z-index: var(--z-popover); /* the prompt opens over the other islands */
   }
   .slot[data-away] {
@@ -76,17 +80,15 @@
     opacity: 0;
     pointer-events: none;
   }
-  /* Phones: the prompt takes the top row between home and account; corner islands rise above the dock. */
+  /* Phones: the prompt takes the top row between home and account; the bottom-right islands stack as rows. */
   @media (max-width: 640px) {
     .slot[data-at='tc'] {
       max-width: calc(100vw - 2 * (var(--space-4) + var(--control-md) + var(--space-3)));
     }
-    .slot[data-at='bl'],
     .slot[data-at='br'] {
-      bottom: calc(var(--space-4) + var(--control-md) + var(--space-2) * 2 + var(--space-2));
-    }
-    .island[data-island='trail'] {
-      display: none; /* the prompt already names the file */
+      flex-direction: column-reverse;
+      align-items: flex-end;
+      max-width: calc(100vw - var(--space-8));
     }
   }
 </style>

@@ -1,5 +1,4 @@
 <script lang="ts">
-  import Bot from '@lucide/svelte/icons/bot';
   import KeyRound from '@lucide/svelte/icons/key-round';
   import Lock from '@lucide/svelte/icons/lock';
   import Palette from '@lucide/svelte/icons/palette';
@@ -9,21 +8,19 @@
   import { Sheet } from '#lib/canvas/index.ts';
 
 
-  import Agent from './settings/Agent.svelte';
   import Appearance from './settings/Appearance.svelte';
   import Password from './settings/Password.svelte';
   import Profile from './settings/Profile.svelte';
   import Tokens from './settings/Tokens.svelte';
 
   let { section = 'profile' }: { section?: string } = $props();
-  const views = { profile: Profile, password: Password, tokens: Tokens, agent: Agent, appearance: Appearance } as const;
+  const views = { profile: Profile, password: Password, tokens: Tokens, appearance: Appearance } as const;
   const Section = $derived(views[section as keyof typeof views] ?? Profile);
 
   const sections = [
     { href: '/settings/profile', label: 'Profile', icon: User },
     { href: '/settings/password', label: 'Password', icon: Lock },
     { href: '/settings/tokens', label: 'API tokens', icon: KeyRound },
-    { href: '/settings/agent', label: 'Agent setup', icon: Bot },
     { href: '/settings/appearance', label: 'Appearance', icon: Palette },
   ];
 

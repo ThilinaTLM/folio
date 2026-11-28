@@ -21,7 +21,7 @@
 
 <SettingsSection
   title="API tokens"
-  description="Tokens let the CLI and agents act as you. Each shows only its first characters here; the full token is shown once, when created."
+  description="Tokens let scripts and agents act as you. Each shows only its first characters here; the full token is shown once, when created."
 >
   {#snippet actions()}
     <Button variant="primary" icon={Plus} onclick={() => (creating = true)}>Create token</Button>
@@ -55,19 +55,13 @@
       </tbody>
     </Table>
   {:else}
-    <EmptyState title="No API tokens" description="Create one to connect the CLI or an agent.">
+    <EmptyState title="No API tokens" description="Create one to let a script or an agent act as you.">
       {#snippet illustration()}<Icon icon={KeyRound} size="md" />{/snippet}
       {#snippet actions()}
         <Button variant="primary" icon={Plus} onclick={() => (creating = true)}>Create token</Button>
-        <Button href="/settings/agent">Agent setup guide</Button>
       {/snippet}
     </EmptyState>
   {/if}
-
-  <p class="tip">
-    Prefer the terminal? <code>folio token create NAME --expires 30d</code> does the same. Connecting an agent for the first time? Follow the
-    <a href="/settings/agent">Agent setup guide</a>.
-  </p>
 </SettingsSection>
 
 <CreateTokenDialog bind:open={creating} />
@@ -84,14 +78,3 @@
     revoking = null;
   }}
 />
-
-<style>
-  .tip {
-    margin: 0;
-    font: var(--type-ui);
-    color: var(--color-fg-muted);
-  }
-  code {
-    font: var(--type-code);
-  }
-</style>

@@ -1,40 +1,31 @@
 <!--
   A file, popped up over its folder's graph (Sheet). The viewer is chosen by kind (lib/app/viewers);
-  comments are the sheet's side column; the dock (bottom centre) and the version (bottom left) are islands.
-  Header: trail · icon · name · previous/next file · full viewport · close.
-  Keys: e edit · mod+s save · c comment · ] [ threads · h history · shift+c comments · j k next/previous file ·
-  f full viewport · esc close.
+  the dock is an island (a column, bottom right); a maximised window shows its tools in the header instead.
+  Header: icon · name · save state · previous/next file · window controls.
+  Keys: e edit · mod+s save · j k next/previous file · f full viewport · esc close.
 -->
 <script lang="ts">
-  import { onMount, tick, untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { toast } from '@ui-sdk/svelte/toast';
   import Check from '@lucide/svelte/icons/check';
   import CircleDot from '@lucide/svelte/icons/circle-dot';
   import Download from '@lucide/svelte/icons/download';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
-  import History from '@lucide/svelte/icons/history';
-    import MessageSquare from '@lucide/svelte/icons/message-square';
-  import MessageSquarePlus from '@lucide/svelte/icons/message-square-plus';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Save from '@lucide/svelte/icons/save';
   import Share2 from '@lucide/svelte/icons/share-2';
-  import Terminal from '@lucide/svelte/icons/terminal';
   import Undo2 from '@lucide/svelte/icons/undo-2';
   import { Button, ConfirmDialog, Dialog, FileIcon, TextField, type MenuEntry } from '#lib/components/index.ts';
-  import { copyText, download, itemMenu, pullCommand, runItemAction, trashItems } from '#lib/app/actions.ts';
+  import { download, itemMenu, runItemAction, trashItems } from '#lib/app/actions.ts';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
   import { registerActions } from '#lib/app/palette-actions.svelte.ts';
   import { defineShortcuts } from '#lib/app/shortcuts.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
-  import { parseRange, resolveAnchor, type ResolvedAnchor, type Sel } from '#lib/app/viewers/anchors.ts';
   import CodeEditor from '#lib/app/viewers/CodeEditor.svelte';
-  import CommentsPanel from '#lib/app/viewers/CommentsPanel.svelte';
-  import { parseCsv } from '#lib/app/viewers/csv.ts';
   import DiagramViewer from '#lib/app/viewers/DiagramViewer.svelte';
   import FormCard from '#lib/app/viewers/FormCard.svelte';
   import GenericViewer from '#lib/app/viewers/GenericViewer.svelte';
-  import HistoryDrawer from '#lib/app/viewers/HistoryDrawer.svelte';
   import HtmlViewer from '#lib/app/viewers/HtmlViewer.svelte';
   import MarkdownViewer from '#lib/app/viewers/MarkdownViewer.svelte';
   import SheetViewer from '#lib/app/viewers/SheetViewer.svelte';
@@ -45,7 +36,6 @@
   import { wm } from './wm.svelte.ts';
   import type { ShortcutDef } from '#lib/app/shortcuts.ts';
   import Tool from './Tool.svelte';
-  import Trail from './Trail.svelte';
 
   /** `edit` starts in edit mode (a new document). */
   let { file, edit = false }: { file: FileItem; edit?: boolean } = $props();
@@ -57,7 +47,6 @@
 
   const text = $derived(store.content(file.id));
   const canEdit = $derived(file.kind === 'markdown' || file.kind === 'sheet' || file.kind === 'html');
-  const commentable = $derived(file.kind !== 'form');
   const parent = $derived(store.folder(file.folderId) ?? store.root);
   /** Files of the same folder, in its order, for previous / next. */
   const siblings = $derived.by(() => {
@@ -95,64 +84,16 @@
     if (!dirty || saving) return;
     saving = true;
     await new Promise((r) => setTimeout(r, 300));
-    store.setContent(file.id, draft, 'Edited on the canvas');
+    store.setContent(file.id, draft);
     baseText = draft;
     saving = false;
-    toast(`Saved as v${file.version}`);
-  }
-
-  // ---- comments (same anchors as the file page) -------------------------------------------------
-  let selection = $state<Sel | null>(null);
-  let activeId = $state<string | null>(null);
-  let reveal = $state(0);
-  /** Comments start open where there's room beside the document. */
-  let panelOpen = $state(typeof matchMedia === 'function' && matchMedia('(min-width: 1100px)').matches);
-  let panel = $state<CommentsPanel>();
-  let historyOpen = $state(false);
-
-  const threads = $derived(store.threads(file.id));
-  const sheetSize = $derived.by(() => {
-    if (file.kind !== 'sheet' || text === undefined) return undefined;
-    const g = parseCsv(text);
-    return { rows: g.length, cols: Math.max(1, ...g.map((r) => r.length)) };
-  });
-  const resolved = $derived(new Map<string, ResolvedAnchor>(threads.map((t) => [t.root.id, resolveAnchor(t.root, text, file.version, sheetSize)])));
-  const openThreads = $derived(threads.filter((t) => !t.root.resolvedAt));
-  const anchors = (type: 'lines' | 'cells') =>
-    openThreads.flatMap((t) => {
-      const a = resolved.get(t.root.id)?.anchor;
-      return a?.type === type ? [a] : [];
-    });
-  const lineRanges = $derived(anchors('lines').map((a) => (a.type === 'lines' ? { start: a.start, end: a.end } : { start: 0, end: 0 })));
-  const cellRanges = $derived(anchors('cells').map((a) => (a.type === 'cells' ? a.range : '')));
-  const elementPins = $derived(
-    threads.flatMap((t) => (t.root.anchor?.type === 'element' ? [{ id: t.root.anchor.id, resolved: !!t.root.resolvedAt }] : [])),
-  );
-  const activeAnchor = $derived(activeId ? resolved.get(activeId)?.anchor : undefined);
-  const activeLines = $derived(activeAnchor?.type === 'lines' ? { start: activeAnchor.start, end: activeAnchor.end } : null);
-  const activeCells = $derived(activeAnchor?.type === 'cells' && parseRange(activeAnchor.range) ? activeAnchor.range : null);
-
-  async function startComment() {
-    if (!commentable) return;
-    panelOpen = true;
-    await tick();
-    panel?.focusComposer();
-  }
-  async function stepThread(dir: 1 | -1) {
-    if (!panelOpen) {
-      panelOpen = true;
-      await tick();
-    }
-    panel?.step(dir);
+    toast('Saved');
   }
 
   $effect(() => {
     void file.id;
     untrack(() => {
       editing = false;
-      selection = null;
-      activeId = null;
-      historyOpen = false;
       if (edit && canEdit) begin();
     });
   });
@@ -161,7 +102,12 @@
   });
 
   // ---- menus ------------------------------------------------------------------------------------
-  const menu = $derived<MenuEntry[]>(itemMenu([file]).filter((e) => !('value' in e) || !['open', 'share', 'download'].includes(e.value)));
+  const menu = $derived.by<MenuEntry[]>(() => {
+    const kept = itemMenu([file]).filter((e) => !('value' in e) || !['open', 'share', 'download'].includes(e.value));
+    // dropping entries can leave a separator at either end or two in a row
+    const isSep = (e?: MenuEntry) => !!e && !('value' in e);
+    return kept.filter((e, i) => !isSep(e) || (i > 0 && i < kept.length - 1 && !isSep(kept[i - 1])));
+  });
   function onMenu(v: string) {
     if (v === 'trash') {
       trashItems([file]);
@@ -206,68 +152,45 @@
   onMount(() =>
     defineShortcuts(onlyFocused([
       { keys: 'e', description: 'Edit or stop editing', group: 'File', when: () => canEdit, run: toggleEdit },
-      { keys: 'mod+s', description: 'Save a new version', group: 'File', allowInInput: true, when: () => editing, run: (e) => (e.preventDefault(), save()) },
-      { keys: 'c', description: 'Comment on the selection', group: 'File', when: () => commentable, run: (e) => (e.preventDefault(), startComment()) },
-      { keys: ']', description: 'Next comment thread', group: 'File', when: () => commentable, run: () => stepThread(1) },
-      { keys: '[', description: 'Previous comment thread', group: 'File', when: () => commentable, run: () => stepThread(-1) },
-      { keys: 'h', description: 'Version history', group: 'File', run: () => (historyOpen = true) },
-      { keys: 'shift+c', description: 'Show or hide comments', group: 'File', when: () => commentable, run: () => (panelOpen = !panelOpen) },
-      { keys: 'escape', description: 'Clear the selection', group: 'File', when: () => !!selection || !!activeId, run: () => ((selection = null), (activeId = null)) },
+      { keys: 'mod+s', description: 'Save', group: 'File', allowInInput: true, when: () => editing, run: (e) => (e.preventDefault(), save()) },
     ])),
   );
   onMount(() =>
     registerActions(() => !focused() ? [] : [
       { id: 'file:edit', label: editing ? 'Stop editing' : 'Edit this file', icon: Pencil, shortcut: 'e', run: toggleEdit, when: () => canEdit },
-      { id: 'file:history', label: 'Open history', icon: History, shortcut: 'h', run: () => (historyOpen = true) },
       { id: 'file:share', label: 'Share this file…', icon: Share2, run: () => ui.shareItem(file) },
-      { id: 'file:pull', label: 'Copy folio pull command', icon: Terminal, run: () => void copyText(pullCommand(file), 'command') },
     ]),
   );
 </script>
 
-{#snippet comments()}
-  <CommentsPanel bind:this={panel} {file} {resolved} bind:selection bind:activeId onactivate={() => reveal++} onclose={() => (panelOpen = false)} />
-{/snippet}
-
 <Sheet
   title={file.name}
-  aside={panelOpen && commentable ? comments : undefined}
   size={wide ? 'wide' : 'reading'}
   onclose={close}
-  canEscape={() => !selection && !activeId && !editing}
+  canEscape={() => !editing}
   prev={step(at - 1)}
   next={step(at + 1)}
 >
-  {#snippet lead()}<Trail item={file} />{/snippet}
   {#snippet glyph()}<FileIcon kind={file.kind} name={file.name} size={16} />{/snippet}
+  {#snippet meta()}{@render saveState()}{/snippet}
   {#snippet actions()}
     {#if maximized()}
-      {@render version()}
       {@render fileTools('sm', 'bottom')}
-      <span class="sep"></span>
-    {/if}
-    {#if commentable}
-      <Tool icon={MessageSquare} label="Comments" shortcut="shift+c" side="bottom" size="sm" pressed={panelOpen} badge={openThreads.length} onclick={() => (panelOpen = !panelOpen)} />
     {/if}
   {/snippet}
-    {#if file.kind === 'markdown'}
+  {#if file.kind === 'markdown'}
     {#if editing}
       <div class="edit">
         <CodeEditor bind:value={draft} language="markdown" label="Markdown source" onsave={save} />
-        <div class="preview"><MarkdownViewer source={draft} gutter={false} /></div>
+        <div class="preview"><MarkdownViewer source={draft} /></div>
       </div>
     {:else}
-      <MarkdownViewer source={text ?? ''} bind:selection ranges={lineRanges} active={activeLines} {reveal} oncomment={startComment} />
+      <MarkdownViewer source={text ?? ''} />
     {/if}
   {:else if file.kind === 'sheet'}
     <SheetViewer
       bind:value={() => (editing ? draft : (text ?? '')), (v) => editing && (draft = v)}
       editable={editing}
-      bind:selection
-      ranges={cellRanges}
-      active={activeCells}
-      {reveal}
-      oncomment={startComment}
     />
   {:else if file.kind === 'html'}
     {#if editing}
@@ -279,7 +202,7 @@
       <HtmlViewer source={text ?? ''} title={file.name} />
     {/if}
   {:else if file.kind === 'excalidraw' || file.kind === 'drawio'}
-    <DiagramViewer {file} pins={elementPins} onpin={() => reveal++} />
+    <DiagramViewer {file} />
   {:else if file.kind === 'form'}
     <FormCard {file} source={text ?? ''} />
   {:else}
@@ -287,45 +210,36 @@
   {/if}
 </Sheet>
 
-{#snippet fileTools(size: 'sm' | 'md', side: 'top' | 'bottom')}
+{#snippet fileTools(size: 'sm' | 'md', side: 'left' | 'bottom')}
   {#if editing}
-    <Tool icon={Save} label="Save" hint={dirty ? 'Save as a new version' : 'Nothing to save yet'} shortcut="mod+s" tone="accent" disabled={!dirty || saving} onclick={save} {size} {side} />
+    <Tool icon={Save} label="Save" hint={dirty ? undefined : 'Nothing to save yet'} shortcut="mod+s" tone="accent" disabled={!dirty || saving} onclick={save} {size} {side} />
     <Tool icon={Undo2} label="Stop editing" hint={dirty ? 'Your unsaved changes are dropped' : undefined} shortcut="e" onclick={toggleEdit} {size} {side} />
     <span class="sep"></span>
   {:else if canEdit}
-    <Tool icon={Pencil} label="Edit" hint="Saves as a new version" shortcut="e" onclick={toggleEdit} {size} {side} />
+    <Tool icon={Pencil} label="Edit" shortcut="e" onclick={toggleEdit} {size} {side} />
   {/if}
-  {#if commentable}
-    <Tool icon={MessageSquarePlus} label="Comment" hint="Select lines or cells first to anchor it" shortcut="c" onclick={startComment} {size} {side} />
-  {/if}
-  <Tool icon={History} label="History" hint="v{file.version} · every save is kept" shortcut="h" onclick={() => (historyOpen = true)} {size} {side} />
   <Tool icon={Download} label="Download" hint={formatSize(file.size)} onclick={() => download([file])} {size} {side} />
   {#if !editing}
     <span class="sep"></span>
     <Tool icon={Share2} label="Share" hint="Create a link anyone can open" tone="accent" onclick={() => ui.shareItem(file)} {size} {side} />
   {/if}
-  <Tool icon={Ellipsis} label="More" menu={menu} onAction={onMenu} {size} {side} />
+  <Tool icon={Ellipsis} label="More" menu={menu} onAction={onMenu} menuAlign="end" {size} {side} />
 {/snippet}
 
-{#snippet version()}
+{#snippet saveState()}
   <span class="status" data-tone={status.tone} title="{status.label} · updated {relativeTime(file.updatedAt)} by {store.actorName(file.updatedBy)}">
     {#if status.tone === 'success'}<Check size={14} aria-hidden="true" />{:else}<CircleDot size={14} aria-hidden="true" />{/if}
-    v{file.version}
-    <span class="sr">{status.label}</span>
+    {status.label}
   </span>
 {/snippet}
 
-<!-- The dock (bottom centre) and the version (bottom left) are islands; a maximised window shows them in its header. -->
+<!-- The dock (bottom right); a maximised window shows these tools in its header. -->
 {#if focused() && !maximized()}
-<Island at="bc" id="dock" steady={dirty}>
-  <Pod label="File">{@render fileTools('md', 'top')}</Pod>
-</Island>
-<Island at="bl" id="status" steady={dirty}>
-  <Pod label="Version">{@render version()}</Pod>
+<Island at="br" id="dock" steady={dirty}>
+  <Pod orientation="vertical" label="File">{@render fileTools('md', 'left')}</Pod>
 </Island>
 {/if}
 
-<HistoryDrawer {file} bind:open={historyOpen} />
 <Dialog bind:open={renameOpen} title="Rename" size="sm">
   <form id="canvas-rename" onsubmit={(e) => (e.preventDefault(), doRename())}>
     <TextField label="Name" bind:value={newName} />
@@ -356,15 +270,10 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    height: var(--control-md);
-    padding-inline: var(--space-3);
-  }
-  :global(.head) .status {
-    height: var(--control-sm);
-    padding-inline: var(--space-2);
-    font: var(--type-label);
+    font: var(--type-caption);
     font-variant-numeric: tabular-nums;
     color: var(--color-fg-muted);
+    white-space: nowrap;
   }
   .status[data-tone='success'] :global(svg) {
     color: var(--color-success);
@@ -381,13 +290,6 @@
     height: var(--icon-sm);
     margin-inline: var(--space-1);
     background: var(--color-border);
-  }
-  .sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
   @media (max-width: 900px) {
     .edit {

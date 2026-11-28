@@ -16,7 +16,7 @@
   }
 </script>
 
-<SettingsSection title="Profile" description="How you appear to people you share with and in comments.">
+<SettingsSection title="Profile" description="How you appear to people you share with.">
   <Card>
     <form class="form" onsubmit={save}>
       <div class="preview">

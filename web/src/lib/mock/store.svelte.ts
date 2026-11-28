@@ -6,8 +6,8 @@
 import { kindOf } from '#lib/kinds.ts';
 import * as seed from './seed.ts';
 import type {
-  ApiToken, Comment, CommentAnchor, FileItem, Folder, FolderColor, FolderSort, FormResponse, Id, Invite, Item,
-  Listing, Result, Revision, Share, SharePermission, SortDir, SortKey, TrashEntry, User,
+  ApiToken, FileItem, Folder, FolderColor, FolderSort, FormResponse, Id, Invite, Item,
+  Listing, Result, Share, SharePermission, SortDir, SortKey, TrashEntry, User,
 } from './types.ts';
 
 const iso = () => new Date().toISOString();
@@ -47,9 +47,7 @@ class FolioStore {
   folders = $state<Folder[]>(clone(seed.folders));
   files = $state<FileItem[]>(clone(seed.files));
   contents = $state<Record<Id, string>>(clone(seed.contents));
-  revisions = $state<Revision[]>(clone(seed.revisions));
   shares = $state<Share[]>(clone(seed.shares));
-  comments = $state<Comment[]>(clone(seed.comments));
   formResponses = $state<FormResponse[]>(clone(seed.formResponses));
   apiTokens = $state<ApiToken[]>(clone(seed.apiTokens));
   invites = $state<Invite[]>(clone(seed.invites));
@@ -208,18 +206,13 @@ class FolioStore {
   content(fileId: Id): string | undefined {
     return this.contents[fileId];
   }
-  setContent(fileId: Id, text: string, message?: string): void {
+  setContent(fileId: Id, text: string): void {
     const f = this.file(fileId);
     if (!f) return;
     this.contents[fileId] = text;
     f.size = new TextEncoder().encode(text).length;
-    f.version += 1;
     f.updatedAt = iso();
     f.updatedBy = this.me.id;
-    this.revisions.push({ fileId, version: f.version, size: f.size, authorId: this.me.id, message, createdAt: iso() });
-  }
-  revisionsOf(fileId: Id): Revision[] {
-    return this.revisions.filter((r) => r.fileId === fileId).sort((a, b) => b.version - a.version);
   }
   responsesOf(fileId: Id): FormResponse[] {
     return this.formResponses.filter((r) => r.fileId === fileId);
@@ -273,7 +266,7 @@ class FolioStore {
     const kind = kindOf(name);
     if (input.content !== undefined) this.contents[id] = input.content;
     this.files.push({
-      id, type: 'file', ownerId: this.me.id, folderId: input.folderId, name, kind, version: 1,
+      id, type: 'file', ownerId: this.me.id, folderId: input.folderId, name, kind,
       size: input.size ?? new TextEncoder().encode(input.content ?? '').length, contentType: 'application/octet-stream',
       createdAt: now, updatedAt: now, updatedBy: this.me.id,
     });
@@ -322,7 +315,7 @@ class FolioStore {
         const id = newId('f');
         const text = this.contents[src.id];
         if (text !== undefined) this.contents[id] = text;
-        this.files.push({ ...clone($state.snapshot(src)), id, name, folderId: parent, version: 1, pinnedAt: undefined, createdAt: now, updatedAt: now, updatedBy: this.me.id });
+        this.files.push({ ...clone($state.snapshot(src)), id, name, folderId: parent, pinnedAt: undefined, createdAt: now, updatedAt: now, updatedBy: this.me.id });
         return this.file(id)!;
       }
       const id = newId('d');
@@ -436,42 +429,7 @@ class FolioStore {
     this.folders = this.folders.filter((f) => !ids.has(f.id));
     this.files = this.files.filter((f) => !ids.has(f.id));
     for (const id of ids) delete this.contents[id];
-    this.comments = this.comments.filter((c) => !ids.has(c.fileId));
     this.shares = this.shares.filter((s) => !ids.has(s.targetId));
-  }
-
-  // ---- comments -----------------------------------------------------------------------------
-
-  /** Top-level threads of a file with their replies. */
-  threads(fileId: Id): { root: Comment; replies: Comment[] }[] {
-    const mine = this.comments.filter((c) => c.fileId === fileId);
-    return mine
-      .filter((c) => !c.parentId)
-      .sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1))
-      .map((root) => ({ root, replies: mine.filter((c) => c.parentId === root.id).sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1)) }));
-  }
-  addComment(input: { fileId: Id; body: string; anchor?: CommentAnchor }): Comment {
-    const f = this.file(input.fileId);
-    const c: Comment = {
-      id: newId('c'), fileId: input.fileId, authorId: this.me.id, authorName: this.me.name, body: input.body,
-      anchor: input.anchor, fileVersion: f?.version ?? 1, createdAt: iso(),
-    };
-    this.comments.push(c);
-    return c;
-  }
-  reply(parentId: Id, body: string): Comment | null {
-    const parent = this.comments.find((c) => c.id === parentId);
-    if (!parent) return null;
-    const c: Comment = {
-      id: newId('c'), fileId: parent.fileId, parentId: parent.parentId ?? parent.id, authorId: this.me.id,
-      authorName: this.me.name, body, fileVersion: this.file(parent.fileId)?.version ?? 1, createdAt: iso(),
-    };
-    this.comments.push(c);
-    return c;
-  }
-  resolveComment(id: Id, resolved = true): void {
-    const c = this.comments.find((x) => x.id === id);
-    if (c) c.resolvedAt = resolved ? iso() : undefined;
   }
 
   // ---- shares -------------------------------------------------------------------------------
@@ -523,28 +481,17 @@ class FolioStore {
     if (patch.label !== undefined) s.label = patch.label || undefined;
     if (patch.expiresAt !== undefined) s.expiresAt = patch.expiresAt || undefined;
   }
-  /** A comment from a guest on a comment share. */
-  addGuestComment(input: { fileId: Id; body: string; authorName: string; shareId: Id; anchor?: CommentAnchor }): Comment {
-    const f = this.file(input.fileId);
-    const c: Comment = {
-      id: newId('c'), fileId: input.fileId, authorName: input.authorName, body: input.body, anchor: input.anchor,
-      fileVersion: f?.version ?? 1, createdAt: iso(),
-    };
-    this.comments.push(c);
-    return c;
-  }
   // --- end share agent ---
 
   // --- forms ---
-  /** `folio form open|close`: metadata only, no revision. */
+  /** Open or close a form to new responses. */
   setFormState(fileId: Id, state: 'open' | 'closed'): void {
     const f = this.file(fileId);
     if (f) f.state = state;
   }
-  /** A guest submission (what `POST /api/public/:token/responses` does). Records the current form version. */
+  /** A guest submission (what `POST /api/public/:token/responses` does). */
   submitResponse(fileId: Id, answers: FormResponse['answers'], shareId?: Id): FormResponse {
-    const f = this.file(fileId);
-    const r: FormResponse = { id: newId('r'), fileId, formVersion: f?.version ?? 1, answers, shareId, submittedAt: iso() };
+    const r: FormResponse = { id: newId('r'), fileId, answers, shareId, submittedAt: iso() };
     this.formResponses.push(r);
     return this.formResponses.at(-1)!;
   }
@@ -553,19 +500,6 @@ class FolioStore {
     if (i >= 0) this.formResponses.splice(i, 1);
   }
   // --- end forms ---
-  // --- file page ---
-  /** Demo: someone else saves a new version while you are editing (drives the conflict banner). */
-  externalWrite(fileId: Id, text: string, authorId: Id, message?: string): void {
-    const f = this.file(fileId);
-    if (!f) return;
-    this.contents[fileId] = text;
-    f.size = new TextEncoder().encode(text).length;
-    f.version += 1;
-    f.updatedAt = iso();
-    f.updatedBy = authorId;
-    this.revisions.push({ fileId, version: f.version, size: f.size, authorId, message, createdAt: iso() });
-  }
-  // --- end file page ---
 }
 
 export const store = new FolioStore();

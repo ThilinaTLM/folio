@@ -8,11 +8,10 @@ export type ShareStatus = 'active' | 'expiring' | 'expired' | 'revoked';
 
 export const permissions: { value: SharePermission; label: string; hint: string }[] = [
   { value: 'view', label: 'View', hint: 'Can read' },
-  { value: 'comment', label: 'Comment', hint: 'Can read and comment' },
-  { value: 'edit', label: 'Edit', hint: 'Can read, comment and edit' },
+  { value: 'edit', label: 'Edit', hint: 'Can read and edit' },
 ];
 
-export const permissionTone = { view: 'neutral', comment: 'info', edit: 'accent' } as const;
+export const permissionTone = { view: 'neutral', edit: 'accent' } as const;
 
 export function shareStatus(s: Share, now = Date.now()): ShareStatus {
   if (s.revokedAt) return 'revoked';
@@ -42,32 +41,6 @@ export function expiryLabel(iso: string | undefined, now = Date.now()): string {
   return diff > 0 ? `in ${text}` : `${text} ago`;
 }
 
-/** `7d` for the CLI, or an ISO date for a custom expiry. */
-export function cliExpiry(expiresAt: string | undefined, now = Date.now()): string | undefined {
-  if (!expiresAt) return undefined;
-  const days = Math.round((new Date(expiresAt).getTime() - now) / DAY);
-  if (days >= 1) return `${days}d`;
-  return `${Math.max(1, Math.round((new Date(expiresAt).getTime() - now) / HOUR))}h`;
-}
-
-export function cliShare(item: Item, perm: SharePermission, expires?: string, label?: string): string {
-  const parts = ['folio share', quote(store.pathOf(item)), `--perm ${perm}`];
-  if (expires) parts.push(`--expires ${expires}`);
-  if (label) parts.push(`--label ${quote(label)}`);
-  return parts.join(' ');
-}
-
-function quote(s: string): string {
-  return /^[\w./@:+-]+$/.test(s) ? s : `'${s.replaceAll("'", `'\\''`)}'`;
-}
-
 export function targetOf(s: Share): Item | undefined {
   return store.item(s.targetId);
 }
-
-/** The guest display name, remembered per browser. */
-const NAME_KEY = 'folio.guestName';
-export const guestName = {
-  get: () => (typeof localStorage === 'undefined' ? '' : (localStorage.getItem(NAME_KEY) ?? '')),
-  set: (v: string) => localStorage.setItem(NAME_KEY, v),
-};

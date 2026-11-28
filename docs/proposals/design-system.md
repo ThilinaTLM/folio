@@ -19,7 +19,7 @@ Playful, but made by hand. The aim is software that feels like **a desk of paper
 1. **Paper edge.** Raised things (buttons, cards, menus) sit on a hard 1–3 px bottom edge (`--color-edge` in `--shadow-sm…lg`), not on a blurry glow. Popups and dialogs add one soft shadow under that edge.
 2. **Pressable controls.** Solid buttons have a slight bevel (`--shadow-press`). On press they move down 1 px and lose the edge, and they come back with `--ease-spring`. Toggles (switch, checkbox, segmented) use the same spring.
 3. **The sheet.** The folded-corner sheet from the logo is the base of the file icons ([File and folder icons](#file-and-folder-icons)). The pocket folder holds sheets. The motif is not used as decoration anywhere else.
-4. **Display type with character.** Bricolage Grotesque, used only for page titles, section titles, the wordmark and empty states. UI text is DM Sans. Metadata (sizes, versions, IDs, paths) is DM Mono or uses tabular figures.
+4. **Display type with character.** Bricolage Grotesque, used only for page titles, section titles, the wordmark and empty states. UI text is DM Sans. Metadata (sizes, dates, IDs, paths) is DM Mono or uses tabular figures.
 
 Rules that keep it from looking generated:
 
@@ -182,9 +182,9 @@ Every width in app code maps to one of these. Consistency beats pixel-perfect: a
 | Token | Value | Use |
 |---|---|---|
 | `--width-tile` | 15rem | Min width of a grid tile (files, folders, cards); narrow select filters; section nav column |
-| `--width-panel` | 20 rem | Side panels and default drawers: comments rail, preview pane; min width of a flexible field |
+| `--width-panel` | 20 rem | Side panels and default drawers: preview pane; min width of a flexible field |
 | `--width-form` | 28 rem | Single-column forms, auth card, small dialogs (`Dialog size="sm"`), toasts, popovers |
-| `--width-reading` | 42 rem | Reading measure: Markdown, the form fill column, wide drawers (`Drawer size="reading"`, history), large dialogs (`Dialog size="lg"`), the palette |
+| `--width-reading` | 42 rem | Reading measure: Markdown, the form fill column, wide drawers (`Drawer size="reading"`), large dialogs (`Dialog size="lg"`), the palette |
 | `--sidebar-width` | 256 px | App sidebar |
 
 Dialogs have two sizes, `sm` (`--width-form`, default; `md` is a backward-compatible alias) and `lg` (`--width-reading`). Drawers take `size="panel" | "reading"`.
@@ -275,7 +275,7 @@ Routes under `/design` in `web/`. They are the living documentation and the revi
 | `/design/components` | Core ui-sdk components, styled, with all states |
 | `/design/kinds` | Files & folders: kind colors and icons, folder colors, with and without an emoji |
 | `/design/patterns` | Composed screens |
-| `/design/canvas` | The canvas kit: islands, pods, tools, panels, sheets, trail, the graph |
+| `/design/canvas` | The canvas kit: islands, pods (incl. the vertical dock), tools, panels, sheets and window glyphs, the graph |
 
 ## Accessibility
 

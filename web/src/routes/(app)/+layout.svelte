@@ -1,7 +1,7 @@
 <!--
   The app: a canvas with a window manager. No sidebar, no top bar. The folder graph fills the window; everything
   else opens in floating windows over it (lib/canvas/wm.svelte.ts): several at once, dragged, resized, snapped,
-  minimised to the dock. Controls float in islands. Always present: places (tl), the prompt (tc), the account (tr).
+  minimised to the tray (bottom right). Controls float in islands. Always present: places (tl), the prompt (tc), the account (tr).
   Every URL lands on routes/(app)/[...rest]; this layout opens or focuses its window, and the URL follows the
   focused window (or the folder, when the graph has focus).
 -->
@@ -76,7 +76,6 @@
       { keys: 'g r', description: 'Recent', group: 'Places', run: () => goto('/recent') },
       { keys: 'g s', description: 'Shared links', group: 'Places', run: () => goto('/shared') },
       { keys: 'g t', description: 'Trash', group: 'Places', run: () => goto('/trash') },
-      { keys: 'g a', description: 'Agent setup', group: 'Places', run: () => goto('/settings/agent') },
       { keys: '`', description: 'Next window (or back to the graph)', group: 'Window', run: () => wm.cycle() },
     ]),
   );

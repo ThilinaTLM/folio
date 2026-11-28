@@ -38,13 +38,13 @@ def total(rows, team):
     return sum(float(r["actual"]) for r in rows if r["team"] == team)
 \`\`\`
 
-Run it with \`folio push q3-review.md\` once the export finishes.
+The numbers refresh once the export finishes.
 
 ## Next steps
 
 1. Review the Growth overrun with Maya.
 2. Move the [architecture diagram](architecture.excalidraw) into the handbook.
-3. Close the open comments before **Friday**.
+3. Send the final numbers to the board before **Friday**.
 
 > Forecasts assume the current churn rate holds. Treat Q4 as a range, not a point.
 `;
@@ -53,26 +53,22 @@ export const acmeReadme = `# Acme engagement
 
 Everything for the Acme engagement: reviews, diagrams and the onboarding form.
 
-Agents publish here with \`folio push\`. Diagrams live in \`architecture.excalidraw\`; the offsite form collects answers until **Dec 31**.
+Agents publish here. Diagrams live in \`architecture.excalidraw\`; the offsite form collects answers until **Dec 31**.
 
 ## Layout
 
 - \`q3-review.md\`: the quarterly review, updated by the report agent
 - \`budget.csv\`: raw numbers behind the review
 - \`images/\`: screenshots and brand assets
-
-\`\`\`bash
-folio push ./out/q3-review.md /projects/acme/q3-review.md
-\`\`\`
 `;
 
 export const rootReadme = `# Welcome to Folio
 
-A shared desk for people and agents. Put files in folders, share a link, comment on a line.
+A shared desk for people and agents. Put files in folders, share a link.
 
 - Press **⌘K** to jump anywhere or run an action.
 - Press **?** to see every keyboard shortcut.
-- Agents write here with the CLI: \`folio push report.md /projects/acme/\`.
+- Agents and people work in the same folders.
 `;
 
 export const projectsReadme = `# Projects
@@ -149,7 +145,7 @@ export const interview1 = `# Interview 01: Priya (ops lead)
 export const interview2 = `# Interview 02: Marcus (founder)
 
 - Keeps a "source of truth" folder per client.
-- Would pay for comments on a specific line of a report.
+- Would pay to share a single report with a client.
 `;
 
 export const todo = `# Todo

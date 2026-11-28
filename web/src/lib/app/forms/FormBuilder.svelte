@@ -1,13 +1,12 @@
 <!--
   Form builder: "Questions" (cards) and "YAML" (CodeMirror) edit the same definition and stay in sync
-  both ways; the guest view (FormFill) previews it live. Save = a new version of the file.
+  both ways; the guest view (FormFill) previews it live.
 
   Sync model: `yamlText` is what gets saved. Card edits mutate `def`, and an effect re-serialises it into
   `yamlText`. YAML edits are parsed; a valid result replaces `def`. `lastJson` remembers which def the
   text already matches, so the two effects never ping-pong (and untouched YAML keeps its formatting).
 -->
 <script lang="ts">
-  import Bot from '@lucide/svelte/icons/bot';
   import Code from '@lucide/svelte/icons/code-xml';
   import Eye from '@lucide/svelte/icons/eye';
   import ListChecks from '@lucide/svelte/icons/list-checks';
@@ -15,13 +14,11 @@
   import Table2 from '@lucide/svelte/icons/table-2';
   import { toast } from '@ui-sdk/svelte/toast';
   import { onMount } from 'svelte';
-  import { copyText } from '#lib/app/actions.ts';
   import { defineShortcut } from '#lib/app/shortcuts.ts';
   import CodeEditor from '#lib/app/viewers/CodeEditor.svelte';
-  import { Badge, Banner, Button, Card, Drawer, FileIcon, Icon, type MenuEntry, Popover, SegmentedControl, Switch, Tabs, TextField } from '#lib/components/index.ts';
+  import { Badge, Banner, Button, Card, Drawer, FileIcon, Icon, type MenuEntry, SegmentedControl, Tabs, TextField } from '#lib/components/index.ts';
   import Menu from '#lib/components/Menu.svelte';
   import { store, type FileItem } from '#lib/mock/index.ts';
-  import CliCommand from './CliCommand.svelte';
   import FormFill from './FormFill.svelte';
   import QuestionCard from './QuestionCard.svelte';
   import {
@@ -147,22 +144,20 @@
   function setState(v: string | null) {
     if (v !== 'open' && v !== 'closed') return;
     store.setFormState(file.id, v);
-    toast(v === 'closed' ? 'Form closed' : 'Form open', { description: 'Takes effect immediately and creates no new version.' });
+    toast(v === 'closed' ? 'Form closed' : 'Form open', { description: 'Takes effect immediately.' });
   }
 
   // ---- save ----------------------------------------------------------------------------------
   const canSave = $derived(dirty && !!parsed.def);
-  const nextVersion = $derived(file.version + 1);
-  const path = $derived(store.pathOf(file));
 
   function save() {
     if (!canSave) {
       if (dirty) toast.error('Fix the errors first', { description: `${issues.length} problem${issues.length === 1 ? '' : 's'} in the form.` });
       return;
     }
-    store.setContent(file.id, yamlText, 'Edited in the form builder');
+    store.setContent(file.id, yamlText);
     baseline = yamlText;
-    toast(`Saved as version ${file.version}`, { description: 'Existing responses keep the version they were submitted against.' });
+    toast('Form saved');
   }
   function discard() {
     yamlText = baseline;
@@ -173,7 +168,7 @@
     }
   }
 
-  onMount(() => defineShortcut({ keys: 'mod+s', description: 'Save form (new version)', group: 'Form', run: (e) => (e.preventDefault(), save()), allowInInput: true }));
+  onMount(() => defineShortcut({ keys: 'mod+s', description: 'Save form', group: 'Form', run: (e) => (e.preventDefault(), save()), allowInInput: true }));
 
   const responseCount = $derived(store.responsesOf(file.id).length);
   const modeTabs = $derived([
@@ -182,7 +177,7 @@
   ]);
 </script>
 
-<svelte:head><title>Edit {file.name} · folio</title></svelte:head>
+<svelte:head><title>Edit {file.name} · Folio</title></svelte:head>
 
 <div class="builder">
   <header class="head">
@@ -190,27 +185,15 @@
     <div class="title">
       <h1>{def.title || file.name}</h1>
       <div class="meta">
-        <Badge>v{file.version}</Badge>
         <Badge tone={file.state === 'closed' ? 'neutral' : 'success'} dot>{file.state === 'closed' ? 'Closed' : 'Open'}</Badge>
         {#if dirty}<Badge tone="warning">Unsaved changes</Badge>{/if}
       </div>
     </div>
     <div class="actions">
-      <Popover variant="ghost" title="For agents" align="end">
-        {#snippet trigger()}<Icon icon={Bot} size="sm" />For agents{/snippet}
-        <div class="cli-stack">
-          <CliCommand label="Check this file before pushing it" command="folio form validate {path}" />
-          <CliCommand label="Push the edited definition (creates a new version)" command="folio push {file.name} {path}" />
-          <CliCommand label="Print a sample form to start from" command="folio template form" />
-          <CliCommand label="Stop or resume accepting responses" command="folio form close {path}" />
-        </div>
-      </Popover>
       <Button variant="ghost" icon={Table2} href="/forms/{file.id}/responses">Responses <Badge count>{responseCount}</Badge></Button>
       <Button class="preview-btn" variant="secondary" icon={Eye} onclick={() => (previewOpen = true)}>Preview</Button>
       <Button variant="ghost" disabled={!dirty} onclick={discard}>Discard</Button>
-      <Button variant="primary" disabled={!canSave} onclick={save}>
-        Save as v{nextVersion}
-      </Button>
+      <Button variant="primary" disabled={!canSave} onclick={save}>Save</Button>
     </div>
   </header>
 
@@ -284,7 +267,7 @@
                     value={file.state ?? 'open'}
                     onValueChange={setState}
                   />
-                  <span class="hint">Applies right away, without saving a version.</span>
+                  <span class="hint">Applies right away, without saving.</span>
                 </div>
               </div>
             </div>
@@ -312,7 +295,7 @@
               {#if yamlBroken}<p class="fix">The Questions tab is off until the YAML parses.</p>{/if}
             </Banner>
           {:else}
-            <p class="ok">Valid. Run <code>folio form validate</code> for the same check from the terminal.</p>
+            <p class="ok">Valid.</p>
           {/if}
         </div>
       {/if}
@@ -322,7 +305,7 @@
       <div class="preview-head">
         <Icon icon={Eye} size="sm" />
         <span>Live preview</span>
-        {#if !parsed.def}<Badge tone="warning">Showing last valid version</Badge>{/if}
+        {#if !parsed.def}<Badge tone="warning">Showing last valid draft</Badge>{/if}
       </div>
       <div class="preview-body">
         <FormFill form={lastValid} state={file.state} preview />
@@ -372,15 +355,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
   }
-  .cli-stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    /* Layout width: room for the longest command. */
-    width: var(--width-form);
-    max-width: 100%;
-  }
-
   .layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -473,8 +447,7 @@
     margin: 0;
     padding-inline-start: var(--space-4);
   }
-  .issues code,
-  .ok code {
+  .issues code {
     font: var(--type-code);
   }
   .fix {

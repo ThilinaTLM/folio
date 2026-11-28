@@ -28,7 +28,7 @@
     title: string;
     description?: string;
     side?: 'start' | 'end' | 'bottom';
-    /** Width of a side drawer: `panel` = --width-panel, `reading` = --width-reading (history, diffs). */
+    /** Width of a side drawer: `panel` = --width-panel, `reading` = --width-reading (long text). */
     size?: 'panel' | 'reading';
     trigger?: Snippet;
     triggerLabel?: string;

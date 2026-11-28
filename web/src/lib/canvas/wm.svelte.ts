@@ -1,8 +1,8 @@
 /**
  * The window manager. Everything that isn't the folder graph opens in a window: files, Recent, Trash, Settings…
  * Several can be open at once; they float over the graph, can be dragged by their header, resized from any edge,
- * snapped (drag to the left or right edge for a half, to the top to maximise), minimised to the dock island,
- * and are remembered across reloads.
+ * snapped (drag to the left or right edge for a half, to the top to maximise), minimised to the tray (bottom
+ * right, beside the dock), and are remembered across reloads.
  *
  * The URL always names the focused window (or the folder, when the graph has focus): navigating to a URL opens
  * or focuses its window (`sync`), and focusing a window updates the URL. Each URL maps to a window `key`
@@ -40,8 +40,8 @@ export type Target =
 
 const STORE_KEY = 'folio-windows';
 const MAX_KEY = 'folio-open-maximized';
-/** Clear of the island rows at the top and bottom, and the screen edges. */
-export const EDGE = { top: 72, bottom: 72, side: 12, gap: 8 };
+/** Clear of the island rows at the top and bottom, the dock column on the right, and the screen edges. */
+export const EDGE = { top: 72, bottom: 72, side: 12, right: 72, gap: 8 };
 export const MIN = { w: 320, h: 200 };
 /** Under this width windows are always maximised and can't be dragged. */
 export const NARROW = 760;
@@ -214,7 +214,7 @@ class WindowManager {
 
   /** The rectangle a window is drawn in, given its state. */
   frame(w: Win): Rect {
-    const area = { x: EDGE.side, y: EDGE.top, w: this.vw - 2 * EDGE.side, h: this.vh - EDGE.top - EDGE.bottom };
+    const area = { x: EDGE.side, y: EDGE.top, w: this.vw - EDGE.side - EDGE.right, h: this.vh - EDGE.top - EDGE.bottom };
     if (this.narrow) return { x: 8, y: area.y, w: this.vw - 16, h: area.h };
     const half = (area.w - EDGE.gap) / 2;
     switch (w.state) {
@@ -230,7 +230,7 @@ class WindowManager {
   }
   /** Keeps at least the header reachable. */
   clamp(r: Rect): Rect {
-    const w = Math.max(MIN.w, Math.min(r.w, this.vw - 2 * EDGE.side));
+    const w = Math.max(MIN.w, Math.min(r.w, this.vw - EDGE.side - EDGE.right));
     const h = Math.max(MIN.h, Math.min(r.h, this.vh - 16));
     return {
       w,
@@ -259,7 +259,7 @@ class WindowManager {
   }
   /** A new window's floating rect: centred in the area, cascading from the last open one. */
   #place(size: 'reading' | 'wide'): Rect {
-    const areaW = this.vw - 2 * EDGE.side;
+    const areaW = this.vw - EDGE.side - EDGE.right;
     const areaH = this.vh - EDGE.top - EDGE.bottom;
     const w = Math.min(areaW, size === 'wide' ? Math.max(720, Math.round(areaW * 0.78)) : 820);
     const h = Math.min(areaH, size === 'wide' ? Math.round(areaH * 0.92) : Math.round(areaH * 0.92));

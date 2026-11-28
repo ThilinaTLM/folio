@@ -33,6 +33,31 @@
     margin-inline: var(--space-1);
     background: var(--color-border);
   }
+  /* A column of tools (the dock). Phones get the row back: the bottom row is clear of windows there. */
+  .pod[data-orientation='vertical'] {
+    flex-direction: column;
+  }
+  .pod[data-orientation='vertical'] .sep {
+    width: var(--icon-md);
+    height: 1px;
+    margin: var(--space-1) 0;
+  }
+  .pod[data-orientation='vertical'] .count {
+    padding: var(--space-2) 0 var(--space-1);
+  }
+  @media (max-width: 640px) {
+    .pod[data-orientation='vertical'] {
+      flex-direction: row;
+    }
+    .pod[data-orientation='vertical'] .sep {
+      width: 1px;
+      height: var(--icon-md);
+      margin: 0 var(--space-1);
+    }
+    .pod[data-orientation='vertical'] .count {
+      padding: 0 var(--space-1) 0 var(--space-3);
+    }
+  }
   .pod .count {
     padding-inline: var(--space-3) var(--space-1);
     font: var(--type-label);
@@ -123,6 +148,69 @@
     height: 8px;
     padding: 0;
     box-shadow: 0 0 0 2px var(--color-surface);
+  }
+
+  /* Window controls (Sheet header): round paper buttons on a soft tray, with a little spring.
+     Glyphs are WindowGlyph (one grid, one optical size). Close tints danger. */
+  .wnav,
+  .wctl {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+  }
+  .wnav {
+    gap: var(--space-1);
+    margin-inline-start: var(--space-2);
+  }
+  .wctl {
+    gap: 2px; /* intrinsic: the buttons sit as a tight cluster */
+    margin-inline-start: var(--space-1);
+    padding: 2px; /* intrinsic: the tray's lip, so the tray stays a 28 px control */
+    background: var(--color-bg-subtle);
+    border-radius: var(--radius-full);
+  }
+  .wnav .tool,
+  .wctl .tool {
+    border-radius: var(--radius-full);
+  }
+  .wctl .tool {
+    width: calc(var(--control-sm) - 4px); /* intrinsic: fits the tray */
+    height: calc(var(--control-sm) - 4px);
+  }
+  .wctl .tool:hover {
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+  .wctl .tool[data-tone='danger']:hover {
+    background: var(--color-danger-subtle);
+  }
+  .wctl .tool:active {
+    translate: 0 1px;
+    box-shadow: none;
+  }
+  .tool:hover .wglyph[data-glyph='close'] {
+    rotate: 90deg;
+  }
+  .tool:hover .wglyph[data-glyph='max'],
+  .tool:hover .wglyph[data-glyph='search'] {
+    scale: 1.12;
+  }
+  .tool:hover .wglyph[data-glyph='restore'] {
+    scale: 0.9;
+  }
+  .tool:hover .wglyph[data-glyph='min'] {
+    translate: 0 1.5px;
+  }
+  .tool:hover .wglyph[data-glyph='prev'] {
+    translate: -1.5px 0;
+  }
+  .tool:hover .wglyph[data-glyph='next'] {
+    translate: 1.5px 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wglyph {
+      transition: none !important;
+    }
   }
 
   /* Rich tooltip: a small card, not an inverted label --------------------------------- */

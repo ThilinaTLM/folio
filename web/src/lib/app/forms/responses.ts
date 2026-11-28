@@ -7,14 +7,14 @@ import { answerText, hasOptions, type AnswerValue, type FormDef, type FormQuesti
 
 export type Format = 'csv' | 'json' | 'jsonl';
 
-/** A column of the table: a question of the current definition, or a key from older versions. */
+/** A column of the table: a question of the current definition, or an answer key whose question was removed. */
 export interface Column {
   id: string;
   label: string;
   question?: FormQuestion;
 }
 
-/** Current questions first, then answer keys that only older versions had. */
+/** Current questions first, then answer keys whose question was removed. */
 export function columnsFor(def: FormDef, responses: FormResponse[]): Column[] {
   const cols: Column[] = def.questions.map((q) => ({ id: q.id, label: q.label, question: q }));
   const known = new Set(cols.map((c) => c.id));
@@ -32,17 +32,16 @@ const csvCell = (s: string) => (/[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"
 export function exportText(format: Format, def: FormDef, responses: FormResponse[]): string {
   const cols = columnsFor(def, responses);
   if (format === 'csv') {
-    const head = ['response_id', 'submitted_at', 'form_version', ...cols.map((c) => c.id)];
+    const head = ['response_id', 'submitted_at', ...cols.map((c) => c.id)];
     const rows = responses.map((r) => [
       r.id,
       r.submittedAt,
-      String(r.formVersion),
       // Raw option ids would be stable for agents, but labels are what people open a CSV for.
       ...cols.map((c) => answerText(c.question, r.answers[c.id])),
     ]);
     return [head, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
   }
-  const objs = responses.map((r) => ({ id: r.id, submitted_at: r.submittedAt, form_version: r.formVersion, answers: r.answers }));
+  const objs = responses.map((r) => ({ id: r.id, submitted_at: r.submittedAt, answers: r.answers }));
   if (format === 'json') return JSON.stringify(objs, null, 2) + '\n';
   return objs.map((o) => JSON.stringify(o)).join('\n') + '\n';
 }

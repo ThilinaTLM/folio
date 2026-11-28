@@ -21,7 +21,7 @@
 
 <PageHeader
   title="Design system"
-  lead="Folio is an agent-first file sharing app. The UI is for people: viewing, reviewing, commenting and small edits. It should feel quiet, fast and legible, and let the artifacts take center stage."
+  lead="Folio is an agent-first file sharing app. The UI is for people: viewing, reviewing and small edits. It should feel quiet, fast and legible, and let the artifacts take center stage."
 />
 
 <Section title="Principles">

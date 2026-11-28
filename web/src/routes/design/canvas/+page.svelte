@@ -1,27 +1,23 @@
 <script lang="ts">
   import Bell from '@lucide/svelte/icons/bell';
-  import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Copy from '@lucide/svelte/icons/copy';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
   import FileText from '@lucide/svelte/icons/file-text';
   import FolderPlus from '@lucide/svelte/icons/folder-plus';
   import Maximize2 from '@lucide/svelte/icons/maximize-2';
-  import Minus from '@lucide/svelte/icons/minus';
-  import Square from '@lucide/svelte/icons/square';
   import Pin from '@lucide/svelte/icons/pin';
   import Share2 from '@lucide/svelte/icons/share-2';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Upload from '@lucide/svelte/icons/upload';
   import X from '@lucide/svelte/icons/x';
   import '#lib/styles/canvas.css';
-  import { Panel, Places, Pod, Tool, Trail } from '#lib/canvas/index.ts';
+  import Ellipsis2 from '@lucide/svelte/icons/ellipsis-vertical';
+  import { Panel, Places, Pod, Tool, WindowGlyph } from '#lib/canvas/index.ts';
   import { FolderIcon, Icon, type MenuEntry } from '#lib/components/index.ts';
   import PageHeader from '#lib/design/PageHeader.svelte';
   import Section from '#lib/design/Section.svelte';
-  import { store } from '#lib/mock/index.ts';
 
-  const slotNames = ['tl', 'tc', 'tr', 'bl', 'bc', 'br'] as const;
+  const slotNames = ['tl', 'tc', 'tr', 'bl', 'br'] as const;
   const menu: MenuEntry[] = [
     { value: 'pin', label: 'Pin', icon: Pin },
     { value: 'copy', label: 'Copy path', icon: Copy },
@@ -29,11 +25,7 @@
     { value: 'trash', label: 'Move to trash', icon: Trash2, danger: true },
   ];
   let lastAction = $state('none yet');
-
-  /** Deepest mock file, so the trail shows several ancestors. */
-  const deep = $derived(
-    store.files.reduce((a, f) => (store.ancestors(f).length > store.ancestors(a).length ? f : a), store.files[0]),
-  );
+  const glyphs = ['prev', 'next', 'min', 'max', 'restore', 'close', 'search'] as const;
 </script>
 
 {#snippet code(src: string)}
@@ -48,10 +40,10 @@
 <Section
   id="placement"
   title="Placement"
-  description="An Island puts its content in one of six stage slots, and exists only while its screen needs it."
+  description="An Island puts its content in one of five stage slots, and exists only while its screen needs it."
 >
   <div class="split">
-    <div class="slots" aria-label="The six stage slots">
+    <div class="slots" aria-label="The five stage slots">
       {#each slotNames as s (s)}
         <span class="slot" data-at={s}>{s}</span>
       {/each}
@@ -59,9 +51,10 @@
     </div>
     <div class="prose">
       <p>
-        <code>tl</code> places and trail, <code>tc</code> the prompt, <code>tr</code> account and
-        notifications, <code>bl</code> notes, <code>bc</code> the dock, <code>br</code> status. Several
-        islands in one slot stack by <code>order</code>, nearest the edge first.
+        <code>tl</code> places, <code>tc</code> the prompt, <code>tr</code> account and link status,
+        <code>bl</code> notes, <code>br</code> the dock: a column of tools in the corner, with zoom and
+        minimised windows beside it. Several islands in one slot stack by <code>order</code>, nearest the
+        edge first (in <code>br</code> they stand in a row, bottom-aligned).
       </p>
       <ul>
         <li><strong>Only when needed.</strong> Wrap the island in <code>{'{#if}'}</code>: it animates in from its edge and leaves when the condition ends (selection bar, unsaved changes).</li>
@@ -72,11 +65,11 @@
     </div>
   </div>
   {@render code(`<!-- any screen: islands exist while their block is rendered -->
-<Island at="bc" id="dock">
-  <Pod><Tool icon={Upload} label="Upload" shortcut="u" /></Pod>
+<Island at="br" id="dock">
+  <Pod orientation="vertical"><Tool icon={Upload} label="Upload" shortcut="u" side="left" /></Pod>
 </Island>
-{#if selected.length}
-  <Island at="bc" id="selection" order={1}>…</Island>
+{#if moved}
+  <Island at="br" id="zoom" order={1}>…</Island>   <!-- beside the dock -->
 {/if}
 
 <!-- once, in routes/(app)/+layout.svelte: renders every slot -->
@@ -101,7 +94,22 @@
           <Tool icon={Share2} label="Share" />
         </Pod>
       </div>
-      {@render code(`<Pod label="Dock">…Tools…</Pod>`)}
+      {@render code(`<Pod label="Zoom">…Tools…</Pod>`)}
+    </div>
+    <div class="cell">
+      <h3>Pod · vertical (the dock)</h3>
+      <div class="stage">
+        <Pod orientation="vertical" label="Dock">
+          <Tool icon={FolderPlus} label="New folder" shortcut="n" side="left" />
+          <Tool icon={Upload} label="Upload" shortcut="u" side="left" />
+          <span class="sep"></span>
+          <Tool icon={Share2} label="Share" tone="accent" side="left" />
+          <Tool icon={Ellipsis2} label="More" {menu} onAction={(v) => (lastAction = v)} side="left" menuAlign="end" />
+        </Pod>
+      </div>
+      {@render code(`<Pod orientation="vertical" label="Dock">
+  <Tool … side="left" />      <!-- tooltips and menus open away from the edge -->
+</Pod>                        <!-- a row again on phones -->`)}
     </div>
     <div class="cell">
       <h3>Pod · accent</h3>
@@ -202,27 +210,18 @@
 <Tool … side="bottom" />                                          <!-- tooltip side: top (default), bottom, left, right -->`)}
   <ul class="rules">
     <li>Always give a <code>label</code>: it is the accessible name and the tooltip title. <code>hint</code> is one short line; <code>shortcut</code> renders as keys.</li>
-    <li>Set <code>side</code> away from the screen edge: <code>bottom</code> for top islands, <code>top</code> for bottom ones.</li>
+    <li>Set <code>side</code> away from the screen edge: <code>bottom</code> for top islands, <code>top</code> for the bottom-left ones, <code>left</code> in the dock.</li>
     <li>One accent tool per screen.</li>
   </ul>
 </Section>
 
 <Section
-  id="trail-places"
-  title="Trail and Places"
-  description="Where you are and where you can go, as icons. Both are live here and link into the app."
+  id="places"
+  title="Places"
+  description="Where you can go, as icons. Live here and linked into the app. Windows have no breadcrumb: the prompt names where you are."
 >
   <div class="grid">
     <div class="cell">
-      <h3>Trail</h3>
-      <div class="stage">
-        <Pod label="Trail">{#if deep}<Trail item={deep} side="bottom" />{/if}</Pod>
-      </div>
-      <p class="note">Each ancestor folder is a Tool; its name and path are in the tooltip.</p>
-      {@render code(`<Trail item={file} />`)}
-    </div>
-    <div class="cell">
-      <h3>Places</h3>
       <div class="stage"><Places /></div>
       <p class="note">Home, Recent, Shared links and Trash (with its count). The current place is pressed.</p>
       {@render code(`<Island at="tl" id="places"><Places /></Island>`)}
@@ -264,33 +263,37 @@
   </p>
   <div class="mock-sheet">
     <header class="mock-head">
-      <span class="mock-lead"><Trail item={deep} side="bottom" /></span>
-      <span class="mock-glyph"><Icon icon={FileText} size="md" /></span>
-      <h4>q3-review.md</h4>
+      <span class="mock-glyph"><Icon icon={FileText} size="sm" /></span>
+      <span class="mock-name"><h4>q3-review.md</h4><span class="mock-meta">Saved</span></span>
       <span class="mock-tools">
-        <Tool icon={Share2} label="Share" side="bottom" />
-        <Tool icon={Trash2} label="Move to trash" side="bottom" />
-        <span class="sep"></span>
-        <Tool icon={ChevronLeft} label="Previous file" hint="Previous" shortcut="k" side="bottom" />
-        <Tool icon={ChevronRight} label="Next file" hint="Next" shortcut="j" side="bottom" />
-        <span class="sep"></span>
-        <Tool icon={Minus} label="Minimise" hint="Keep it in the dock" shortcut="m" side="bottom" />
-        <Tool icon={Square} label="Maximise" hint="Or drag to an edge to snap" shortcut="f" side="bottom" />
-        <Tool icon={X} label="Close" hint="Back to the folder" shortcut="escape" side="bottom" />
+        <span class="wnav">
+          <Tool label="Previous file" hint="Previous" shortcut="k" side="bottom" size="sm">{#snippet glyph()}<WindowGlyph name="prev" />{/snippet}</Tool>
+          <Tool label="Next file" hint="Next" shortcut="j" side="bottom" size="sm">{#snippet glyph()}<WindowGlyph name="next" />{/snippet}</Tool>
+        </span>
+        <span class="wctl">
+          <Tool label="Minimise" hint="Tuck it into the corner" shortcut="m" side="bottom" size="sm">{#snippet glyph()}<WindowGlyph name="min" />{/snippet}</Tool>
+          <Tool label="Maximise" hint="Or drag to an edge to snap" shortcut="f" side="bottom" size="sm">{#snippet glyph()}<WindowGlyph name="max" />{/snippet}</Tool>
+          <Tool label="Close" hint="Back to the folder" shortcut="escape" side="bottom" size="sm" tone="danger">{#snippet glyph()}<WindowGlyph name="close" />{/snippet}</Tool>
+        </span>
       </span>
     </header>
     <div class="mock-body">content</div>
   </div>
-  {@render code(`<Sheet title="Trash" onclose={close} prev={…} next={…}>
-  {#snippet lead()}<Trail item={file} />{/snippet}
-  {#snippet glyph()}<Icon icon={Trash2} size="md" />{/snippet}
+  <div class="glyph-row" aria-label="Window glyphs">
+    {#each glyphs as g (g)}
+      <span class="glyph-cell"><WindowGlyph name={g} /><span>{g}</span></span>
+    {/each}
+  </div>
+  {@render code(`<Sheet title="q3-review.md" onclose={close} prev={…} next={…}>
+  {#snippet glyph()}<FileIcon kind="markdown" size={16} />{/snippet}
+  {#snippet meta()}Saved{/snippet}
   {#snippet actions()}<Tool icon={…} label="Empty trash" side="bottom" />{/snippet}
-  {#snippet aside()}…comments…{/snippet}
   …content…
 </Sheet>`)}
   <ul class="rules">
-    <li>Header: lead · glyph · title · actions · previous/next (j / k) · minimise (m) · maximise (f) · close (Esc).</li>
-    <li>A Sheet is a window's chrome: drag the header to move, edges to resize, to a screen edge to snap; minimise sends it to the dock. <code>size</code> (<code>reading</code> or <code>wide</code>) sets the body padding; <code>aside</code> adds a side column; <code>useWindow()</code> tells content whether its window is focused.</li>
+    <li>Header: glyph · title · meta (save state) · actions · previous/next (j / k) · minimise (m) · maximise (f) · close (Esc). No breadcrumb.</li>
+    <li>Window controls use <code>WindowGlyph</code>, not Lucide: one 16 px grid, one optical size, a 2 px round stroke. They sit as round paper buttons on a soft tray; close tints danger.</li>
+    <li>A Sheet is a window's chrome: drag the header to move, edges to resize, to a screen edge to snap; minimise tucks it into the tray (bottom right). <code>size</code> (<code>reading</code> or <code>wide</code>) sets the body padding; <code>useWindow()</code> tells content whether its window is focused.</li>
     <li>Full-viewport state is remembered; the sheet header then takes the top row.</li>
   </ul>
 </Section>
@@ -375,7 +378,7 @@
     grid-row: 2;
   }
   .slot[data-at='tl'], .slot[data-at='bl'] { grid-column: 1; }
-  .slot[data-at='tc'], .slot[data-at='bc'] { grid-column: 2; }
+  .slot[data-at='tc'] { grid-column: 2; }
   .slot[data-at='tr'], .slot[data-at='br'] { grid-column: 3; }
   .slot[data-at^='t'] { grid-row: 1; }
   .graph-hint {
@@ -469,10 +472,9 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
     border-bottom: 1px solid var(--color-border);
   }
-  .mock-lead,
   .mock-glyph,
   .mock-tools {
     display: inline-flex;
@@ -480,16 +482,33 @@
     gap: var(--space-1);
     flex: none;
   }
-  .mock-head h4 {
+  .mock-name {
+    display: flex;
     flex: 1;
+    align-items: center;
+    gap: var(--space-3);
     min-width: 0;
-    font: var(--type-heading);
   }
-  .mock-tools .sep {
-    width: 1px;
-    height: var(--icon-md);
-    margin-inline: var(--space-1);
-    background: var(--color-border);
+  .mock-name h4 {
+    font: var(--type-label);
+  }
+  .mock-meta {
+    font: var(--type-caption);
+    color: var(--color-fg-muted);
+  }
+  .glyph-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    color: var(--color-fg);
+  }
+  .glyph-cell {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    font: var(--type-caption);
+    color: var(--color-fg-muted);
   }
   .mock-body {
     padding: var(--space-8);

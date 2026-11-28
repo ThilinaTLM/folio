@@ -16,21 +16,24 @@ and act. The canvas gives the whole window to content and brings controls in onl
 2. **One permanent control: the prompt.** A pill at the top centre names where you are. ⌘K, `/` or a click expands
    it in place into the command palette: go anywhere by name or path, or run any action. Screens contribute actions
    with `registerActions`.
-3. **Islands, only when needed.** Every other control floats in an island in one of six slots, and exists only
+3. **Islands, only when needed.** Every other control floats in an island in one of five slots, and exists only
    while it applies:
 
    | Slot | Folder | File |
    |---|---|---|
-   | tl | home | home, trail (folder icons, names in tooltips) |
+   | tl | places (home, Recent, Shared, Trash) | places |
    | tc | prompt | prompt |
-   | tr | account, link status (if shared) | account, link status, comments panel |
-   | bl | README toggle and note, agent activity (an agent changed something today) | version and save state |
-   | bc | dock (new, upload, share, CLI, more); **becomes the selection's tools** when something is selected | dock (edit, comment, comments, history, download, share, more); save and discard while editing |
-   | br | zoom and recentre (after the view was moved) | |
+   | tr | account, link status (if shared) | account, link status |
+   | bl | README toggle and note, agent activity (an agent changed something today) | |
+   | br | **the dock**, a vertical column in the corner (new, upload, share, more); **becomes the selection's tools** when something is selected. Beside it: zoom and recentre (after the view was moved), minimised windows | the dock (edit, download, share, more; save and stop editing while editing); minimised windows beside it |
+
+   The dock is a column so the bottom of the screen stays free for content; windows keep clear of it (the window
+   area ends one column short of the right edge). Its tooltips and menus open to the left. On phones it is a row
+   again, in the bottom-right corner. The save state is not an island: it is in the window's title bar.
 
    Scrolling a file hushes the islands; moving the pointer brings them back. Unsaved changes keep the dock visible.
 4. **Icons first, rich tooltips.** Controls are icon-only. Their tooltips are small cards: name, shortcut, and one
-   line of help ("Saves as a new version", "folio pull /projects/acme"). Tooltips open away from their island's
+   line of help ("Replaces the file for everyone", "Anyone with the link can view"). Tooltips open away from their island's
    edge. Node tooltips show kind, size, who changed it last (with the agent badge), description and link status.
 5. **Purpose-built primitives** instead of generic components: `Pod` (island surface), `Tool` (icon control with a
    rich tooltip, optionally a menu), `Island` (placement), the graph node, the count bubble, the ghost "new" node.
@@ -50,18 +53,21 @@ Admin, the form builder and responses. It works like a small floating window man
   window tears it off at its floating size. Snapped and maximised windows stay between the island rows.
 - **Maximise takes the whole viewport.** While the focused window is maximised the islands step aside: the window
   has no border or radius, its header is the top row, and screens show their dock in the header (a file's edit,
-  comment, history, download, share and version). ⌘K still brings the prompt up over it; a search tool in the header
+  download, share). ⌘K still brings the prompt up over it; a search tool in the header
   does the same.
 - **Quiet chrome.** Window headers are compact: 36 px, small tools (`Tool size="sm"`: 28 px, 16 px icons), 16 px
-  glyphs and trail icons, label-weight titles, a hairline border, a soft shadow (a stronger one on the focused window).
-- **Minimise** (`m`, or —) sends a window to the dock island (bottom right), which exists only while something is
-  minimised. Click an icon there to restore it.
+  glyphs, label-weight titles, a hairline border, a soft shadow (a stronger one on the focused window).
+- **Minimise** (`m`, or —) tucks a window into the tray beside the dock (bottom right), which exists only while
+  something is minimised. Click an icon there to bring it back.
 - **Focus.** `` ` `` cycles through the windows and back to the graph. Keys, the dock and the prompt's "Here" actions
   belong to the focused window; the graph's islands and keys come back when the graph has focus.
 - **Remembered.** Open windows, their geometry and state, and the folder behind survive a reload.
-- **Header**: lead (a `Trail`), glyph, title, the window's own tools, previous / next (`k` / `j`), minimise,
-  maximise, close (✕ or Esc). A file grows out of its node when it opens.
-- **Aside**: a side column inside the window (comments). Phones stack it under the content.
+- **Header**: glyph, title, meta (a file's save state: Saved, Unsaved changes, Saving…), the window's own tools,
+  previous / next (`k` / `j`), then the window controls: minimise, maximise, close (✕ or Esc). No breadcrumb: the
+  prompt already names where the window lives. A file grows out of its node when it opens.
+- **Window controls** are drawn with `WindowGlyph`, not Lucide: one 16 px grid, one optical size, a chunky 2 px round
+  stroke, so the set reads evenly. They sit as round paper buttons on a soft tray; hover lifts a button onto its
+  paper edge with a small spring (close turns a quarter and tints danger); press pushes it down 1 px.
 - **Phones**: windows always fill the space between the island rows and can't be dragged; the dock still works.
 - Settings → Appearance chooses whether new windows open floating or maximised. Form builder and responses open
   maximised.
@@ -72,14 +78,15 @@ Add a page: a component that renders `<Sheet title=…>` (the window chrome), pl
 
 | Part | Job |
 |---|---|
-| `Stage`, `Island` | Placement: six slots, enter and leave from their edge, `steady` survives hush |
-| `Pod` | The island surface (bar, or panel; accent tone for selection mode) |
+| `Stage`, `Island` | Placement: five slots (bottom right stands in a row, the rest in columns), enter and leave from their edge, `steady` survives hush |
+| `Pod` | The island surface (bar, or panel; `orientation="vertical"` for the dock; accent tone for selection mode) |
 | `Tool` | Icon-only control with a rich tooltip (name, shortcut, one line of help); `pressed`, `tone`, `badge`, `menu`, `href`, custom `glyph`; `size` md (islands) or sm (window headers) |
 | `Panel` | A titled floating card in an island (README note) |
-| `Sheet` | A window's chrome (header, move, resize, snap, minimise); `useWindow()` tells content whether it's focused or maximised |
-| `Windows`, `wm` | The window manager: renders the windows, the snap preview and the minimised dock |
+| `Sheet` | A window's chrome (header with `glyph`, `meta`, `actions`; move, resize, snap, minimise); `useWindow()` tells content whether it's focused or maximised |
+| `WindowGlyph` | The window controls' glyphs: prev, next, min, max, restore, close, search |
+| `Windows`, `wm` | The window manager: renders the windows, the snap preview and the tray of minimised windows |
 | `Prompt` | The ⌘K pill that expands in place |
-| `Trail`, `Places` | Where you are (folder icons) and where else to go (home, Recent, Shared, Trash) |
+| `Places` | Where else to go (home, Recent, Shared, Trash) |
 | `Graph`, `FolderCanvas`, `FileSheet` | The folder graph with its islands; a file as a sheet |
 
 ## The folder graph

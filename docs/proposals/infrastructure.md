@@ -11,7 +11,7 @@ Terraform owns all cloud resources and deployments. Wrangler is used only as a l
 | Worker code + SPA assets | `cloudflare_workers_script` with `content_file` (esbuild bundle), `content_sha256 = filesha256(…)`, `main_module`, `assets = { directory = "../web/build", config = { not_found_handling = "single-page-application", run_worker_first = ["/api/*", "/raw/*", "/s/*"] } }`, `compatibility_date`/`compatibility_flags` |
 | Bindings | `bindings = [{ type = "d1" … }, { type = "r2_bucket" … }, { type = "assets" … }, { type = "plain_text" … }, { type = "secret_text" … }, rate limit]` |
 | Custom domains | `cloudflare_workers_custom_domain` for the app (e.g. `folio.tlmtech.dev`) and for user content (e.g. `folio-usercontent.tlmtech.dev`) |
-| Purge cron | `cloudflare_workers_cron_trigger` (`0 4 * * *`): trash purge, revision retention, orphaned blob cleanup |
+| Purge cron | `cloudflare_workers_cron_trigger` (`0 4 * * *`): trash purge, orphaned blob cleanup |
 | Remote state | R2 bucket as an S3-compatible backend (encrypted). This is needed because `secret_text` values end up in state |
 
 ## Caveats and how we handle them

@@ -1,10 +1,10 @@
 <!--
-  One row per response. The first column (submitted time + form version) is sticky, the header shows the
+  One row per response. The first column (submitted time) is sticky, the header shows the
   question labels, and each cell shows the answer. Click a row (or Enter) to open the detail drawer.
 -->
 <script lang="ts">
   import Trash2 from '@lucide/svelte/icons/trash-2';
-  import { Badge, IconButton, Table } from '#lib/components/index.ts';
+  import { IconButton, Table } from '#lib/components/index.ts';
   import { formatDateTime, relativeTime } from '#lib/app/format.ts';
   import type { FormResponse } from '#lib/mock/index.ts';
   import { columnsFor } from './responses.ts';
@@ -14,7 +14,6 @@
     def,
     responses,
     allResponses,
-    currentVersion,
     onopen,
     ondelete,
   }: {
@@ -23,7 +22,6 @@
     responses: FormResponse[];
     /** Unfiltered, so columns stay stable while filtering. */
     allResponses: FormResponse[];
-    currentVersion: number;
     onopen: (r: FormResponse) => void;
     ondelete: (r: FormResponse) => void;
   } = $props();
@@ -52,10 +50,7 @@
     <tbody>
       {#each responses as r (r.id)}
         <tr tabindex="0" data-interactive aria-label="Response from {formatDateTime(r.submittedAt)}" onclick={() => onopen(r)} onkeydown={(e) => key(e, r)}>
-          <th scope="row" class="first">
-            <span class="when" title={formatDateTime(r.submittedAt)}>{relativeTime(r.submittedAt)}</span>
-            <Badge title="Submitted against version {r.formVersion}">v{r.formVersion}</Badge>
-          </th>
+          <th scope="row" class="first" title={formatDateTime(r.submittedAt)}>{relativeTime(r.submittedAt)}</th>
           {#each columns as c (c.id)}
             {@const text = answerText(c.question, r.answers[c.id])}
             <td title={text}>{#if text}{text}{:else}<span class="blank">–</span>{/if}</td>
@@ -104,9 +99,6 @@
   tbody .first {
     z-index: var(--z-sticky);
     display: table-cell;
-  }
-  .when {
-    margin-inline-end: var(--space-2);
   }
   td:not(.last) {
     color: var(--color-fg-muted);

@@ -1,11 +1,9 @@
 <!--
   Owner's responses screen for a form: a summary tab (per-question charts) and a table tab (one row per
-  response, detail drawer), date filters, client-side CSV / JSON / JSONL export, delete with confirm, and
-  the CLI equivalents in a "For agents" popover.
+  response, detail drawer), date filters, client-side CSV / JSON / JSONL export and delete with confirm.
 -->
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import Bot from '@lucide/svelte/icons/bot';
   import ChartColumn from '@lucide/svelte/icons/chart-column';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronUp from '@lucide/svelte/icons/chevron-up';
@@ -18,10 +16,9 @@
   import { onMount } from 'svelte';
   import { defineShortcut } from '#lib/app/shortcuts.ts';
   import { formatDateTime, plural, relativeTime } from '#lib/app/format.ts';
-  import { Badge, Banner, Button, ConfirmDialog, Drawer, EmptyState, FileIcon, Icon, IconButton, Popover, Select, Tabs, TextField } from '#lib/components/index.ts';
+  import { Badge, Banner, Button, ConfirmDialog, Drawer, EmptyState, FileIcon, IconButton, Select, Tabs, TextField } from '#lib/components/index.ts';
   import Menu from '#lib/components/Menu.svelte';
   import { store, type FileItem, type FormResponse } from '#lib/mock/index.ts';
-  import CliCommand from './CliCommand.svelte';
   import ResponseSummary from './ResponseSummary.svelte';
   import ResponseTable from './ResponseTable.svelte';
   import { columnsFor, downloadExport, type Format } from './responses.ts';
@@ -37,7 +34,6 @@
   let range = $state<string | null>('all');
   let from = $state('');
   let to = $state('');
-  let version = $state<string | null>('all');
 
   const DAY = 864e5;
   const since = $derived.by(() => {
@@ -49,17 +45,14 @@
   const rows = $derived(
     all.filter((r) => {
       const t = Date.parse(r.submittedAt);
-      return t >= since && t <= until && (version === 'all' || String(r.formVersion) === version);
+      return t >= since && t <= until;
     }),
   );
   const filtered = $derived(rows.length !== all.length);
-  const versions = $derived([...new Set(all.map((r) => r.formVersion))].sort((a, b) => b - a));
-  const staleCount = $derived(all.filter((r) => r.formVersion !== file.version).length);
 
   function clearFilters() {
     range = 'all';
     from = to = '';
-    version = 'all';
   }
 
   // ---- ui state ------------------------------------------------------------------------------
@@ -98,10 +91,6 @@
     toast(`Exported ${plural(rows.length, 'response')} as ${format.toUpperCase()}`);
   }
 
-  const path = $derived(store.pathOf(file));
-  const sinceArg = $derived(since ? new Date(since).toISOString().slice(0, 10) : new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10));
-  const cliSince = $derived(range === 'custom' || since ? `--since ${sinceArg}` : '--since 2026-11-21');
-
   onMount(() => {
     const offs = [
       defineShortcut({ keys: 'e', description: 'Open the form builder', group: 'Form', run: () => goto(`/forms/${file.id}/edit`) }),
@@ -130,7 +119,7 @@
   const detailCols = $derived(def ? columnsFor(def, openRow ? [openRow] : []) : []);
 </script>
 
-<svelte:head><title>Responses · {file.name} · folio</title></svelte:head>
+<svelte:head><title>Responses · {file.name} · Folio</title></svelte:head>
 
 <div class="page">
   <header class="head">
@@ -141,19 +130,10 @@
         <Badge tone="accent" count>{all.length}</Badge>
         <span>{all.length === 1 ? 'response' : 'responses'}</span>
         <Badge tone={file.state === 'closed' ? 'neutral' : 'success'} dot>{file.state === 'closed' ? 'Closed' : 'Open'}</Badge>
-        <Badge>v{file.version}</Badge>
         {#if all[0]}<span>Last one {relativeTime(all[0].submittedAt)}</span>{/if}
       </div>
     </div>
     <div class="actions">
-      <Popover variant="ghost" title="For agents" description="The same data from the terminal." align="end">
-        {#snippet trigger()}<Icon icon={Bot} size="sm" />For agents{/snippet}
-        <div class="cli-stack">
-          <CliCommand label="All responses as CSV" command="folio form responses {path} --format csv" />
-          <CliCommand label="One JSON object per line, since a date" command="folio form responses {path} --format jsonl {cliSince}" />
-          <CliCommand label="Stop accepting responses" command="folio form close {path}" />
-        </div>
-      </Popover>
       <Button variant="ghost" icon={Pencil} href="/forms/{file.id}/edit">Edit form</Button>
       <Button variant="ghost" icon={Send} href="/forms/{file.id}/fill">Open fill-in page</Button>
       <Menu label="Export" icon={Download} items={exportItems} onAction={exportAs} />
@@ -170,12 +150,6 @@
       {#snippet actions()}<Button variant="primary" icon={Send} href="/forms/{file.id}/fill">Open fill-in page</Button>{/snippet}
     </EmptyState>
   {:else}
-    {#if staleCount}
-      <Banner tone="info">
-        {plural(staleCount, 'response')} came in on an older version of the form. Columns for questions that were removed are shown in italics.
-      </Banner>
-    {/if}
-
     <div class="bar">
       <Tabs aria-label="Responses view" items={tabs} bind:value={tab} />
       <div class="filters">
@@ -185,16 +159,6 @@
           <span class="to">to</span>
           <div class="f-date"><TextField size="sm" type="date" aria-label="To date" bind:value={to} /></div>
         {/if}
-        {#if versions.length > 1}
-          <div class="f-range">
-            <Select
-              size="sm"
-              aria-label="Form version"
-              options={[{ value: 'all', label: 'All versions' }, ...versions.map((v) => ({ value: String(v), label: `Version ${v}${v === file.version ? ' (current)' : ''}` }))]}
-              bind:value={version}
-            />
-          </div>
-        {/if}
         {#if filtered}
           <span class="count">{rows.length} of {all.length}</span>
           <Button size="sm" variant="ghost" onclick={clearFilters}>Clear</Button>
@@ -203,13 +167,13 @@
     </div>
 
     {#if !rows.length}
-      <EmptyState title="No responses match" description="Try a wider date range or another version.">
+      <EmptyState title="No responses match" description="Try a wider date range.">
         {#snippet actions()}<Button onclick={clearFilters}>Clear filters</Button>{/snippet}
       </EmptyState>
     {:else if tab === 'summary'}
       <ResponseSummary {def} responses={rows} />
     {:else}
-      <ResponseTable {def} responses={rows} allResponses={all} currentVersion={file.version} onopen={show} ondelete={askDelete} />
+      <ResponseTable {def} responses={rows} allResponses={all} onopen={show} ondelete={askDelete} />
     {/if}
   {/if}
 </div>
@@ -218,9 +182,6 @@
   {#if openRow && def}
     <div class="detail">
       <div class="badges">
-        <Badge tone={openRow.formVersion === file.version ? 'neutral' : 'warning'}>
-          Submitted on version {openRow.formVersion}{openRow.formVersion === file.version ? ' (current)' : `, now v${file.version}`}
-        </Badge>
         {#if openRow.shareId}<Badge>via share link</Badge>{/if}
       </div>
       <dl>
@@ -295,14 +256,6 @@
     flex-wrap: wrap;
     gap: var(--space-2);
   }
-  .cli-stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    /* Layout width: room for the longest command. */
-    width: var(--width-form);
-    max-width: 100%;
-  }
   .bar {
     display: flex;
     align-items: center;
@@ -322,7 +275,7 @@
     padding-bottom: var(--space-2);
   }
   .f-range {
-    /* Layout width: fits "Last 24 hours" and "Version 3 (current)". */
+    /* Layout width: fits "Last 24 hours". */
     width: var(--width-tile);
   }
   .f-date {

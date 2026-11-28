@@ -9,9 +9,6 @@ erDiagram
   users ||--o{ files : owns
   folders ||--o{ folders : contains
   folders ||--o{ files : contains
-  files ||--o{ revisions : has
-  files ||--o{ comments : has
-  comments ||--o{ comments : replies
   files ||--o{ form_responses : collects
   shares }o--|| files : "targets (file)"
   shares }o--|| folders : "targets (folder)"
@@ -23,11 +20,9 @@ erDiagram
 | `invites` | id, email, token_hash, note, created_by, expires_at, accepted_at |
 | `api_tokens` | id, user_id, name, token_hash, prefix (shown in lists), last_used_at, expires_at, created_at |
 | `folders` | id, owner_id, parent_id (NOT NULL except the per-user root row), name, description, color, icon, pinned_at, sort, trash_batch_id, created_at, updated_at, deleted_at ([folders.md](folders.md)) |
-| `files` | id, owner_id, folder_id, name, kind, version, hash, size, content_type, description, state (form `open`/`closed`), pinned_at, trash_batch_id, created_at, updated_at, deleted_at |
-| `revisions` | file_id, version, size, hash, author_id \| author_share_id, message, created_at |
-| `shares` | id, token_hash, token_prefix, target_type, target_id, permission (`view`/`comment`/`edit`), label, expires_at, created_by, created_at, revoked_at |
-| `comments` | id, file_id, parent_id, author_user_id \| author_share_id + author_name, body (Markdown), anchor (JSON, nullable), file_version, resolved_at, created_at, updated_at, deleted_at |
-| `form_responses` | id, file_id, form_version, answers (JSON), share_id, submitted_at, meta (JSON: user-agent hash, etc.) |
+| `files` | id, owner_id, folder_id, name, kind, hash (SHA-256 of the content), size, content_type, description, state (form `open`/`closed`), pinned_at, trash_batch_id, created_at, updated_at, updated_by_user_id \| updated_by_share_id, deleted_at |
+| `shares` | id, token_hash, token_prefix, target_type, target_id, permission (`view`/`edit`), label, expires_at, created_by, created_at, revoked_at |
+| `form_responses` | id, file_id, answers (JSON), share_id, submitted_at, meta (JSON: user-agent hash, etc.) |
 
 ## Names, roots and uniqueness
 
@@ -43,13 +38,3 @@ erDiagram
 ## Trash
 
 Trash is a soft delete (`deleted_at`), purged after 30 days by a cron job. For a shared folder with edit permission, a guest delete moves the item to the **owner's** trash ([security.md](security.md)).
-
-## Comment anchors
-
-Anchors are generic JSON so new kinds can add anchors later:
-
-- `{ "type": "lines", "start": 10, "end": 14, "quote": "…" }` (markdown)
-- `{ "type": "cells", "range": "B3:C5" }` (sheet)
-- `{ "type": "element", "id": "abc" }` (excalidraw/drawio, v2)
-
-Anchors are not moved when a file changes. Instead, when `file_version` ≠ the current version, the web UI tries to **re-anchor** a line comment by searching the current text for its `quote`. If the quote is found, the comment is shown at the new lines. Only if it is not found is the comment marked *outdated*. Cell anchors are marked outdated when `file_version` differs and the range is outside the sheet.

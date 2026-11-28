@@ -1,17 +1,17 @@
 <!--
   Share one file or folder with links. Opened with `ui.shareItem(item)`.
-  Simple path: press "Create link" (comment, 7 days, copied to the clipboard). Everything else is visible but optional.
+  Simple path: press "Create link" (view, 7 days, copied to the clipboard). Everything else is visible but optional.
 -->
 <script lang="ts">
   import Copy from '@lucide/svelte/icons/copy';
   import Link from '@lucide/svelte/icons/link';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import { toast } from '@ui-sdk/svelte/toast';
-  import { Badge, Button, ConfirmDialog, CopyField, Dialog, Disclosure, Field, Icon, IconButton, SegmentedControl, TextField } from '#lib/components/index.ts';
+  import { Badge, Button, ConfirmDialog, Dialog, Field, Icon, IconButton, SegmentedControl, TextField } from '#lib/components/index.ts';
   import { store, type Share, type SharePermission } from '#lib/mock/index.ts';
   import { copyText } from './actions.ts';
   import { relativeTime } from './format.ts';
-  import { DAY, cliExpiry, cliShare, expiryLabel, permissionTone, permissions, shareStatus, shareUrl } from './share/share.ts';
+  import { DAY, expiryLabel, permissionTone, permissions, shareStatus, shareUrl } from './share/share.ts';
   import { ui } from './ui.svelte.ts';
 
   const expiries = [
@@ -22,7 +22,7 @@
     { value: 'custom', label: 'Custom' },
   ];
 
-  let permission = $state<SharePermission>('comment');
+  let permission = $state<SharePermission>('view');
   let expiry = $state('7');
   let customDate = $state('');
   let label = $state('');
@@ -42,12 +42,11 @@
     return new Date(Date.now() + Number(expiry) * DAY).toISOString();
   });
   const customInvalid = $derived(expiry === 'custom' && (!customDate || new Date(`${customDate}T23:59:59`).getTime() <= Date.now()));
-  const command = $derived(target ? cliShare(target, permission, cliExpiry(expiresAt), label.trim() || undefined) : '');
 
   // Start every opening from the defaults.
   $effect(() => {
     if (ui.shareOpen) {
-      permission = 'comment';
+      permission = 'view';
       expiry = '7';
       customDate = '';
       label = '';
@@ -143,11 +142,6 @@
         {/each}
       </ul>
     </section>
-
-    <Disclosure title="For agents">
-      <p class="hint">The same link from the CLI. <code>--reuse</code> returns an existing matching link.</p>
-      <CopyField text={command} aria-label="Share command" />
-    </Disclosure>
   </div>
   {#snippet footer()}
     <Button variant="secondary" onclick={() => (ui.shareOpen = false)}>Done</Button>
@@ -239,8 +233,5 @@
   }
   .none:hover {
     background: none;
-  }
-  .hint code {
-    font: var(--type-code);
   }
 </style>

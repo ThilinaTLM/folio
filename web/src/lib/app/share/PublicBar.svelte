@@ -2,7 +2,6 @@
 <script lang="ts">
   import Clock from '@lucide/svelte/icons/clock';
   import Eye from '@lucide/svelte/icons/eye';
-  import MessageSquare from '@lucide/svelte/icons/message-square';
   import Pencil from '@lucide/svelte/icons/pencil';
   import { Badge } from '#lib/components/index.ts';
   import ColorSchemeSwitch from '#lib/components/ColorSchemeSwitch.svelte';
@@ -13,8 +12,8 @@
 
   let { share }: { share: Share } = $props();
 
-  const icons = { view: Eye, comment: MessageSquare, edit: Pencil } as const;
-  const tone = { view: 'neutral', comment: 'info', edit: 'accent' } as const;
+  const icons = { view: Eye, edit: Pencil } as const;
+  const tone = { view: 'neutral', edit: 'accent' } as const;
   const soon = $derived(!!share.expiresAt && new Date(share.expiresAt).getTime() - Date.now() < DAY);
   const owner = $derived(store.user(share.createdBy)?.name ?? 'Someone');
 </script>
@@ -26,7 +25,7 @@
   </div>
   <div class="right">
     <Badge tone={tone[share.permission]} icon={icons[share.permission]}>
-      {share.permission === 'view' ? 'View only' : share.permission === 'comment' ? 'Can comment' : 'Can edit'}
+      {share.permission === 'view' ? 'View only' : 'Can edit'}
     </Badge>
     {#if share.expiresAt}
       <Badge tone={soon ? 'warning' : 'neutral'} icon={Clock}>Expires {expiryLabel(share.expiresAt)}</Badge>

@@ -3,7 +3,7 @@
   import { Banner, Button, EmptyState } from '#lib/components/index.ts';
   import { FormFill } from '#lib/app/forms/index.ts';
   import { store, type FileItem } from '#lib/mock/index.ts';
-  import { Sheet, Trail } from '#lib/canvas/index.ts';
+  import { Sheet } from '#lib/canvas/index.ts';
   import { FileIcon } from '#lib/components/index.ts';
 
   let { file }: { file: FileItem } = $props();
@@ -14,16 +14,13 @@
 
 {#if file?.kind === 'form'}
   <Sheet title="Guest view · {file.name}">
-  {#snippet lead()}<Trail item={file} />{/snippet}
   {#snippet glyph()}<FileIcon kind="form" name={file.name} size={16} />{/snippet}
   <div class="demo">
     <Banner tone="info" title="Guest view preview">
       This is what people see through a share link.
       {#snippet action()}<Button size="sm" href="/forms/{file.id}/edit">Edit form</Button>{/snippet}
     </Banner>
-    {#key file.version}
-      <FormFill form={text} state={file.state} onSubmit={(answers) => void store.submitResponse(file.id, answers)} />
-    {/key}
+    <FormFill form={text} state={file.state} onSubmit={(answers) => void store.submitResponse(file.id, answers)} />
   </div>
   </Sheet>
 {:else}

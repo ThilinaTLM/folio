@@ -13,15 +13,10 @@ function randomString(n: number) {
   return Array.from(bytes, (b) => chars[b % chars.length]).join('');
 }
 
-export const host = () => (typeof location === 'undefined' ? 'folio.example.com' : location.host);
 export const origin = () => (typeof location === 'undefined' ? 'https://folio.example.com' : location.origin);
 
 /** `fol_ab12…` for lists. Seed data uses an older prefix style, normalised here. */
 export const displayPrefix = (prefix: string) => `${prefix.replace(/^fo_live_/, 'fol_')}…`;
-
-/** The ready-to-paste login command (cli.md). */
-export const loginCommand = (token: string) =>
-  `echo '${token}' | folio login --url ${origin()} --token-stdin`;
 
 export const expiryPresets = [
   { value: '7', label: '7 days' },

@@ -7,7 +7,7 @@
   import Download from '@lucide/svelte/icons/download';
   import Eye from '@lucide/svelte/icons/eye';
   import Grid2x2 from '@lucide/svelte/icons/grid-2x2';
-  import History from '@lucide/svelte/icons/history';
+  import Info from '@lucide/svelte/icons/info';
   import Italic from '@lucide/svelte/icons/italic';
   import Link2 from '@lucide/svelte/icons/link-2';
   import List_ from '@lucide/svelte/icons/list';
@@ -47,7 +47,6 @@
 
   const roles = [
     { value: 'viewer', label: 'Viewer' },
-    { value: 'commenter', label: 'Commenter' },
     { value: 'editor', label: 'Editor' },
     { value: 'owner', label: 'Owner', disabled: true },
   ];
@@ -89,7 +88,7 @@
   const pageTabs = [
     { value: 'preview', label: 'Preview', icon: Eye },
     { value: 'source', label: 'Source', icon: Code },
-    { value: 'history', label: 'History', icon: History, count: 12 },
+    { value: 'details', label: 'Details', icon: Info, count: 12 },
     { value: 'locked', label: 'Locked', disabled: true },
   ];
   const panelTabs = [
@@ -310,9 +309,9 @@
         placeholder="What's in this folder?"
       />
       <Textarea
-        label="Comment"
+        label="Note"
         value="Looks great."
-        error="Comments can't be edited after 5 minutes."
+        error="Notes can't be edited after 5 minutes."
       />
     </div>
   </ComponentDoc>
@@ -349,7 +348,7 @@
       <Select
         label="With value"
         options={roles}
-        value="commenter"
+        value="editor"
         description="Owner is disabled."
       />
       <Select label="Error" options={roles} error="Pick a permission." />
@@ -393,7 +392,7 @@
   >
     <div class="grid">
       <div class="stack">
-        <Switch bind:checked={notify}>Notify on comments</Switch>
+        <Switch bind:checked={notify}>Notify on changes</Switch>
         <Switch checked={true} description="Anyone with the link can view.">Link sharing</Switch>
         <Switch checked={true} disabled>On, disabled</Switch>
         <Switch checked={false} disabled>Off, disabled</Switch>
@@ -540,9 +539,9 @@
       <Popover
         triggerLabel="Share settings"
         title="Link sharing"
-        description="Anyone with the link can comment. Expires in 7 days."
+        description="Anyone with the link can edit. Expires in 7 days."
       >
-        <Switch checked={true}>Allow comments</Switch>
+        <Switch checked={true}>Allow editing</Switch>
         <Button size="sm" variant="primary" icon={Link2}>Copy link</Button>
       </Popover>
     </div>
@@ -633,7 +632,7 @@
 
   <ComponentDoc
     title="Drawer"
-    note="A sheet from the edge for a task that needs room: details, settings. Same header, body, footer as Dialog. size: panel (--width-panel, default) or reading (--width-reading, history and diffs)."
+    note="A sheet from the edge for a task that needs room: details, settings. Same header, body, footer as Dialog. size: panel (--width-panel, default) or reading (--width-reading, long text)."
     imports="import {'{'} Drawer {'}'} from '#lib/components/index.ts'"
   >
     <div class="row">
@@ -643,14 +642,14 @@
           <dd>Markdown</dd>
           <dt>Size</dt>
           <dd class="mono">12.4 KB</dd>
-          <dt>Version</dt>
-          <dd class="mono">v4</dd>
+          <dt>Owner</dt>
+          <dd>Thanh Le</dd>
           <dt>Path</dt>
           <dd class="mono">/projects/acme/q3-review.md</dd>
         </dl>
       </Drawer>
       <Drawer size="reading" title="Wide drawer" description="size=&quot;reading&quot;" triggerLabel="Open wide drawer">
-        <p class="hint">Room for a revision list and a diff side by side.</p>
+        <p class="hint">Room for long text or two columns side by side.</p>
       </Drawer>
     </div>
   </ComponentDoc>
@@ -717,7 +716,7 @@
     imports="import {'{'} Banner {'}'} from '#lib/components/index.ts'"
   >
     <div class="stack">
-      <Banner tone="info" title="New version available">Reload to get the latest changes.</Banner>
+      <Banner tone="info" title="Update available">Reload to get the latest changes.</Banner>
       <Banner tone="success" title="Backup finished"
         >Everything is saved to the trash for 30 days.</Banner
       >
@@ -727,7 +726,7 @@
       </Banner>
       {#if banner}
         <Banner tone="danger" title="Sync failed" onclose={() => (banner = false)}>
-          Pull the latest version and try again.
+          Check your connection and try again.
         </Banner>
       {:else}
         <Button size="sm" onclick={() => (banner = true)}>Bring the dismissed banner back</Button>
@@ -741,20 +740,20 @@
     imports="import {'{'} toast {'}'} from '@ui-sdk/svelte/toast'"
   >
     <div class="row">
-      <Button onclick={() => toast('Saved', { description: 'q3-review.md · v4' })}>Default</Button>
+      <Button onclick={() => toast('Saved', { description: 'q3-review.md' })}>Default</Button>
       <Button
         onclick={() => toast('Moved to trash', { action: { label: 'Undo', onAction: () => toast.success('Restored') } })}
         >With action</Button
       >
       <Button icon={Check} onclick={() => toast.success('Link copied')}>Success</Button>
-      <Button onclick={() => toast.info('3 new comments')}>Info</Button>
+      <Button onclick={() => toast.info('3 new files')}>Info</Button>
       <Button
         onclick={() => toast.warning('File is large', { description: 'Previews may be slow.' })}
         >Warning</Button
       >
       <Button
         onclick={() =>
-          toast.error('Version conflict', { description: 'Pull the latest and try again.' })}
+          toast.error('Could not save', { description: 'Check your connection and try again.' })}
         >Error</Button
       >
     </div>
@@ -816,7 +815,7 @@
       <span class="label">agent</span>
       <Badge agent>deploy-bot</Badge>
       <Badge agent>claude</Badge>
-      <span class="hint">Quiet Bot icon + name for agent authors (comments, "updated by", revisions).</span>
+      <span class="hint">Quiet Bot icon + name for agent authors ("updated by", activity).</span>
     </div>
   </ComponentDoc>
 
@@ -847,11 +846,11 @@
 
   <ComponentDoc
     title="CopyField"
-    note="A command or value with a copy button that says Copied inline for a moment (no toast on success). Long values scroll sideways. tone=&quot;warning&quot; frames a one-time secret."
+    note="A value with a copy button that says Copied inline for a moment (no toast on success). Long values scroll sideways. tone=&quot;warning&quot; frames a one-time secret."
     imports="import {'{'} CopyField {'}'} from '#lib/components/index.ts'"
   >
     <div class="stack">
-      <CopyField text="curl -fsSL https://folio.example.dev/install.sh | sh" aria-label="Install command" />
+      <CopyField text="https://folio.example.dev/s/fols_8Kd2Lm4Rt9Vx" aria-label="Share link" />
       <CopyField text="folio_9f2c1a7e4b0d" tone="warning" aria-label="API token" />
     </div>
   </ComponentDoc>
@@ -1026,13 +1025,12 @@
 
   <ComponentDoc
     title="Disclosure"
-    note="A titled section the user can open and close (ui-sdk Collapsible). For secondary detail most people skip, like the share dialog's For agents."
+    note="A titled section the user can open and close (ui-sdk Collapsible). For secondary detail most people skip."
     imports="import {'{'} Disclosure {'}'} from '#lib/components/index.ts'"
   >
     <div class="narrow">
-      <Disclosure title="For agents">
-        <p class="hint">The same link from the CLI.</p>
-        <CopyField text="folio share /inbox/report.md --reuse" aria-label="Share command" />
+      <Disclosure title="Advanced options">
+        <p class="hint">Rarely needed settings go here.</p>
       </Disclosure>
     </div>
   </ComponentDoc>

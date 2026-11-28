@@ -5,35 +5,21 @@
   Not virtualised: the mock sheets are tens of rows; a real one would window the <tbody>.
 -->
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
-  import MessageSquarePlus from '@lucide/svelte/icons/message-square-plus';
+  import { tick } from 'svelte';
   import Rows3 from '@lucide/svelte/icons/rows-3';
   import Columns3 from '@lucide/svelte/icons/columns-3';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
   import ArrowDownToLine from '@lucide/svelte/icons/arrow-down-to-line';
   import ArrowRightToLine from '@lucide/svelte/icons/arrow-right-to-line';
-  import { Button, IconButton, Kbd, Separator } from '#lib/components/index.ts';
-  import { colName, inBox, parseRange, rangeRef, type Box, type Sel } from './anchors.ts';
+  import { IconButton } from '#lib/components/index.ts';
+  import { colName, inBox, rangeRef, type Box } from './cells.ts';
   import { parseCsv, toCsv } from './csv.ts';
 
   let {
     value = $bindable(''),
     editable = false,
-    selection = $bindable(null),
-    ranges = [],
-    active = null,
-    reveal = 0,
-    oncomment,
   }: {
     value?: string;
     editable?: boolean;
-    selection?: Sel | null;
-    /** A1 ranges of open threads. */
-    ranges?: string[];
-    /** The selected thread's range. */
-    active?: string | null;
-    reveal?: number;
-    oncomment?: () => void;
   } = $props();
 
   const grid = $derived(parseCsv(value));
@@ -55,17 +41,10 @@
     cur ? { r1: Math.min(cur.ar, cur.fr), c1: Math.min(cur.ac, cur.fc), r2: Math.max(cur.ar, cur.fr), c2: Math.max(cur.ac, cur.fc) } : null,
   );
   const ref = $derived(box ? rangeRef(box) : null);
-  const commented = $derived(ranges.map(parseRange).filter((b): b is Box => !!b));
-  const activeBox = $derived(active ? parseRange(active) : null);
 
   function setCur(next: Cur | null) {
     cur = next;
-    selection = next ? { type: 'cells', range: rangeRef({ r1: Math.min(next.ar, next.fr), c1: Math.min(next.ac, next.fc), r2: Math.max(next.ar, next.fr), c2: Math.max(next.ac, next.fc) }) } : null;
   }
-  // The parent clears the selection after a comment is posted.
-  $effect(() => {
-    if (selection === null && untrack(() => cur)) cur = null;
-  });
 
   const cell = (r: number, c: number) => grid[r]?.[c] ?? '';
   const isNum = (v: string) => /^-?[\d,]*\.?\d+%?$/.test(v.trim());
@@ -153,13 +132,6 @@
     node.focus();
     node.setSelectionRange(node.value.length, node.value.length);
   }
-
-  $effect(() => {
-    void reveal;
-    const b = activeBox;
-    if (!b) return;
-    tick().then(() => scroller?.querySelector(`[data-r="${b.r1}"][data-c="${b.c1}"]`)?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }));
-  });
 </script>
 
 <svelte:window onpointerup={() => (dragging = false)} />
@@ -181,9 +153,7 @@
       <IconButton size="sm" icon={ArrowRightToLine} label="Add column right" onclick={addCol} />
       <IconButton size="sm" icon={Rows3} label="Remove row" disabled={!cur || nRows < 2} onclick={delRows} />
       <IconButton size="sm" icon={Columns3} label="Remove column" disabled={!cur || nCols < 2} onclick={delCols} />
-      <Separator orientation="vertical" />
     {/if}
-    <Button size="sm" icon={MessageSquarePlus} disabled={!cur} onclick={oncomment}>Comment <Kbd>c</Kbd></Button>
   </div>
 
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -230,8 +200,6 @@
                 data-num={r > 0 && isNum(v) ? '' : undefined}
                 data-sel={box && inBox(box, r, c) ? '' : undefined}
                 data-focus={cur && cur.fr === r && cur.fc === c ? '' : undefined}
-                data-commented={commented.some((b) => inBox(b, r, c)) ? '' : undefined}
-                data-active={activeBox && inBox(activeBox, r, c) ? '' : undefined}
                 aria-selected={box && inBox(box, r, c) ? 'true' : undefined}
                 onpointerdown={(e) => down(e, r, c)}
                 onpointerenter={() => enter(r, c)}
@@ -381,15 +349,8 @@
     background: var(--color-accent-subtle);
     color: var(--color-accent-text);
   }
-  td[data-commented] {
-    background: var(--color-warning-subtle);
-  }
   td[data-sel] {
     background: var(--color-accent-subtle);
-  }
-  td[data-active] {
-    background: var(--color-warning-subtle);
-    box-shadow: inset 0 0 0 1px var(--color-warning);
   }
   td[data-focus] {
     box-shadow: inset 0 0 0 2px var(--color-accent); /* 2px = focus ring width */

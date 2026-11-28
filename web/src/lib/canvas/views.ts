@@ -43,7 +43,7 @@ const pages: Record<string, Page> = {
   '/trash': { title: 'Trash', icon: Trash2, size: 'wide', component: Trash },
   '/admin': { title: 'Admin', icon: ShieldCheck, size: 'wide', component: Admin },
 };
-const sections = ['profile', 'password', 'tokens', 'agent', 'appearance'];
+const sections = ['profile', 'password', 'tokens', 'appearance'];
 
 /** Resolves an app URL (`/files/a/b.md?edit`, `/settings/tokens`). `null` for URLs outside the app. */
 export function resolveView(href: string): ({ type: 'folder'; folderId: string } | ({ type: 'window' } & View)) | null {

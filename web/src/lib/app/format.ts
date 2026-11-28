@@ -3,7 +3,7 @@ import type { Item } from '#lib/mock/index.ts';
 
 const UNITS = ['B', 'KB', 'MB', 'GB'];
 
-/** `2.4 MB`. Uses 1024 steps like the CLI. */
+/** `2.4 MB`. Uses 1024 steps. */
 export function formatSize(bytes: number): string {
   let n = bytes;
   let u = 0;

@@ -27,7 +27,7 @@ Folders are the main way to organize things in Folio. People and agents use the 
 |---|---|
 | Create | `mkdir -p` creates missing parents. `push --create-parents` does the same for files |
 | Rename / move | Moves the whole subtree in one D1 update (only the folder row changes). A move into its own subtree is rejected with 409 (cycle check). A name clash returns 409 / exit 4 |
-| Copy | Copies the subtree. Blobs are referenced by version key, so file copies only need new rows plus one R2 put per file |
+| Copy | Copies the subtree: new rows plus one R2 put per file (the R2 binding has no copy) |
 | Trash | Trashing a folder trashes its subtree as one unit, and restoring it brings back the whole unit. If the original parent is gone, it is restored to the root. Items trashed on their own earlier stay in the trash |
 | Share | A folder share link covers everything under it, including items added later ([security.md](security.md)) |
 | Download | `pull -r` in the CLI. In the web UI, a zip built in the Worker as a stream, limited to 100 MB for v1 |
@@ -36,7 +36,7 @@ Folders are the main way to organize things in Folio. People and agents use the 
 
 - **Folder view** (`/files/<path>`): the folder graph (see [canvas.md](canvas.md)). The folder is the focus node, its ancestors run left, sibling folders hang off the parent, children fan out right (pinned first, then folders, then files). Count bubbles peek into a subfolder; ⇧/⌘-click selects for move, trash and share.
 - **Moving:** *Move to…* (a Command palette that searches folders).
-- **Empty folder:** shows `folio push` and upload hints, because agents and people both fill folders.
+- **Empty folder:** shows the upload and new-file actions, plus a line saying agents can publish here too. No CLI commands are shown in the UI.
 
 ## CLI
 

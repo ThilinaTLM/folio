@@ -5,17 +5,18 @@
  *   tl ─────────── tc (prompt) ─────────── tr
  *   │                                       │
  *   │               content                 │
- *   │                                       │
- *   bl ─────────────── bc ──────────────── br
+ *   │                                       ┃ dock
+ *   bl ──────────────────────────────────── br
  *
- * Screens place islands with `<Island at="bc">…</Island>` (Island.svelte). Several islands in one slot stack
- * by `order`, nearest the edge first. `stage.hush()` fades the islands while the user reads (scrolls); any
- * pointer movement brings them back.
+ * Screens place islands with `<Island at="br">…</Island>` (Island.svelte). Several islands in one slot stack
+ * by `order`, nearest the edge first: in a column in tl/tr/bl, in a row (bottom-aligned) in br, so the
+ * vertical dock (order 0) stands in the corner with smaller bars (zoom, minimised windows) beside it.
+ * `stage.hush()` fades the islands while the user reads (scrolls); any pointer movement brings them back.
  */
 import type { Snippet } from 'svelte';
 
-export type Slot = 'tl' | 'tc' | 'tr' | 'bl' | 'bc' | 'br';
-export const slots: Slot[] = ['tl', 'tc', 'tr', 'bl', 'bc', 'br'];
+export type Slot = 'tl' | 'tc' | 'tr' | 'bl' | 'br';
+export const slots: Slot[] = ['tl', 'tc', 'tr', 'bl', 'br'];
 
 export interface IslandEntry {
   key: symbol;
@@ -50,5 +51,5 @@ class Stage {
 
 export const stage = new Stage();
 
-/** Tooltips open away from the edge their island sits on. */
-export const tipSide = (slot: Slot): 'top' | 'bottom' => (slot[0] === 'b' ? 'top' : 'bottom');
+/** Tooltips open away from the edge their island sits on (the bottom-right dock is a column: to the left). */
+export const tipSide = (slot: Slot): 'top' | 'bottom' | 'left' => (slot === 'br' ? 'left' : slot[0] === 'b' ? 'top' : 'bottom');

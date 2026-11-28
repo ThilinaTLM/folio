@@ -6,7 +6,7 @@
   import Download from '@lucide/svelte/icons/download';
   import FileIcon, { subtypeOf } from '#lib/components/FileIcon.svelte';
   import { Button, EmptyState } from '#lib/components/index.ts';
-  import { download, copyText } from '#lib/app/actions.ts';
+  import { download } from '#lib/app/actions.ts';
   import { formatSize } from '#lib/app/format.ts';
   import { store, type FileItem } from '#lib/mock/index.ts';
 
@@ -47,7 +47,6 @@
       {#snippet illustration()}<FileIcon kind="file" name={file.name} size={48} />{/snippet}
       {#snippet actions()}
         <Button variant="primary" icon={Download} onclick={() => download([file])}>Download</Button>
-        <Button onclick={() => copyText(`folio pull ${store.pathOf(file)}`, 'command')}>Copy folio pull command</Button>
       {/snippet}
     </EmptyState>
   </div>

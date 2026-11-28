@@ -1,22 +1,13 @@
 <!--
-  Create an API token: name + expiry, then the one-time reveal with the ready-to-paste login command.
-  Used on Settings > API tokens and inline in Agent setup.
+  Create an API token: name + expiry, then the one-time reveal of the secret.
+  Used on Settings > API tokens.
 -->
 <script lang="ts">
   import Plus from '@lucide/svelte/icons/plus';
   import { Banner, Button, CopyField, Dialog, Select, TextField } from '#lib/components/index.ts';
-  import { createToken, expiryPresets, loginCommand } from './account.svelte.ts';
+  import { createToken, expiryPresets } from './account.svelte.ts';
 
-  let {
-    open = $bindable(false),
-    defaultName = '',
-    oncreated,
-  }: {
-    open?: boolean;
-    defaultName?: string;
-    /** Called when the token is created (the secret is still on screen). */
-    oncreated?: (secret: string) => void;
-  } = $props();
+  let { open = $bindable(false) }: { open?: boolean } = $props();
 
   let name = $state('');
   let expiry = $state<string | null>('90');
@@ -26,7 +17,7 @@
   // Fresh form every time the dialog opens.
   $effect(() => {
     if (open) {
-      name = defaultName;
+      name = '';
       expiry = '90';
       secret = null;
       error = undefined;
@@ -41,7 +32,6 @@
     }
     const res = createToken(name, expiry ?? '90');
     secret = res.secret;
-    oncreated?.(res.secret);
   }
 </script>
 
@@ -51,7 +41,7 @@
   title={secret ? 'Copy your token now' : 'Create API token'}
   description={secret
     ? undefined
-    : 'Tokens let the CLI and agents act as you. You can revoke one at any time.'}
+    : 'Tokens let scripts and agents act as you. You can revoke one at any time.'}
 >
   {#if secret}
     <div class="stack">
@@ -61,10 +51,6 @@
       <div class="group">
         <span class="cap">Token</span>
         <CopyField text={secret} tone="warning" aria-label="API token" />
-      </div>
-      <div class="group">
-        <span class="cap">Log in with the CLI</span>
-        <CopyField text={loginCommand(secret)} aria-label="Login command" />
       </div>
     </div>
   {:else}

@@ -15,8 +15,8 @@ export { default as Windows } from './Windows.svelte';
 export { wm, type Win, type WinState } from './wm.svelte.ts';
 // Controls
 export { default as Tool } from './Tool.svelte';
+export { default as WindowGlyph } from './WindowGlyph.svelte';
 export { default as Prompt } from './Prompt.svelte';
-export { default as Trail } from './Trail.svelte';
 export { default as Places } from './Places.svelte';
 // Content
 export { default as Graph } from './Graph.svelte';

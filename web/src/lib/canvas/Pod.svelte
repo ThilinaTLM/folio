@@ -1,7 +1,8 @@
 <!--
   The floating surface every island is drawn on: a rounded, slightly translucent bar.
     <Pod>…Tools…</Pod>            a row of tools
-    <Pod shape="panel">…</Pod>    a taller card (comments, details)
+    <Pod shape="panel">…</Pod>    a taller card (README, details)
+    <Pod orientation="vertical">  a column of tools (the dock, bottom right); a row again on phones
   `tone="accent"` tints it (selection mode).
 -->
 <script lang="ts">
@@ -9,12 +10,21 @@
 
   let {
     shape = 'bar',
+    orientation = 'horizontal',
     tone,
     label,
     children,
-  }: { shape?: 'bar' | 'panel'; tone?: 'accent'; label?: string; children: Snippet } = $props();
+  }: { shape?: 'bar' | 'panel'; orientation?: 'horizontal' | 'vertical'; tone?: 'accent'; label?: string; children: Snippet } = $props();
 </script>
 
-<div class="pod" data-shape={shape} data-tone={tone} role={shape === 'bar' ? 'toolbar' : 'region'} aria-label={label}>
+<div
+  class="pod"
+  data-shape={shape}
+  data-orientation={shape === 'bar' ? orientation : undefined}
+  data-tone={tone}
+  role={shape === 'bar' ? 'toolbar' : 'region'}
+  aria-orientation={shape === 'bar' ? orientation : undefined}
+  aria-label={label}
+>
   {@render children()}
 </div>

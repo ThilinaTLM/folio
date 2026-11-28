@@ -18,7 +18,6 @@ import Pencil from '@lucide/svelte/icons/pencil';
 import Pin from '@lucide/svelte/icons/pin';
 import PinOff from '@lucide/svelte/icons/pin-off';
 import Share2 from '@lucide/svelte/icons/share-2';
-import Terminal from '@lucide/svelte/icons/terminal';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import { plural } from './format.ts';
 import { ui } from './ui.svelte.ts';
@@ -56,8 +55,6 @@ export async function copyText(text: string, what: string) {
 }
 
 export const copyPath = (item: Item) => copyText(store.pathOf(item), 'path');
-export const pullCommand = (item: Item) =>
-  `folio pull ${store.pathOf(item)}${item.type === 'folder' ? ' -r' : ''}`;
 
 export function download(items: Item[]) {
   toast(items.length === 1 ? `Preparing “${items[0].name}”…` : `Preparing a zip of ${plural(items.length, 'item')}…`, {
@@ -98,13 +95,7 @@ export function itemMenu(items: Item[]): MenuEntry[] {
         } as MenuEntry]
       : []),
     { type: 'separator' },
-    ...(one
-      ? [
-          { value: 'copy-path', label: 'Copy path', icon: Copy },
-          { value: 'copy-pull', label: 'Copy folio pull command', icon: Terminal },
-          { type: 'separator' } as MenuEntry,
-        ]
-      : []),
+    ...(one ? [{ value: 'copy-path', label: 'Copy path', icon: Copy } as MenuEntry, { type: 'separator' } as MenuEntry] : []),
     { value: 'trash', label: 'Move to trash', icon: Trash2, danger: true, shortcut: 'delete' },
   ];
 }
@@ -125,7 +116,6 @@ export function runItemAction(value: string, items: Item[]) {
     case 'pin': return setPinned(items, true);
     case 'unpin': return setPinned(items, false);
     case 'copy-path': return void copyPath(one);
-    case 'copy-pull': return void copyText(pullCommand(one), 'command');
     case 'trash': return trashItems(items);
   }
 }

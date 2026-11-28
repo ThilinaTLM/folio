@@ -1,16 +1,15 @@
 <!--
   Static preview for excalidraw and drawio. The real editors (a lazy-loaded React island and the
   self-hosted draw.io embed) come later; this draws a small SVG from the file name so the page
-  looks finished, with comment pins for element anchors.
+  looks finished.
 -->
 <script lang="ts">
   import PencilRuler from '@lucide/svelte/icons/pencil-ruler';
-  import MessageCircle from '@lucide/svelte/icons/message-circle';
   import { Button, Dialog } from '#lib/components/index.ts';
   import type { FileItem } from '#lib/mock/index.ts';
   import { kindName } from '#lib/app/format.ts';
 
-  let { file, pins = [], onpin }: { file: FileItem; pins?: { id: string; resolved: boolean }[]; onpin?: (id: string) => void } = $props();
+  let { file }: { file: FileItem } = $props();
 
   const hand = $derived(file.kind === 'excalidraw');
   let dialog = $state(false);
@@ -25,7 +24,6 @@
   const edges: [number, number][] = [[0, 1], [1, 2], [1, 3], [2, 4], [3, 4]];
   const W = 160; // node size in the SVG's own units
   const H = 72;
-  const pinFor = (id: string) => pins.find((p) => p.id === id);
 </script>
 
 <div class="diagram">
@@ -50,21 +48,6 @@
           <rect x={n.x} y={n.y} width={W} height={H} rx={hand ? 14 : 6} />
           <text x={n.x + W / 2} y={n.y + H / 2} text-anchor="middle" dominant-baseline="central">{n.label}</text>
         </g>
-        {@const p = pinFor(n.id)}
-        {#if p}
-          <g
-            class="pin"
-            role="button"
-            tabindex="0"
-            aria-label="Comment on {n.label}"
-            data-resolved={p.resolved ? '' : undefined}
-            onclick={() => onpin?.(n.id)}
-            onkeydown={(e) => e.key === 'Enter' && onpin?.(n.id)}
-            transform="translate({n.x + W - 6} {n.y - 6})">
-            <circle r="12" />
-            <text text-anchor="middle" dominant-baseline="central">1</text>
-          </g>
-        {/if}
       {/each}
     </svg>
   </div>
@@ -81,7 +64,6 @@
     {hand
       ? 'Excalidraw is a React component, so the app will mount it in a small isolated island, lazy-loaded on this page only.'
       : 'draw.io will be embedded from a self-hosted copy, so diagrams never leave your server.'}
-    Until then, edit it with the CLI: <code>folio pull</code>, change the file, then <code>folio push</code>.
   </p>
   {#snippet footer()}
     <Button variant="primary" onclick={() => (dialog = false)}>Got it</Button>
@@ -141,23 +123,6 @@
   }
   [data-style='hand'] .node text {
     font-family: var(--font-display);
-  }
-  .pin {
-    cursor: pointer;
-  }
-  .pin circle {
-    fill: var(--color-accent);
-    stroke: var(--color-surface);
-    stroke-width: 2px;
-  }
-  .pin text {
-    fill: var(--color-accent-fg);
-    font: var(--type-caption);
-    font-size: 13px;
-    font-weight: var(--weight-strong);
-  }
-  .pin[data-resolved] circle {
-    fill: var(--color-fg-subtle);
   }
   .foot {
     display: flex;

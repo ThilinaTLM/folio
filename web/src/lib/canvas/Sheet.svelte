@@ -8,8 +8,9 @@
       {#snippet actions()}<Tool icon={…} label="Empty trash" side="bottom" … />{/snippet}
       …content…
     </Sheet>
-  Header: lead (e.g. a Trail) · glyph · title · actions · previous/next · minimise · maximise · close.
-  `aside` is a side column (comments). `onclose` replaces the default close (e.g. to confirm unsaved changes).
+  Header: glyph · title · meta (e.g. a save state) · actions · previous/next · minimise · maximise · close.
+  No breadcrumb: the title is the window's name; the prompt says where it lives.
+  `onclose` replaces the default close (e.g. to confirm unsaved changes).
   Keys, while focused: esc close (unless `canEscape` says no) · f maximise · m minimise · alt+← / alt+→ snap ·
   j / k next / previous (with `prev` / `next`).
 -->
@@ -29,25 +30,18 @@
 
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
-  import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import Copy from '@lucide/svelte/icons/copy';
-  import Search from '@lucide/svelte/icons/search';
   import { ui } from '#lib/app/ui.svelte.ts';
-  import Minus from '@lucide/svelte/icons/minus';
-  import Square from '@lucide/svelte/icons/square';
-  import X from '@lucide/svelte/icons/x';
   import { defineShortcuts } from '#lib/app/shortcuts.ts';
   import { stage } from './stage.svelte.ts';
   import Tool from './Tool.svelte';
+  import WindowGlyph from './WindowGlyph.svelte';
   import { wm, type Rect, type WinState } from './wm.svelte.ts';
 
   let {
     title,
     glyph,
-    lead,
+    meta,
     actions,
-    aside,
     children,
     size = 'reading',
     onclose,
@@ -57,9 +51,9 @@
   }: {
     title: string;
     glyph?: Snippet;
-    lead?: Snippet;
+    /** Quiet text right after the title, e.g. "Saved". */
+    meta?: Snippet;
     actions?: Snippet;
-    aside?: Snippet;
     children: Snippet;
     /** Body padding: roomy for reading, tighter for tables, sheets and diagrams. */
     size?: 'reading' | 'wide';
@@ -108,7 +102,7 @@
     defineShortcuts([
       { keys: 'escape', description: 'Close the window', group: 'Window', when: () => focused && canEscape(), run: close },
       { keys: 'f', description: 'Maximise or restore', group: 'Window', when: () => focused && !wm.narrow, run: () => wm.toggleMax(id) },
-      { keys: 'm', description: 'Minimise to the dock', group: 'Window', when: () => focused, run: () => wm.minimize(id) },
+      { keys: 'm', description: 'Minimise to the corner tray', group: 'Window', when: () => focused, run: () => wm.minimize(id) },
       { keys: 'alt+arrowleft', description: 'Snap to the left half', group: 'Window', when: () => focused && !wm.narrow, run: (e) => (e.preventDefault(), wm.snap(id, 'left')) },
       { keys: 'alt+arrowright', description: 'Snap to the right half', group: 'Window', when: () => focused && !wm.narrow, run: (e) => (e.preventDefault(), wm.snap(id, 'right')) },
       { keys: 'k', description: 'Previous', group: 'Window', when: () => focused && !!prev, run: () => prev?.go() },
@@ -202,34 +196,45 @@
       onpointercancel={end}
       ondblclick={(e) => !(e.target as Element).closest('button, a') && !wm.narrow && wm.toggleMax(id)}
     >
-      {#if lead}<span class="lead">{@render lead()}</span>{/if}
       {#if glyph}<span class="glyph">{@render glyph()}</span>{/if}
-      <h1 id={titleId}>{title}</h1>
+      <span class="name">
+        <h1 id={titleId}>{title}</h1>
+        {#if meta}<span class="meta">{@render meta()}</span>{/if}
+      </span>
       <span class="tools">
         {#if actions}{@render actions()}{/if}
         {#if prev || next}
-          <span class="nav">
-            <span class="sep"></span>
-            <Tool icon={ChevronLeft} label={prev ? prev.label : 'Nothing before this'} hint="Previous" shortcut="k" side="bottom" size="sm" disabled={!prev} onclick={() => prev?.go()} />
-            <Tool icon={ChevronRight} label={next ? next.label : 'Nothing after this'} hint="Next" shortcut="j" side="bottom" size="sm" disabled={!next} onclick={() => next?.go()} />
+          <span class="wnav">
+            <Tool label={prev ? prev.label : 'Nothing before this'} hint="Previous" shortcut="k" side="bottom" size="sm" disabled={!prev} onclick={() => prev?.go()}>
+              {#snippet glyph()}<WindowGlyph name="prev" />{/snippet}
+            </Tool>
+            <Tool label={next ? next.label : 'Nothing after this'} hint="Next" shortcut="j" side="bottom" size="sm" disabled={!next} onclick={() => next?.go()}>
+              {#snippet glyph()}<WindowGlyph name="next" />{/snippet}
+            </Tool>
           </span>
         {/if}
-        <span class="sep"></span>
         <span class="wctl">
           {#if full}
-            <Tool icon={Search} label="Go to… or do…" hint="The prompt, over this window" shortcut="mod+k" side="bottom" size="sm" onclick={() => (ui.palette = true)} />
+            <Tool label="Go to… or do…" hint="The prompt, over this window" shortcut="mod+k" side="bottom" size="sm" onclick={() => (ui.palette = true)}>
+              {#snippet glyph()}<WindowGlyph name="search" />{/snippet}
+            </Tool>
           {/if}
-          <Tool icon={Minus} label="Minimise" hint="Keep it in the dock" shortcut="m" side="bottom" size="sm" onclick={() => wm.minimize(id)} />
+          <Tool label="Minimise" hint="Tuck it into the corner" shortcut="m" side="bottom" size="sm" onclick={() => wm.minimize(id)}>
+            {#snippet glyph()}<WindowGlyph name="min" />{/snippet}
+          </Tool>
           {#if !wm.narrow}
-            <Tool icon={mode === 'max' ? Copy : Square} label={mode === 'max' ? 'Restore' : 'Maximise'} hint="Or double-click the header; drag to an edge to snap" shortcut="f" side="bottom" size="sm" onclick={() => wm.toggleMax(id)} />
+            <Tool label={mode === 'max' ? 'Restore' : 'Maximise'} hint="Or double-click the header; drag to an edge to snap" shortcut="f" side="bottom" size="sm" onclick={() => wm.toggleMax(id)}>
+              {#snippet glyph()}<WindowGlyph name={mode === 'max' ? 'restore' : 'max'} />{/snippet}
+            </Tool>
           {/if}
-          <Tool icon={X} label="Close" shortcut="escape" side="bottom" size="sm" onclick={close} />
+          <Tool label="Close" shortcut="escape" side="bottom" size="sm" tone="danger" onclick={close}>
+            {#snippet glyph()}<WindowGlyph name="close" />{/snippet}
+          </Tool>
         </span>
       </span>
     </header>
     <div class="frame">
       <div class="body" data-bare onscroll={() => stage.hush()}>{@render children()}</div>
-      {#if aside}<aside class="aside">{@render aside()}</aside>{/if}
     </div>
     {#if mode === 'normal' && !wm.narrow}
       {#each edges as edge (edge)}
@@ -300,18 +305,26 @@
   .window[data-state='right'] .head {
     cursor: default;
   }
-  .lead,
   .glyph,
-  .tools,
-  .wctl,
-  .nav {
+  .tools {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
     flex: none;
   }
-  h1 {
+  .glyph {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    justify-content: center;
+  }
+  .name {
+    display: flex;
     flex: 1;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  h1 {
     min-width: 0;
     margin: 0;
     overflow: hidden;
@@ -319,11 +332,9 @@
     white-space: nowrap;
     font: var(--type-label);
   }
-  .tools .sep {
-    width: 1px;
-    height: var(--icon-sm);
-    margin-inline: var(--space-1);
-    background: var(--color-border);
+  .meta {
+    display: inline-flex;
+    flex: none;
   }
 
   .frame {
@@ -345,14 +356,6 @@
   .window[data-size='reading'] .body > :global(*) {
     max-width: var(--width-reading);
     margin-inline: auto;
-  }
-  .aside {
-    display: flex;
-    flex-direction: column;
-    flex: none;
-    width: var(--width-panel);
-    min-height: 0;
-    border-inline-start: 1px solid var(--color-border);
   }
 
   .grip {
@@ -426,14 +429,7 @@
     .frame {
       flex-direction: column;
     }
-    .aside {
-      width: auto;
-      max-height: 50%;
-      border-inline-start: 0;
-      border-top: 1px solid var(--color-border);
-    }
-    .lead,
-    .nav {
+    .wnav {
       display: none;
     }
     .head {

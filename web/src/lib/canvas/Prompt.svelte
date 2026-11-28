@@ -5,7 +5,6 @@
 -->
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import Bot from '@lucide/svelte/icons/bot';
   import Copy from '@lucide/svelte/icons/copy';
   import FilePlus from '@lucide/svelte/icons/file-plus';
   import FolderPlus from '@lucide/svelte/icons/folder-plus';
@@ -42,14 +41,13 @@
   const globals: Record<string, Act> = {
     'act:new-folder': { label: 'New folder', icon: FolderPlus, keywords: ['create', 'mkdir'], shortcut: 'n', run: () => ui.newFolder() },
     'act:new-doc': { label: 'New document', icon: FilePlus, keywords: ['markdown', 'create', 'write'], run: newDocument },
-    'act:upload': { label: 'Upload files', icon: Upload, keywords: ['push', 'add'], shortcut: 'u', run: uploadFiles },
+    'act:upload': { label: 'Upload files', icon: Upload, keywords: ['add'], shortcut: 'u', run: uploadFiles },
     'act:files': { label: 'Go home', icon: Home, keywords: ['root', 'my files'], shortcut: 'g h', run: () => goto('/files') },
     'act:recent': { label: 'Recent', icon: Clock, keywords: ['changed', 'latest'], shortcut: 'g r', run: () => goto('/recent') },
     'act:shared': { label: 'Shared links', icon: Link, keywords: ['shares', 'links'], shortcut: 'g s', run: () => goto('/shared') },
     'act:trash': { label: 'Trash', icon: Trash2, keywords: ['deleted', 'restore'], shortcut: 'g t', run: () => goto('/trash') },
     'act:settings': { label: 'Settings', icon: SettingsIcon, keywords: ['profile', 'account', 'password'], run: () => goto('/settings') },
     'act:tokens': { label: 'API tokens', icon: KeyRound, keywords: ['token', 'key', 'bearer', 'fol_'], run: () => goto('/settings/tokens') },
-    'act:agent': { label: 'Agent setup', icon: Bot, keywords: ['cli', 'folio', 'install', 'claude', 'skill'], shortcut: 'g a', run: () => goto('/settings/agent') },
     'act:admin': { label: 'Admin', icon: ShieldCheck, keywords: ['users', 'invites', 'storage'], run: () => goto('/admin') },
     'act:theme': { label: 'Toggle theme', icon: SunMoon, keywords: ['dark', 'light', 'appearance'], run: toggleTheme },
     'act:copy-path': { label: 'Copy path', icon: Copy, keywords: ['pwd'], run: () => void copyText(store.pathOf(here), 'path') },

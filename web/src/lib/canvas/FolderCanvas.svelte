@@ -1,8 +1,8 @@
 <!--
   A folder on the canvas: the graph, plus islands that appear only when they apply:
-    bc  dock: create, share, more; with a selection it turns into the selection's tools
+    br  the dock, a column in the corner: create, share, more; with a selection it turns into the selection's
+        tools. Zoom and recentre sit beside it (after you pan or zoom)
     bl  README note (when the folder has one) and agent activity (an agent changed something today)
-    br  zoom and recentre (after you pan or zoom)
     tr  link status (when the folder is shared)
 -->
 <script lang="ts">
@@ -11,6 +11,7 @@
   import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
   import BookOpen from '@lucide/svelte/icons/book-open';
   import Bot from '@lucide/svelte/icons/bot';
+  import Copy from '@lucide/svelte/icons/copy';
   import Download from '@lucide/svelte/icons/download';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
   import FilePlus from '@lucide/svelte/icons/file-plus';
@@ -22,13 +23,12 @@
   import PinOff from '@lucide/svelte/icons/pin-off';
   import Plus from '@lucide/svelte/icons/plus';
   import Share2 from '@lucide/svelte/icons/share-2';
-  import Terminal from '@lucide/svelte/icons/terminal';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Upload from '@lucide/svelte/icons/upload';
   import X from '@lucide/svelte/icons/x';
   import type { MenuEntry } from '#lib/components/index.ts';
   import Markdown from '#lib/app/Markdown.svelte';
-  import { copyText, download, itemMenu, pullCommand, runItemAction, setPinned, trashItems, uploadFiles } from '#lib/app/actions.ts';
+  import { download, itemMenu, runItemAction, setPinned, trashItems, uploadFiles } from '#lib/app/actions.ts';
   import { relativeTime } from '#lib/app/format.ts';
   import { registerActions } from '#lib/app/palette-actions.svelte.ts';
   import { defineShortcuts, type ShortcutDef } from '#lib/app/shortcuts.ts';
@@ -79,7 +79,7 @@
   const onNew = (v: string) => (v === 'folder' ? ui.newFolder(folder.id) : v === 'doc' ? newDocument() : uploadFiles());
 
   const folderMenu = $derived<MenuEntry[]>(
-    isRoot ? [{ value: 'copy-path', label: 'Copy path', icon: Terminal }] : itemMenu([folder]).filter((e) => !('value' in e) || !['open', 'share', 'download'].includes(e.value)),
+    isRoot ? [{ value: 'copy-path', label: 'Copy path', icon: Copy }] : itemMenu([folder]).filter((e) => !('value' in e) || !['open', 'share', 'download'].includes(e.value)),
   );
   function onFolderMenu(v: string) {
     if (v === 'trash') {
@@ -118,7 +118,6 @@
   onMount(() =>
     registerActions(() => !active ? [] : [
       { id: 'canvas:share', label: 'Share this folder…', icon: Share2, run: () => ui.shareItem(folder), when: () => !isRoot },
-      { id: 'canvas:pull', label: 'Copy folio pull command', icon: Terminal, run: () => void copyText(pullCommand(folder), 'command') },
       { id: 'canvas:readme', label: readmeOpen ? 'Hide README' : 'Read the README', icon: BookOpen, shortcut: 'r', run: () => (readmeOpen = !readmeOpen), when: () => !!readmeText },
       { id: 'canvas:recenter', label: 'Recentre the view', icon: LocateFixed, shortcut: '0', run: () => graph?.recenter() },
     ]),
@@ -134,35 +133,34 @@
 </Graph>
 
 {#if active}
-<!-- bottom centre: the dock, or the selection's tools -->
+<!-- bottom right: the dock (a column), or the selection's tools -->
 {#if picked.length}
-  <Island at="bc" id="selection" steady>
-    <Pod tone="accent" label="Selection">
+  <Island at="br" id="selection" steady>
+    <Pod tone="accent" orientation="vertical" label="Selection">
       <span class="count" aria-live="polite">{picked.length}</span>
       {#if picked.length === 1}
-        <Tool icon={Share2} label="Share" hint="Create a link for {picked[0].name}" onclick={() => ui.shareItem(picked[0])} />
+        <Tool icon={Share2} label="Share" hint="Create a link for {picked[0].name}" side="left" onclick={() => ui.shareItem(picked[0])} />
       {/if}
-      <Tool icon={ArrowRightLeft} label="Move" hint="Move to another folder" onclick={() => ui.moveItems(picked)} />
-      <Tool icon={allPinned ? PinOff : Pin} label={allPinned ? 'Unpin' : 'Pin'} hint="Pinned items come first" onclick={() => setPinned(picked, !allPinned)} />
-      <Tool icon={Download} label="Download" onclick={() => download(picked)} />
-      <Tool icon={Trash2} label="Move to trash" hint="Undo with {'⌘Z'}" shortcut="delete" tone="danger" onclick={() => (trashItems(picked), (selected = []))} />
-      <Tool icon={Ellipsis} label="More" menu={itemMenu(picked)} onAction={onSelectionMenu} />
+      <Tool icon={ArrowRightLeft} label="Move" hint="Move to another folder" side="left" onclick={() => ui.moveItems(picked)} />
+      <Tool icon={allPinned ? PinOff : Pin} label={allPinned ? 'Unpin' : 'Pin'} hint="Pinned items come first" side="left" onclick={() => setPinned(picked, !allPinned)} />
+      <Tool icon={Download} label="Download" side="left" onclick={() => download(picked)} />
+      <Tool icon={Trash2} label="Move to trash" hint="Undo with {'⌘Z'}" shortcut="delete" tone="danger" side="left" onclick={() => (trashItems(picked), (selected = []))} />
+      <Tool icon={Ellipsis} label="More" menu={itemMenu(picked)} onAction={onSelectionMenu} side="left" menuAlign="end" />
       <span class="sep"></span>
-      <Tool icon={X} label="Clear selection" shortcut="escape" onclick={() => (selected = [])} />
+      <Tool icon={X} label="Clear selection" shortcut="escape" side="left" onclick={() => (selected = [])} />
     </Pod>
   </Island>
 {:else}
-  <Island at="bc" id="dock">
-    <Pod label="Folder">
-      <Tool icon={FolderPlus} label="New folder" shortcut="n" onclick={() => ui.newFolder(folder.id)} />
-      <Tool icon={FilePlus} label="New document" hint="An empty Markdown file, ready to edit" onclick={newDocument} />
-      <Tool icon={Upload} label="Upload" hint="Add files from your computer" shortcut="u" onclick={uploadFiles} />
+  <Island at="br" id="dock">
+    <Pod orientation="vertical" label="Folder">
+      <Tool icon={FolderPlus} label="New folder" shortcut="n" side="left" onclick={() => ui.newFolder(folder.id)} />
+      <Tool icon={FilePlus} label="New document" hint="An empty Markdown file, ready to edit" side="left" onclick={newDocument} />
+      <Tool icon={Upload} label="Upload" hint="Add files from your computer" shortcut="u" side="left" onclick={uploadFiles} />
       {#if !isRoot}
         <span class="sep"></span>
-        <Tool icon={Share2} label="Share folder" hint="A link to everything in {folder.name}" tone="accent" onclick={() => ui.shareItem(folder)} />
+        <Tool icon={Share2} label="Share folder" hint="A link to everything in {folder.name}" tone="accent" side="left" onclick={() => ui.shareItem(folder)} />
       {/if}
-      <Tool icon={Terminal} label="Copy CLI command" hint="folio pull {store.pathOf(folder)}" onclick={() => copyText(pullCommand(folder), 'command')} />
-      <Tool icon={Ellipsis} label="Folder options" menu={folderMenu} onAction={onFolderMenu} />
+      <Tool icon={Ellipsis} label="Folder options" menu={folderMenu} onAction={onFolderMenu} side="left" menuAlign="end" />
     </Pod>
   </Island>
 {/if}
@@ -196,9 +194,9 @@
   </Island>
 {/if}
 
-<!-- bottom right: view controls, only once the view was moved -->
+<!-- bottom right, beside the dock: view controls, only once the view was moved -->
 {#if camera.moved}
-  <Island at="br" id="zoom">
+  <Island at="br" id="zoom" order={1}>
     <Pod label="View">
       <Tool icon={Minus} label="Zoom out" shortcut="-" onclick={() => graph?.zoomBy(1 / 1.2)} />
       <span class="zoom">{Math.round(camera.scale * 100)}%</span>

@@ -13,8 +13,8 @@ flowchart LR
   CLI -->|REST /api| W
   Web -->|REST /api| W
   Guest -->|/s/:token, /api/public| W
-  W["Cloudflare Worker (Hono)"] --> D1[("D1<br/>metadata, comments,<br/>responses, tokens")]
-  W --> R2[("R2<br/>file content, revisions,<br/>HTML assets")]
+  W["Cloudflare Worker (Hono)"] --> D1[("D1<br/>metadata,<br/>responses, tokens")]
+  W --> R2[("R2<br/>file content,<br/>HTML assets")]
   W -->|ASSETS binding| SPA["Built SPA + draw.io assets"]
 ```
 
@@ -41,15 +41,13 @@ folio/
 └── Cargo.toml     Rust workspace (cli)
 ```
 
-## Concurrency and revisions
+## Writes
 
-- **Optimistic concurrency.** Every file has an integer `version`. Writes send `If-Match: <version>`, and a mismatch returns `409` with the current version.
-- **Blobs are keyed by version:** `files/{id}/v/{n}`. A blob is never overwritten.
+- **Last write wins.** There are no versions, no `If-Match` and no version history. A file has exactly one current content. Two people saving the same file at once is rare for this app, and the cost (one overwritten edit) is accepted to keep the CLI, API and UI simple.
+- **Blobs are keyed by content hash:** `files/{id}/c/{sha256}`. A new content never overwrites the blob a reader may be streaming.
 - **Write order.**
-  1. If the content hash matches the current content, do nothing and return the current version. No-op pushes create no revisions.
-  2. `PUT` the new blob at `files/{id}/v/{n+1}` in R2.
-  3. Run a conditional update in D1: `UPDATE files SET version = n+1, size = …, hash = … WHERE id = ? AND version = n`.
-  4. If no row changed, another writer won. Return `409` with the current version.
-- **Orphans.** A failed or lost write leaves an unreferenced blob. The daily cron removes blobs that have no matching `files.version` or `revisions` row.
-- **Revisions need no copy.** The old blob is already at its own key, so a revision is just a `revisions` row. The R2 binding has no copy operation, and none is needed. Restoring a revision writes its blob as a new version (a `PUT` of the same bytes under the new key).
-- **Retention:** the last 50 revisions or 90 days. The cron deletes older blobs.
+  1. If the content hash matches the current content, do nothing and report `unchanged`.
+  2. `PUT` the new blob at `files/{id}/c/{sha256}` in R2.
+  3. Update D1: `UPDATE files SET hash = …, size = …, updated_at = …, updated_by_… = … WHERE id = ?`.
+  4. Delete the previous blob (best effort).
+- **Orphans.** A failed write or a failed delete leaves an unreferenced blob. The daily cron removes blobs whose hash no longer matches their `files` row.

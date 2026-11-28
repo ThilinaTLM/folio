@@ -1,6 +1,6 @@
 <!--
-  Renders every open window (wm.svelte.ts), the snap preview while dragging, and the dock island (bottom right)
-  with the minimised windows. Mount once, in routes/(app)/+layout.svelte.
+  Renders every open window (wm.svelte.ts), the snap preview while dragging, and the minimised windows (an island
+  in the bottom right, beside the dock). Mount once, in routes/(app)/+layout.svelte.
 -->
 <script lang="ts">
   import { Icon } from '#lib/components/index.ts';
@@ -28,10 +28,10 @@
 
 {#if docked.length}
   <Island at="br" id="dock-windows" order={2}>
-    <Pod label="Minimised windows">
+    <Pod label="Minimised windows (tray)">
       {#each docked as { w, v } (w.id)}
         {#if v?.type === 'window'}
-          <Tool label={v.title} hint="Restore" side="top" onclick={() => wm.focus(w.id)}>
+          <Tool label={v.title} hint="Bring it back" side="top" onclick={() => wm.focus(w.id)}>
             {#snippet glyph()}
               {#if v.item}<ItemIcon item={v.item} size={20} />{:else if v.icon}<Icon icon={v.icon} size="md" />{/if}
             {/snippet}
