@@ -1,0 +1,182 @@
+/*
+ * Design tokens: the single source of truth for the design system.
+ *
+ * Two layers: *   1. Primitive: raw palette (--gray-*, --accent-*, ...). Only this file may use them.
+ *   2. Semantic: what components use (--color-*, --space-*, ...), resolved per color scheme
+ *      with light-dark().
+ *
+ * The /design pages parse this file (`?raw`) for token NAMES, groups and descriptions, and read
+ * VALUES with getComputedStyle. Keep every token on ONE line: `--name: value; <description comment>` (comment after the semicolon).
+ * Section markers: `@layer primitive|semantic` and `@group Name`.
+ *
+ * Brand values: only the blocks marked "BRAND: replace" need to change (fonts: fonts.css).
+ */
+
+/* data-color-scheme (set on <html> by ui-sdk createColorScheme) -> CSS color-scheme */
+:root,
+[data-color-scheme='system'] {
+  color-scheme: light dark;
+}
+[data-color-scheme='light'] {
+  color-scheme: light;
+}
+[data-color-scheme='dark'] {
+  color-scheme: dark;
+}
+
+/* ===================================================================================
+   PRIMITIVE LAYER   BRAND: Playful (gray + accent ramps)
+   =================================================================================== */
+:root {
+  /* @layer primitive */
+  /* @group Gray */
+  --gray-0: oklch(1 0 0);
+  --gray-50: oklch(0.982 0.014 95);
+  --gray-100: oklch(0.96 0.018 95);
+  --gray-200: oklch(0.92 0.02 90);
+  --gray-300: oklch(0.86 0.022 85);
+  --gray-400: oklch(0.72 0.025 300);
+  --gray-500: oklch(0.57 0.03 300);
+  --gray-600: oklch(0.46 0.035 300);
+  --gray-700: oklch(0.37 0.035 300);
+  --gray-800: oklch(0.29 0.03 300);
+  --gray-900: oklch(0.235 0.028 300);
+  --gray-950: oklch(0.2 0.025 300);
+  --gray-1000: oklch(0.165 0.022 300);
+  /* @group Accent */
+  --accent-50: oklch(0.965 0.03 8);
+  --accent-100: oklch(0.936 0.048 8);
+  --accent-200: oklch(0.878 0.084 8);
+  --accent-300: oklch(0.82 0.12 8);
+  --accent-400: oklch(0.74 0.17 8);
+  --accent-500: oklch(0.67 0.21 8);
+  --accent-600: oklch(0.6 0.22 8);
+  --accent-700: oklch(0.52 0.2 8);
+  --accent-800: oklch(0.42 0.15 8);
+  --accent-900: oklch(0.32 0.1 8);
+  --accent-950: oklch(0.22 0.07 8);
+}
+
+/* ===================================================================================
+   SEMANTIC LAYER   components use ONLY these.
+   Small on purpose: one way to do each thing. See docs/proposals/design-system.md#token-set
+   =================================================================================== */
+:root,
+[data-color-scheme] {
+  /* @layer semantic */
+
+  /* @group Color: surfaces */
+  --color-bg: light-dark(var(--gray-50), var(--gray-1000)); /* App/page background */
+  --color-bg-subtle: light-dark(var(--gray-100), var(--gray-950)); /* Sidebar, recessed areas, preview tiles */
+  --color-surface: light-dark(var(--gray-0), var(--gray-950)); /* Cards, inputs, panels, menus, dialogs */
+  --color-surface-hover: light-dark(color-mix(in oklch, var(--gray-200) 55%, var(--gray-0)), var(--gray-900)); /* Hovered row or control */
+  --color-surface-active: light-dark(var(--gray-200), var(--gray-800)); /* Pressed control, selected neutral item */
+  /* @group Color: text */
+  --color-fg: light-dark(var(--gray-950), var(--gray-50)); /* Primary text */
+  --color-fg-muted: light-dark(var(--gray-600), var(--gray-400)); /* Secondary text */
+  --color-fg-subtle: light-dark(oklch(0.52 0.03 300), oklch(0.62 0.03 300)); /* Meta, placeholders, hints (AA 4.5:1) */
+  /* @group Color: borders */
+  --color-border: light-dark(var(--gray-200), var(--gray-800)); /* Hairlines: cards, dividers */
+  --color-border-strong: light-dark(var(--gray-300), var(--gray-700)); /* Input borders */
+  --color-edge: light-dark(oklch(0.3 0.04 300 / 0.14), oklch(0 0 0 / 0.5)); /* The hard paper edge under raised things */
+  /* @group Color: accent */
+  --color-accent: light-dark(var(--accent-700), var(--accent-400)); /* The primary action, selection outline */
+  --color-accent-hover: light-dark(var(--accent-800), var(--accent-300)); /* Primary action hovered */
+  --color-accent-fg: light-dark(var(--gray-0), var(--accent-950)); /* Text/icons on --color-accent */
+  --color-accent-subtle: light-dark(var(--accent-50), color-mix(in oklch, var(--accent-500) 16%, var(--gray-1000))); /* Selected row, active nav */
+  --color-accent-text: light-dark(var(--accent-700), var(--accent-300)); /* Links, selected text */
+  --color-focus: light-dark(var(--accent-500), var(--accent-400)); /* Focus ring */
+  /* @group Color: status */
+  --color-danger: light-dark(oklch(0.54 0.19 33), oklch(0.72 0.16 33)); /* Errors, destructive actions */
+  --color-danger-subtle: light-dark(oklch(0.96 0.03 33), color-mix(in oklch, oklch(0.62 0.19 33) 18%, var(--gray-1000))); /* Error tint */
+  --color-success: light-dark(oklch(0.5 0.12 150), oklch(0.75 0.14 150)); /* Success */
+  --color-success-subtle: light-dark(oklch(0.96 0.03 150), oklch(0.3 0.06 150)); /* Success tint */
+  --color-warning: light-dark(oklch(0.55 0.12 70), oklch(0.8 0.14 80)); /* Warnings */
+  --color-warning-subtle: light-dark(oklch(0.97 0.035 85), oklch(0.31 0.05 75)); /* Warning tint */
+  --color-info: light-dark(oklch(0.52 0.14 255), oklch(0.75 0.13 255)); /* Information */
+  --color-info-subtle: light-dark(oklch(0.96 0.025 255), oklch(0.3 0.06 255)); /* Info tint */
+  --color-backdrop: light-dark(oklch(0.2 0 0 / 0.35), oklch(0 0 0 / 0.6)); /* Scrim behind dialogs */
+  /* @group Color: file kinds */
+  --color-kind-markdown: light-dark(oklch(0.58 0.17 255), oklch(0.76 0.13 255)); /* Markdown (.md) */
+  --color-kind-excalidraw: light-dark(oklch(0.56 0.2 295), oklch(0.76 0.15 295)); /* Excalidraw (.excalidraw) */
+  --color-kind-drawio: light-dark(oklch(0.64 0.16 50), oklch(0.8 0.13 60)); /* draw.io (.drawio) */
+  --color-kind-sheet: light-dark(oklch(0.58 0.15 152), oklch(0.78 0.15 152)); /* Sheet (.csv) */
+  --color-kind-form: light-dark(oklch(0.58 0.2 350), oklch(0.76 0.15 350)); /* Form (.form.yaml) */
+  --color-kind-html: light-dark(oklch(0.58 0.11 215), oklch(0.78 0.1 210)); /* HTML (.html, bundles) */
+  --color-kind-file: light-dark(oklch(0.6 0.03 300), oklch(0.74 0.03 300)); /* Any other file */
+  --color-icon-ink: light-dark(var(--gray-0), var(--gray-1000)); /* Glyph color on kind-colored sheets and badges */
+  --color-paper: light-dark(var(--gray-0), var(--gray-100)); /* Paper inside folder icons: always light */
+  /* @group Color: folders */
+  --color-folder: var(--color-folder-blue); /* Default folder color */
+  --color-folder-gray: light-dark(oklch(0.62 0.04 300), oklch(0.74 0.04 300)); /* Folder color: gray */
+  --color-folder-red: light-dark(oklch(0.64 0.2 25), oklch(0.74 0.16 25)); /* Folder color: red */
+  --color-folder-orange: light-dark(oklch(0.72 0.17 55), oklch(0.8 0.15 55)); /* Folder color: orange */
+  --color-folder-yellow: light-dark(oklch(0.8 0.16 90), oklch(0.86 0.15 95)); /* Folder color: yellow */
+  --color-folder-green: light-dark(oklch(0.66 0.18 150), oklch(0.78 0.16 150)); /* Folder color: green */
+  --color-folder-teal: light-dark(oklch(0.67 0.12 195), oklch(0.8 0.11 195)); /* Folder color: teal */
+  --color-folder-blue: light-dark(oklch(0.62 0.18 255), oklch(0.76 0.14 255)); /* Folder color: blue */
+  --color-folder-purple: light-dark(oklch(0.6 0.21 300), oklch(0.75 0.16 300)); /* Folder color: purple */
+  --color-folder-pink: light-dark(oklch(0.68 0.21 350), oklch(0.78 0.15 350)); /* Folder color: pink */
+
+  /* BRAND: Playful (font stacks; the @font-face imports live in fonts.css) */
+  /* @group Type: families */
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif; /* Titles and the wordmark only */
+  --font-sans: 'DM Sans Variable', system-ui, sans-serif; /* Everything else */
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace; /* Paths, IDs, sizes, code */
+  /* @group Type: styles (use as `font: var(--type-*)`) */
+  --type-caption: 400 0.75rem/1rem var(--font-sans); /* 12/16: meta, timestamps, badges, hints */
+  --type-ui: 400 0.875rem/1.25rem var(--font-sans); /* 14/20: default UI text, rows, controls, menus */
+  --type-label: 500 0.875rem/1.25rem var(--font-sans); /* 14/20: labels, names, emphasized UI text */
+  --type-body: 400 1rem/1.625rem var(--font-sans); /* 16/26: reading: rendered Markdown, form descriptions */
+  --type-heading: 600 1.25rem/1.75rem var(--font-sans); /* 20/28: dialog and panel titles, Markdown h2 */
+  --type-title: 750 1.625rem/2rem var(--font-display); /* 26/32: page titles: folder and file names */
+  --type-display: 750 2.125rem/2.5rem var(--font-display); /* 34/40: public pages: form title, share landing, empty states */
+  --type-code: 400 0.8125rem/1.25rem var(--font-mono); /* 13/20: code, paths, IDs (mono reads larger) */
+  --tracking-display: -0.03em; /* Add with --type-title and --type-display */
+  --weight-strong: 600; /* Emphasis modifier after a style: section labels, table headers, question labels, <strong> */
+
+  /* @group Space */
+  --space-1: 4px; /* Icon to text in tight chips; menu/list container padding */
+  --space-2: 8px; /* Default gap in a row; row and small-control padding */
+  --space-3: 12px; /* Control padding; gap between label, input and hint */
+  --space-4: 16px; /* Card padding; gap between cards */
+  --space-6: 24px; /* Panel and dialog padding; gap between groups */
+  --space-8: 32px; /* Page gutter */
+  --space-12: 48px; /* Gap between page sections */
+
+  /* @group Radius (nested = outer − padding: 14 − 4 = 10, 10 − 4 = 6) */
+  --radius-sm: 6px; /* Inside things: checkbox, tag, kbd, menu items, tiles in cards */
+  --radius-md: 10px; /* Controls and rows: buttons, inputs, list rows */
+  --radius-lg: 14px; /* Containers: cards, menus, popovers, dialogs, panels */
+  --radius-full: 9999px; /* Avatars, switches, count badges */
+
+  /* @group Elevation */
+  --shadow-sm: 0 1px 0 var(--color-edge); /* Controls at rest */
+  --shadow-md: 0 2px 0 var(--color-edge); /* Cards */
+  --shadow-lg: 0 3px 0 var(--color-edge), 0 16px 40px -12px oklch(0.2 0.04 300 / 0.28); /* Menus, popovers, dialogs, toasts */
+  --shadow-press: inset 0 -2px 0 oklch(0 0 0 / 0.18), inset 0 1px 0 oklch(1 0 0 / 0.18); /* Bevel on solid buttons */
+
+  /* @group Motion */
+  --duration-fast: 120ms; /* Hover, press, color changes */
+  --duration-slow: 220ms; /* Popups, drawers, larger movement */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1); /* Default */
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); /* Press release, toggles */
+
+  /* @group Layering */
+  --z-sticky: 10; /* Sticky headers and toolbars */
+  --z-popover: 50; /* Menus, popovers, tooltips */
+  --z-dialog: 100; /* Dialogs and drawers */
+  --z-toast: 200; /* Toasts */
+
+  /* @group Sizing */
+  --control-sm: 28px; /* Dense: toolbars, table cells, inline actions */
+  --control-md: 36px; /* Default: buttons, inputs, list rows */
+  --icon-sm: 16px; /* Icons in controls and rows */
+  --icon-md: 20px; /* Standalone icons: headers, empty states */
+  /* @group Layout widths */
+  --width-tile: 15rem; /* Min width of a tile: icon + name + meta side by side */
+  --width-panel: 20rem; /* Side panels and drawers: comments, preview, details */
+  --width-form: 28rem; /* Single-column forms, auth card, small dialogs */
+  --width-reading: 42rem; /* Reading measure: Markdown, form fill, wide drawers and dialogs */
+  --sidebar-width: 256px; /* App sidebar */
+}

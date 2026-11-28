@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "overrides": {
+    "skills": {
+      "agentBrowser": {
+        "core": true
+      }
+    }
+  },
+  "version": 2
+}

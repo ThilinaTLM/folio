@@ -1,0 +1,12 @@
+node_modules
+.svelte-kit
+build
+dist
+pnpm-lock.yaml
+docs
+LICENSE
+docs
+LICENSE
+web/src/lib/styles/tokens.css
+.agents
+skills-lock.json
