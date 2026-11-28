@@ -28,7 +28,7 @@ export class PublicModel extends TreeReader {
   info = $state<PublicInfo | null>(null);
   targetId = $state<Id>('');
   /** `loading` until the first reply; `missing` for every kind of failure (unknown, expired, revoked, trashed). */
-  state = $state<'loading' | 'ready' | 'missing'>('loading');
+  state = $state<'loading' | 'ready' | 'missing' | 'error'>('loading');
   #version = $state(0);
   #engine: Engine;
 
@@ -60,11 +60,14 @@ export class PublicModel extends TreeReader {
   }
 
   async load() {
+    this.state = 'loading';
     try {
       this.#engine.setSnapshot(this.#snapshot(await fetchPublic(this.token)));
       this.state = 'ready';
-    } catch {
-      this.state = 'missing';
+    } catch (e) {
+      // Offline or a server error is not "this link is gone": the page offers a retry.
+      this.state =
+        e instanceof ApiError && (e.code === 'network' || e.status >= 500) ? 'error' : 'missing';
     }
   }
 

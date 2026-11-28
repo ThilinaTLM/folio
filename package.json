@@ -15,7 +15,8 @@
     "migrate:local": "pnpm --filter server migrate:local",
     "migrate:remote": "pnpm --filter server migrate:remote",
     "db:generate": "pnpm --filter server db:generate",
-    "deploy": "pnpm build && pnpm migrate:remote && pnpm --filter server deploy"
+    "deploy": "pnpm build && pnpm migrate:remote && pnpm --filter server deploy",
+    "seed": "pnpm --filter web seed"
   },
   "devDependencies": {
     "prettier": "^3.6.0",

@@ -94,9 +94,9 @@
       value={filter}
       onValueChange={(v) => v && (filter = v as Filter)}
       options={[
-        { value: 'all', label: `All (${counts.all})` },
-        { value: 'soon', label: `Expiring soon (${counts.soon})` },
-        { value: 'ended', label: `Expired & revoked (${counts.ended})` },
+        { value: 'all', label: `All ${counts.all}` },
+        { value: 'soon', label: `Expiring ${counts.soon}` },
+        { value: 'ended', label: `Ended ${counts.ended}` },
       ]}
     />
   {/snippet}
@@ -238,5 +238,12 @@
   .actions {
     display: inline-flex;
     gap: var(--space-1);
+  }
+
+  /* Phones: item, permission, expiry and the actions */
+  @media (max-width: 640px) {
+    .page :global(:is(th, td):is(:nth-child(3), :nth-child(5))) {
+      display: none;
+    }
   }
 </style>

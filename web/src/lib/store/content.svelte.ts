@@ -1,5 +1,7 @@
 /** Reactive access to file content for components. */
 import { loadBlob, type Source } from './content.ts';
+import type { SignedUrl } from './rawurl.ts';
+import { RawUrlSigner } from './rawurl.ts';
 import { ApiError } from './api.ts';
 import { store } from './store.svelte.ts';
 
@@ -77,19 +79,23 @@ export function useText(
 export interface UrlState {
   readonly url: string | undefined;
   readonly error: ApiError | null;
+  /** Mint a new URL now (after a load error); at most once every few seconds. */
+  refresh(): void;
 }
 
 /**
- * A short-lived signed URL on the user-content origin for a file (HTML in a sandboxed iframe, images, PDF, video),
- * minted when the file (id or hash) changes. `mint` is `store.rawUrl` or a public model's.
+ * A short-lived signed URL on the user-content origin for a file (HTML in a sandboxed iframe, images, PDF, video).
+ * Minted when the file (id or hash) changes and kept usable while the component lives: see `RawUrlSigner`.
+ * `mint` is `store.rawUrl` or a public model's.
  */
 export function useRawUrl(
   getFile: () => ContentFile | undefined,
-  mint: (id: string) => Promise<string> = (id) => store.rawUrl(id),
+  mint: (id: string) => Promise<SignedUrl> = (id) => store.rawUrl(id),
   enabled: () => boolean = () => true,
 ): UrlState {
   let url = $state<string | undefined>(undefined);
   let error = $state<ApiError | null>(null);
+  let signer: RawUrlSigner | undefined;
   const key = $derived.by(() => {
     const f = getFile();
     return f && enabled() ? `${f.id}\n${f.hash}` : '';
@@ -101,15 +107,16 @@ export function useRawUrl(
       return;
     }
     const id = k.split('\n')[0]!;
-    let live = true;
     error = null;
-    mint(id)
-      .then((u) => live && (url = u))
-      .catch(
-        (e) => live && (error = e instanceof ApiError ? e : new ApiError('unknown', String(e))),
-      );
+    const s = (signer = new RawUrlSigner(() => mint(id), {
+      url: (u) => (url = u),
+      error: (e) =>
+        (error = e ? (e instanceof ApiError ? e : new ApiError('unknown', String(e))) : null),
+    }));
+    s.start();
     return () => {
-      live = false;
+      s.stop();
+      if (signer === s) signer = undefined;
     };
   });
   return {
@@ -119,5 +126,6 @@ export function useRawUrl(
     get error() {
       return error;
     },
+    refresh: () => signer?.refresh(),
   };
 }

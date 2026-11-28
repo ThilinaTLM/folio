@@ -1,6 +1,7 @@
 /** Typed wrappers over the HTTP API (docs/proposals/api.md). Everything here returns client (camelCase) types. */
 import type {
   AdminUsersResponse,
+  AdminUserDto,
   ContentSaveResponse,
   CreateInviteResponse,
   CreateShareResponse,
@@ -28,6 +29,7 @@ import {
   trashEntryFromDto,
   userFromDto,
 } from './map.ts';
+import type { SignedUrl } from './rawurl.ts';
 import { emptyTree, type Snapshot, type Tree } from './tree.ts';
 import type {
   FileItem,
@@ -160,8 +162,9 @@ export async function saveContent(
 }
 
 /** A short-lived signed URL on the user-content origin (absolute). */
-export async function rawUrl(base: string, anonymous = false): Promise<string> {
-  return (await request<RawUrlResponse>(`${base}/raw-url`, { method: 'POST', anonymous })).data.url;
+export async function rawUrl(base: string, anonymous = false): Promise<SignedUrl> {
+  const d = (await request<RawUrlResponse>(`${base}/raw-url`, { method: 'POST', anonymous })).data;
+  return { url: d.url, expiresAt: new Date(d.expires_at).getTime() };
 }
 
 export async function createFileRaw(
@@ -284,6 +287,35 @@ export async function createInvite(email: string, note: string | null, days: num
     })
   ).data;
   return { invite: inviteFromDto(d.invite), token: d.token, acceptUrl: d.accept_url };
+}
+export interface InviteInfo {
+  email: string;
+  note?: string;
+  invitedBy: string;
+  expiresAt: string;
+}
+/** Who invited this person (for the accept page). `invite_invalid` (404) when unknown, expired or used. */
+export async function inviteInfo(token: string): Promise<InviteInfo> {
+  const d = (
+    await request<{
+      email: string;
+      note: string | null;
+      invited_by_name: string;
+      expires_at: string;
+    }>(`/api/auth/invite/${encodeURIComponent(token)}`, { anonymous: true })
+  ).data;
+  return {
+    email: d.email,
+    note: d.note ?? undefined,
+    invitedBy: d.invited_by_name,
+    expiresAt: d.expires_at,
+  };
+}
+export async function setRole(id: Id, role: 'admin' | 'member'): Promise<AdminUser> {
+  return adminUserFromDto(
+    (await request<AdminUserDto>(`/api/admin/users/${id}`, { method: 'PATCH', json: { role } }))
+      .data,
+  );
 }
 export const revokeInvite = (id: Id) => request(`/api/admin/invites/${id}`, { method: 'DELETE' });
 export const removeUser = (id: Id) => request(`/api/admin/users/${id}`, { method: 'DELETE' });

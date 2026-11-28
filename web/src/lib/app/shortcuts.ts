@@ -5,7 +5,7 @@
  *
  *   onMount(() => defineShortcut({ keys: 'g t', ... }))   // returns the unregister function
  *
- * Keys use ui-sdk syntax: `mod+k`, `shift+/`, `alt+arrowup`, `j`, `delete`, `escape`.
+ * Keys use ui-sdk syntax: `mod+k`, `shift+?`, `alt+arrowup`, `j`, `delete`, `escape`.
  * Register from a component's `$effect` / `onMount` so shortcuts live exactly as long as the screen.
  */
 import { registerShortcut, shortcuts } from '@ui-sdk/core/shortcuts';

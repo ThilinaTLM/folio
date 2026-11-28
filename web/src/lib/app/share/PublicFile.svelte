@@ -19,6 +19,7 @@
   import FileIcon from '#lib/components/FileIcon.svelte';
   import type { FileItem } from '#lib/store/index.ts';
   import { loadBlob } from '#lib/store/content.ts';
+  import ContentState from '#lib/app/ContentState.svelte';
   import { useRawUrl, useText } from '#lib/store/content.svelte.ts';
   import type { PublicModel } from '#lib/store/public.svelte.ts';
   import { BUNDLE_CONTENT_TYPE } from '@folio/shared';
@@ -38,6 +39,11 @@
   );
   const text = $derived(content.text);
   /** Only edit links edit, and only once the content is here (a save can never replace a file with an empty draft). */
+  const waiting = $derived(
+    !bundle &&
+      ['markdown', 'sheet', 'excalidraw', 'drawio'].includes(file.kind) &&
+      text === undefined,
+  );
   const canEdit = $derived(model.editable && file.kind !== 'file' && !bundle && text !== undefined);
 
   async function download() {
@@ -113,7 +119,9 @@
     </div>
   </header>
 
-  {#if file.kind === 'markdown'}
+  {#if waiting}
+    <ContentState name={file.name} error={content.error} onretry={content.reload} />
+  {:else if file.kind === 'markdown'}
     {#if editing}
       <MarkdownEditor bind:value={draft} onsave={save} />
     {:else}
@@ -145,6 +153,7 @@
       size={file.size}
       contentType={file.contentType}
       url={raw.url}
+      onerror={raw.refresh}
       ondownload={download}
     />
   {/if}

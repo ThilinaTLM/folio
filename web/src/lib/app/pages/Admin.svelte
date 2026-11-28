@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Sheet } from '#lib/canvas/index.ts';
-  import { More, ShieldCheck, Trash, UserPlus } from '#lib/icons/index.ts';
+  import { More, ShieldCheck, ShieldOff, Trash, UserPlus } from '#lib/icons/index.ts';
   import { goto } from '$app/navigation';
   import { toast } from '@ui-sdk/svelte/toast';
   import {
@@ -23,8 +23,14 @@
   } from '#lib/components/index.ts';
   import { inviteState } from '#lib/app/account/account.svelte.ts';
   import { formatDateTime, formatSize, relativeTime } from '#lib/app/format.ts';
-  import { adminUsers, createInvite, removeUser, revokeInvite } from '#lib/store/endpoints.ts';
-  import { store, type AdminUser, type Invite } from '#lib/store/index.ts';
+  import {
+    adminUsers,
+    createInvite,
+    removeUser,
+    revokeInvite,
+    setRole,
+  } from '#lib/store/endpoints.ts';
+  import { errorTitle, store, type AdminUser, type Invite } from '#lib/store/index.ts';
 
   const me = $derived(store.me);
   let users = $state<AdminUser[]>([]);
@@ -59,13 +65,33 @@
   let removeOpen = $state(false);
   const removeTarget = $derived(users.find((u) => u.id === removing));
 
-  const userMenu: MenuEntry[] = [
-    { value: 'remove', label: 'Remove user', icon: Trash, danger: true },
-  ];
+  function userMenu(u: AdminUser): MenuEntry[] {
+    return [
+      u.role === 'admin'
+        ? { value: 'member', label: 'Make member', icon: ShieldOff }
+        : { value: 'admin', label: 'Make admin', icon: ShieldCheck },
+      ...(u.id === me?.id
+        ? []
+        : [
+            { type: 'separator' } as MenuEntry,
+            { value: 'remove', label: 'Remove user', icon: Trash, danger: true } as MenuEntry,
+          ]),
+    ];
+  }
   function onUserAction(id: string, action: string) {
     if (action === 'remove') {
       removing = id;
       removeOpen = true;
+    } else void changeRole(id, action as 'admin' | 'member');
+  }
+  async function changeRole(id: string, role: 'admin' | 'member') {
+    try {
+      const u = await setRole(id, role);
+      toast(`${u.name} is now ${role === 'admin' ? 'an admin' : 'a member'}`);
+      if (id === store.me?.id) store.setMe({ ...store.me!, role });
+      await load();
+    } catch (e) {
+      toast.error(errorTitle(e), { description: e instanceof Error ? e.message : undefined });
     }
   }
   async function doRemoveUser() {
@@ -77,8 +103,8 @@
       toast('User removed');
       await load();
     } catch (e) {
-      toast.error('Could not remove the user', {
-        description: e instanceof Error ? e.message : undefined,
+      toast.error(errorTitle(e), {
+        description: e instanceof Error ? e.message : 'Could not remove the user',
       });
     }
   }
@@ -209,18 +235,16 @@
                     {u.fileCount === 1 ? 'file' : 'files'}</td
                   >
                   <td data-align="end">
-                    {#if u.id !== me?.id}
-                      <Menu
-                        variant="ghost"
-                        size="sm"
-                        iconOnly
-                        icon={More}
-                        align="end"
-                        aria-label="Actions for {u.name}"
-                        items={userMenu}
-                        onAction={(a) => onUserAction(u.id, a)}
-                      />
-                    {/if}
+                    <Menu
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      icon={More}
+                      align="end"
+                      aria-label="Actions for {u.name}"
+                      items={userMenu(u)}
+                      onAction={(a) => onUserAction(u.id, a)}
+                    />
                   </td>
                 </tr>
               {/each}
@@ -424,5 +448,13 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
+  }
+
+  /* Phones: keep who, role and the actions; the rest is in the details of a wider screen */
+  @media (max-width: 640px) {
+    section[aria-labelledby='users-h'] :global(:is(th, td):nth-child(n + 3):nth-child(-n + 4)),
+    section[aria-labelledby='invites-h'] :global(:is(th, td):nth-child(n + 3):nth-child(-n + 4)) {
+      display: none;
+    }
   }
 </style>

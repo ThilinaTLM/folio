@@ -20,6 +20,7 @@ import sql from 'highlight.js/lib/languages/sql';
 import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
+import { setHtml, withInlineStylesAllowed } from '../csp.ts';
 import { isDark } from './theme.ts';
 
 const languages: Record<string, unknown> = {
@@ -165,10 +166,12 @@ export async function enhance(
             displayMode: el.dataset.math === 'block',
             output: 'htmlAndMathml',
           });
-          el.innerHTML = DOMPurify.sanitize(out, {
-            USE_PROFILES: { html: true, svg: true, mathMl: true },
-            ADD_ATTR: ['encoding'],
-          });
+          setHtml(el, out, (s) =>
+            DOMPurify.sanitize(s, {
+              USE_PROFILES: { html: true, svg: true, mathMl: true },
+              ADD_ATTR: ['encoding', 'data-csp-style'],
+            }),
+          );
           el.removeAttribute('data-math');
           el.setAttribute('data-math-done', '');
         }
@@ -183,13 +186,16 @@ export async function enhance(
         if (isStale()) return;
         const id = `mmd-${++seq}`;
         try {
-          const { svg } = await mermaid.render(id, src);
+          const { svg } = await withInlineStylesAllowed(() => mermaid.render(id, src));
           if (isStale()) return;
-          el.innerHTML = DOMPurify.sanitize(svg, {
-            USE_PROFILES: { svg: true, svgFilters: true, html: true },
-            ADD_TAGS: ['foreignObject'],
-            HTML_INTEGRATION_POINTS: { foreignobject: true },
-          });
+          setHtml(el, svg, (s) =>
+            DOMPurify.sanitize(s, {
+              USE_PROFILES: { svg: true, svgFilters: true, html: true },
+              ADD_TAGS: ['foreignObject'],
+              ADD_ATTR: ['data-csp-style'],
+              HTML_INTEGRATION_POINTS: { foreignobject: true },
+            }),
+          );
           el.removeAttribute('data-mermaid');
           el.setAttribute('data-mermaid-done', '');
         } catch (e) {

@@ -88,7 +88,8 @@ export async function send(op: Op): Promise<Reply> {
       };
     }
     case 'deleteForever': {
-      const r = await request(base(op.id), { method: 'DELETE', query: { permanent: 1 } });
+      // One trashed item: a file, or a folder with everything trashed in its batch.
+      const r = await request(`/api/trash/${op.id}`, { method: 'DELETE' });
       return { rev: r.rev };
     }
     case 'emptyTrash': {

@@ -3,6 +3,7 @@
  * is only ever reached through `import('./island.ts')` from ExcalidrawEditor.svelte, so it lands in
  * its own lazy chunk and the rest of the app has no React.
  */
+import { ASSET_PATH } from './asset-path.ts';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Excalidraw, restoreElements, serializeAsJSON } from '@excalidraw/excalidraw';
@@ -11,7 +12,7 @@ import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import type { Scene } from './scene.ts';
 
 /** Fonts are static files on our own origin (copied by scripts/copy-excalidraw-assets.mjs), so the CSP holds. */
-export const ASSET_PATH = '/excalidraw-assets/';
+export { ASSET_PATH };
 
 export interface IslandOptions {
   scene: Scene;

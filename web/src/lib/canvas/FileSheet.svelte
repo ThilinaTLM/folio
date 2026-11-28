@@ -32,6 +32,7 @@
   import MarkdownViewer from '#lib/app/viewers/MarkdownViewer.svelte';
   import SheetViewer from '#lib/app/viewers/SheetViewer.svelte';
   import { store, type FileItem } from '#lib/store/index.ts';
+  import ContentState from '#lib/app/ContentState.svelte';
   import { useRawUrl, useText } from '#lib/store/content.svelte.ts';
   import { BUNDLE_CONTENT_TYPE } from '@folio/shared';
   import Island from './Island.svelte';
@@ -60,6 +61,12 @@
   );
   const text = $derived(content.text);
   /** Editing waits for the content, so a save can never replace a file with an empty draft. */
+  /** Kinds that cannot show anything before their text is here (HTML and files go through the signed URL). */
+  const waiting = $derived(
+    !bundle &&
+      ['markdown', 'sheet', 'excalidraw', 'drawio'].includes(file.kind) &&
+      text === undefined,
+  );
   const canEdit = $derived(file.kind !== 'file' && !bundle && text !== undefined);
   const parent = $derived(store.folder(file.folderId) ?? store.root);
   /** Files of the same folder, in its order, for previous / next. */
@@ -251,7 +258,9 @@
       {@render fileTools('sm', 'bottom')}
     {/if}
   {/snippet}
-  {#if file.kind === 'markdown'}
+  {#if waiting}
+    <ContentState name={file.name} error={content.error} onretry={content.reload} />
+  {:else if file.kind === 'markdown'}
     {#if editing}
       <MarkdownEditor bind:value={draft} onsave={save} />
     {:else}
@@ -289,6 +298,7 @@
       size={file.size}
       contentType={file.contentType}
       url={raw.url}
+      onerror={raw.refresh}
       ondownload={() => download([file])}
     />
   {/if}

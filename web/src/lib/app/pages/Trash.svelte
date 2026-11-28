@@ -72,10 +72,6 @@
                   size="sm"
                   variant="ghost"
                   icon={Trash}
-                  disabled={e.item.type === 'folder'}
-                  title={e.item.type === 'folder'
-                    ? 'The API deletes trashed folders only through Empty trash'
-                    : undefined}
                   onclick={() => {
                     target = e;
                     confirmOne = true;
@@ -141,5 +137,12 @@
   .count {
     font: var(--type-caption);
     color: var(--color-fg-subtle);
+  }
+
+  /* Phones: the original location is for wider screens */
+  @media (max-width: 640px) {
+    .page :global(:is(th, td):nth-child(2)) {
+      display: none;
+    }
   }
 </style>

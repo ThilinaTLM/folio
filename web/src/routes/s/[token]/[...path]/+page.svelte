@@ -10,6 +10,7 @@
   import PublicFile from '#lib/app/share/PublicFile.svelte';
   import PublicFolder from '#lib/app/share/PublicFolder.svelte';
   import ShareNotFound from '#lib/app/share/ShareNotFound.svelte';
+  import ContentState from '#lib/app/ContentState.svelte';
   import { PublicModel } from '#lib/store/public.svelte.ts';
   import type { Folder, Item } from '#lib/store/index.ts';
 
@@ -58,6 +59,14 @@
 
 {#if model.state === 'loading'}
   <div class="page" aria-busy="true"></div>
+{:else if model.state === 'error'}
+  <div class="page">
+    <ContentState
+      name="this link"
+      error={{ message: 'The server did not answer.', code: 'network' }}
+      onretry={() => model.load()}
+    />
+  </div>
 {:else if !view}
   <ShareNotFound />
 {:else}

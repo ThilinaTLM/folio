@@ -21,6 +21,7 @@
   import { store } from '#lib/store/index.ts';
   import { pasteFiles, uploadFromTransfer } from '#lib/store/upload.svelte.ts';
   import UploadTray from '#lib/app/UploadTray.svelte';
+  import SyncStatus from '#lib/app/SyncStatus.svelte';
   import { FolderCanvas, Island, Places, Pod, Prompt, Stage, Tool, Windows, wm } from './index.ts';
   import { resolveView, target } from './views.ts';
   import { backdrop, toggleTheme } from './nav.ts';
@@ -110,7 +111,7 @@
         run: (e) => (e.preventDefault(), (ui.palette = true)),
       },
       {
-        keys: 'shift+/',
+        keys: ['shift+?', '?'],
         description: 'Show keyboard shortcuts',
         group: 'General',
         display: ['?'],
@@ -180,6 +181,7 @@
 
 <Stage />
 <UploadTray />
+<SyncStatus />
 <ShortcutsDialog />
 <NewFolderDialog />
 <MoveDialog />

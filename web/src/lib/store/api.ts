@@ -5,7 +5,8 @@
  */
 import { CSRF_HEADER, TREE_REV_HEADER, ERROR_STATUS, type ErrorCode } from '@folio/shared';
 
-export type ApiErrorCode = ErrorCode | 'network' | 'aborted' | 'unknown';
+/** `last_admin` is in shared/errors.ts once the server contract lands; listed here so the client compiles either way. */
+export type ApiErrorCode = ErrorCode | 'last_admin' | 'network' | 'aborted' | 'unknown';
 
 export class ApiError extends Error {
   readonly code: ApiErrorCode;
@@ -47,6 +48,8 @@ export function errorTitle(e: unknown): string {
       return 'Not allowed';
     case 'rate_limited':
       return 'Too many requests';
+    case 'last_admin':
+      return 'Cannot remove the last admin';
     case 'invalid_name':
       return 'Invalid name';
     case 'kind_mismatch':

@@ -17,6 +17,7 @@
     url,
     text,
     ondownload,
+    onerror,
   }: {
     name: string;
     size: number;
@@ -26,6 +27,8 @@
     /** Text content when the caller already has it (else text files are fetched from `url`). */
     text?: string;
     ondownload?: () => void;
+    /** An image or media element failed to load (e.g. the signed URL lapsed): the caller can mint a new `url`. */
+    onerror?: () => void;
   } = $props();
 
   const MAX_TEXT = 512 * 1024; // preview at most this many characters; the rest is a download
@@ -70,7 +73,7 @@
 
 {#if sub === 'image'}
   <div class="stage">
-    <img src={url ?? placeholder} alt={url ? name : `Placeholder for ${name}`} />
+    <img src={url ?? placeholder} alt={url ? name : `Placeholder for ${name}`} {onerror} />
   </div>
 {:else if sub === 'pdf'}
   {#if url}
@@ -81,10 +84,12 @@
 {:else if sub === 'video'}
   <div class="stage">
     <!-- svelte-ignore a11y_media_has_caption -->
-    <video controls preload="metadata" aria-label={name} src={url}></video>
+    <video controls preload="metadata" aria-label={name} src={url} {onerror}></video>
   </div>
 {:else if sub === 'audio'}
-  <div class="stage"><audio controls preload="metadata" aria-label={name} src={url}></audio></div>
+  <div class="stage">
+    <audio controls preload="metadata" aria-label={name} src={url} {onerror}></audio>
+  </div>
 {:else if sub === 'text' && body}
   <pre class="text">{body.text}</pre>
   {#if body.cut}<p class="cut">

@@ -17,6 +17,7 @@ import {
   type FolderId,
 } from '@folio/shared';
 import { ApiError, errorTitle, onUnauthorized } from './api.ts';
+import type { SignedUrl } from './rawurl.ts';
 import { clearContentCache, loadBlob, remember, PREFETCH_BYTES, blobs } from './content.ts';
 import { Engine, type Reply } from './engine.ts';
 import * as ep from './endpoints.ts';
@@ -55,6 +56,8 @@ class FolioStore extends TreeReader {
   status = $state<Status>('booting');
   /** Pending ops + tasks (reactive), for the "saving…" hints and the unload warning. */
   busy = $state(false);
+  /** The last revalidation could not reach the server: the view is the saved copy. */
+  offline = $state(false);
 
   #version = $state(0);
   #engine: Engine;
@@ -75,6 +78,7 @@ class FolioStore extends TreeReader {
         this.#version++;
         this.busy = this.#engine.busy;
       },
+      onSync: (ok) => (this.offline = !ok),
       persist: (s) => this.me && this.limits && writeCache(this.me, this.limits, s),
     });
   }
@@ -119,6 +123,8 @@ class FolioStore extends TreeReader {
         e.returnValue = '';
       }
     });
+    window.addEventListener('online', () => this.status === 'ready' && this.revalidate());
+    window.addEventListener('offline', () => (this.offline = true));
     document.addEventListener(
       'visibilitychange',
       () => document.visibilityState === 'visible' && this.status === 'ready' && this.revalidate(),
@@ -142,7 +148,10 @@ class FolioStore extends TreeReader {
     try {
       me = await ep.getMe();
     } catch (e) {
-      if (cached) return; // offline: keep the cached view
+      if (cached) {
+        this.offline = true; // keep the cached view
+        return;
+      }
       toast.error('Cannot reach the server');
       throw e;
     }
@@ -168,6 +177,8 @@ class FolioStore extends TreeReader {
     this.me = null;
     this.limits = null;
     await clearCache();
+    // Open windows belong to the user who opened them
+    localStorage.removeItem('folio-windows');
   }
 
   /** A 401 (or no session at boot): forget everything and go to the login page. */
@@ -427,7 +438,7 @@ class FolioStore extends TreeReader {
     loadBlob({ base: `/api/files/${item.id}` }, item.id, item.hash).catch(() => {});
   }
 
-  async rawUrl(fileId: Id): Promise<string> {
+  async rawUrl(fileId: Id): Promise<SignedUrl> {
     await this.whenIdle();
     return ep.rawUrl(`/api/files/${fileId}`);
   }

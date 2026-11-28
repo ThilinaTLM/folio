@@ -6,11 +6,28 @@
   import AuthLayout from '#lib/app/account/AuthLayout.svelte';
   import PasswordStrength from '#lib/app/account/PasswordStrength.svelte';
   import { MIN_LENGTH } from '#lib/app/account/password.ts';
+  import { Avatar } from '#lib/components/index.ts';
   import { ApiError, store } from '#lib/store/index.ts';
+  import { inviteInfo, type InviteInfo } from '#lib/store/endpoints.ts';
+  import { onMount } from 'svelte';
 
   /** The server says the token is unknown, used or expired (`invite_invalid`). */
   let expired = $state(false);
   let formError = $state('');
+  /** Who invited you; loaded from the token. */
+  let info = $state<InviteInfo | null>(null);
+  let loadError = $state('');
+  async function load() {
+    loadError = '';
+    try {
+      info = await inviteInfo(page.params.token ?? '');
+    } catch (e) {
+      if (e instanceof ApiError && (e.code === 'invite_invalid' || e.status === 404))
+        expired = true;
+      else loadError = e instanceof Error ? e.message : 'Could not load the invite.';
+    }
+  }
+  onMount(() => void load());
 
   let name = $state('');
   let password = $state('');
@@ -48,11 +65,27 @@
     <p class="plain">Ask an admin to send you a new one.</p>
     <Button href="/login">Go to sign in</Button>
   </AuthLayout>
+{:else if loadError}
+  <AuthLayout title="Could not load this invite" lead="Check your connection and try again.">
+    <Banner tone="danger">{loadError}</Banner>
+    <Button onclick={load}>Try again</Button>
+  </AuthLayout>
+{:else if !info}
+  <AuthLayout title="Join folio" lead="Loading your invite…"
+    ><span aria-busy="true"></span></AuthLayout
+  >
 {:else}
   <AuthLayout
     title="Join folio"
     lead="Choose a name and password to finish setting up your account."
   >
+    <div class="inviter">
+      <Avatar name={info.invitedBy} />
+      <p>
+        <strong>{info.invitedBy}</strong> invited you as <strong>{info.email}</strong>.
+        {#if info.note}<span class="note">“{info.note}”</span>{/if}
+      </p>
+    </div>
     {#if formError}<Banner tone="danger">{formError}</Banner>{/if}
     <form class="form" onsubmit={submit}>
       <TextField label="Your name" bind:value={name} error={errors.name} autocomplete="name" />
@@ -80,6 +113,25 @@
 {/if}
 
 <style>
+  .inviter {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    background: var(--color-bg-subtle);
+    border-radius: var(--radius);
+  }
+  .inviter p {
+    margin: 0;
+    font: var(--type-ui);
+  }
+  .inviter strong {
+    font: var(--type-label);
+  }
+  .note {
+    display: block;
+    color: var(--color-fg-muted);
+  }
   .plain {
     margin: 0;
     font: var(--type-ui);

@@ -197,3 +197,39 @@ describe('engine queue', () => {
     expect(engine.trashView()).toEqual([]);
   });
 });
+
+describe('delete forever (trash)', () => {
+  it('is an optimistic op: the entry leaves the trash list at once, the tree is untouched, and a failure brings it back', async () => {
+    const entry = {
+      item: { ...folder('d_GONE', ROOT, 'gone'), deletedAt: '2026-01-01T00:00:00.000Z' },
+      originalPath: '/',
+      count: 3,
+    };
+    const sent: Op[] = [];
+    let fail = false;
+    const { engine, errors } = setup({
+      send: async (op) => {
+        sent.push(op);
+        if (fail) throw new ApiError('not_found', 'gone already');
+        return { rev: 11 };
+      },
+    });
+    engine.setTrash([entry]);
+    const before = engine.view();
+    engine.enqueue({ type: 'deleteForever', id: 'd_GONE' });
+    expect(engine.trashView()).toEqual([]);
+    expect(engine.view()).toBe(before);
+    await engine.whenIdle();
+    expect(sent.map((o) => o.type)).toEqual(['deleteForever']);
+    expect(engine.trashView()).toEqual([]);
+
+    engine.setTrash([entry]);
+    fail = true;
+    engine.enqueue({ type: 'deleteForever', id: 'd_GONE' });
+    expect(engine.trashView()).toEqual([]);
+    await engine.whenIdle();
+    expect(errors).toHaveLength(1);
+    // the base list still has it, so the view shows it again
+    expect(engine.trashView()!.map((e) => e.item.id)).toEqual(['d_GONE']);
+  });
+});

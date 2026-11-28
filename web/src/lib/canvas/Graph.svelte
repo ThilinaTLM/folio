@@ -148,13 +148,96 @@
   }
 
   let drag = $state<{ x: number; y: number; tx: number; ty: number; id: number } | null>(null);
+  // Touch: two fingers pinch-zoom (and pan with their midpoint); a long press on a node selects it and opens its menu.
+  const touches = new Map<number, { x: number; y: number }>();
+  let pinch: { d: number; cx: number; cy: number } | null = null;
+  let press: { id: number; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null =
+    null;
+  let suppressClick = false;
+  const LONG_PRESS_MS = 500;
+  const pinchOf = () => {
+    const [a, b] = [...touches.values()];
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+  };
+  const clearPress = () => {
+    if (press) clearTimeout(press.timer);
+    press = null;
+  };
+  function touchDown(e: PointerEvent): boolean {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) {
+      clearPress();
+      drag = null;
+      pinch = pinchOf();
+      gliding = false;
+      return true;
+    }
+    const nodeEl = (e.target as Element).closest<HTMLElement>('.node');
+    const id = nodeEl?.dataset.node;
+    const n = id ? g.byId.get(id) : undefined;
+    if (n && onmenu && touches.size === 1 && !(e.target as Element).closest('form, input')) {
+      const at = { x: e.clientX, y: e.clientY };
+      press = {
+        id: e.pointerId,
+        ...at,
+        timer: setTimeout(() => {
+          press = null;
+          suppressClick = true;
+          cursor = n.item.id;
+          if (n.role === 'child') selected = [n.item.id];
+          onmenu(
+            new MouseEvent('contextmenu', {
+              clientX: at.x,
+              clientY: at.y,
+              bubbles: true,
+              cancelable: true,
+            }),
+            n.item,
+          );
+        }, LONG_PRESS_MS),
+      };
+    }
+    return false;
+  }
+  function touchMove(e: PointerEvent): boolean {
+    if (!touches.has(e.pointerId)) return false;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (
+      press &&
+      press.id === e.pointerId &&
+      Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8
+    )
+      clearPress();
+    if (pinch && touches.size >= 2) {
+      const r = viewport!.getBoundingClientRect();
+      const next = pinchOf();
+      zoomBy(next.d / pinch.d, next.cx - r.left, next.cy - r.top);
+      tx += next.cx - pinch.cx;
+      ty += next.cy - pinch.cy;
+      pinch = next;
+      return true;
+    }
+    return false;
+  }
+  function touchUp(e: PointerEvent) {
+    touches.delete(e.pointerId);
+    if (press?.id === e.pointerId) clearPress();
+    if (touches.size < 2) pinch = null;
+  }
+
   function onpointerdown(e: PointerEvent) {
+    if (e.pointerType === 'touch' && touchDown(e)) return;
     if ((e.target as Element).closest('.node, .ghost') || e.button !== 0) return;
     drag = { x: e.clientX, y: e.clientY, tx, ty, id: e.pointerId };
-    viewport?.setPointerCapture(e.pointerId);
+    try {
+      viewport?.setPointerCapture(e.pointerId);
+    } catch {
+      /* a synthetic or already finished pointer */
+    }
     gliding = false;
   }
   function onpointermove(e: PointerEvent) {
+    if (e.pointerType === 'touch' && touchMove(e)) return;
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
@@ -164,6 +247,7 @@
     if (!camera.moved) camera = { moved: true, scale: s };
   }
   function onpointerup(e: PointerEvent) {
+    if (e.pointerType === 'touch') touchUp(e);
     if (drag?.id !== e.pointerId) return;
     drag = null;
     if (!camera.moved) selected = []; // a plain click on the background clears the selection
@@ -212,6 +296,10 @@
   }
   function activate(n: GraphNode, e?: MouseEvent) {
     cursor = n.item.id;
+    if (suppressClick) {
+      suppressClick = false; // the click that ends a long press is not an "open"
+      return;
+    }
     if (e && (e.shiftKey || e.metaKey || e.ctrlKey)) return toggleSel(n);
     if (n.role === 'focus') return;
     onopen(n.item);
@@ -329,6 +417,8 @@
   {onpointerdown}
   oncontextmenu={(e) => {
     if (!onmenu || (e.target as Element).closest('.node form, input')) return;
+    // A touch long press is handled by the pointer code above (the browser's own event is not sent everywhere).
+    if ((e as unknown as PointerEvent).pointerType === 'touch') return void e.preventDefault();
     const id = (e.target as Element).closest<HTMLElement>('.node')?.dataset.node;
     const item = id ? g.byId.get(id)?.item : null;
     if (item) cursor = item.id;

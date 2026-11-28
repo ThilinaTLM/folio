@@ -86,3 +86,16 @@ onMount(() =>
 
 The getter keeps labels and `when` reactive; the returned function unregisters on unmount. Contributed actions show in a "Here" group above the global ones (and in the empty-query
 suggestions). An `id` equal to a global one (`act:new-folder`, `act:upload`) replaces it. The palette only shows the shortcut hint; the screen registers the real shortcut itself.
+
+## CSP (strict, nonce-only)
+
+The Worker serves the SPA with `style-src 'self' 'nonce-…'` and no `unsafe-inline` / `unsafe-eval`. What that means here:
+
+- **Inline `style="…"` is blocked** when it comes from markup (`innerHTML`, a sanitizer's parse, `setAttribute`), but CSSOM (`el.style.cssText`, `setProperty`, Svelte's `style:` directive) is allowed. KaTeX and Mermaid emit inline styles, so their output goes through `csp.ts` (`setHtml`, `withInlineStylesAllowed`): styles are set aside before parsing and applied through CSSOM, `<style>` elements are re-created with the nonce from `<meta property="csp-nonce">`.
+- `hooks.client.ts` runs first: it turns off Zod's `new Function` probe, sets `EXCALIDRAW_ASSET_PATH`, and points Excalidraw's CDN font source at our copy (`static/excalidraw-assets`).
+- `vite.config.ts` has `assetsInlineLimit: 0` (no `data:` fonts) and a tiny plugin that drops SvelteKit's announcer `style` attribute (the same rules are in `base.css`). `scripts/csp-nonce.mjs` puts the nonce placeholder on the built `index.html`'s inline bootstrap script.
+- Check after any change to rendering code: `pnpm build`, restart `wrangler dev`, open http://localhost:8787 (not Vite) and listen for `securitypolicyviolation`.
+
+## Dev seed
+
+`pnpm seed` (Worker running) fills the local API with a sample tree: a README, Markdown with Mermaid, KaTeX and code, a sheet, Excalidraw and draw.io files, a single-file HTML page, an HTML bundle, an image, a PDF and a video (`web/scripts/seed/`). It skips what already exists.

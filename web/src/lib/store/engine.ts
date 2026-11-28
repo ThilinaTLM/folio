@@ -42,6 +42,8 @@ export interface EngineDeps {
   /** Anything the view depends on changed. */
   onChange(): void;
   persist?(snapshot: Snapshot): void;
+  /** A revalidation finished: `ok` false when the server could not be reached. */
+  onSync?(ok: boolean): void;
   now?(): string;
 }
 
@@ -211,7 +213,9 @@ export class Engine {
           this.#deps.persist?.(res);
           this.#changed();
         }
+        this.#deps.onSync?.(true);
       } catch {
+        this.#deps.onSync?.(false);
         // offline or a transient failure: the cached snapshot stays; the next trigger retries (401 is handled by the api layer)
       } finally {
         this.#revalidating = null;
