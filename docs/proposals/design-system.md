@@ -30,7 +30,7 @@ Rules that keep it from looking generated:
 - **Spacing rhythm.** A 4 px base and seven steps (`--space-1…12`), picked by role ([Token set](#token-set)). Controls are 28 or 36 px (`--control-sm|md`); list rows are 36 px. Page gutter 32 px. Sections 48 px apart.
 - **Icons.** Lucide (`@lucide/svelte`) for UI actions, at 1.75 stroke, sized with `--icon-sm` (16, in controls and rows) or `--icon-md` (20, standalone). Our own icons for files and folders only. Never mix Lucide file or folder glyphs into listings.
 - **Use the full width.** App pages never cap their width or centre themselves. Only reading content (rendered Markdown, guest forms) and single-column form inputs have a measure (`--width-reading`, `--width-form`).
-- **The listing is the page.** Folder views have a one-line header (path, title, view, actions), one continuous list (pinned first, then folders, then files, with no section headings), compact tiles or 36 px rows, and a quiet status line. Show previews only where they carry information (images).
+- **The canvas.** No sidebar, no top bar, no page headers. The folder graph fills the window; everything else is a sheet over it; controls float in islands and exist only while they apply. Icon-only controls with rich tooltips. Build screens from the canvas kit (`lib/canvas`, gallery `/design/canvas`); the rules are in [canvas.md](canvas.md).
 - **Motion** is short (120–220 ms). The spring is for things you press or toggle, not for page content.
 
 ## File and folder icons
@@ -85,7 +85,7 @@ Semantic tokens for type, space, radius, size, elevation, motion and layering ar
 | Token | Use |
 |---|---|
 | `--color-bg` | App background |
-| `--color-bg-subtle` | Sidebar, banded areas |
+| `--color-bg-subtle` | Banded areas, quiet nodes |
 | `--color-surface` | Cards, inputs, menus, popovers, dialogs (lifted by `--shadow-lg`, not by a lighter fill) |
 | `--color-surface-hover` | Hover fill |
 | `--color-surface-active` | Pressed / selected fill |
@@ -133,7 +133,7 @@ Eight styles, applied as `font: var(--type-*)`. Add `letter-spacing: var(--track
 | `--type-display` | 34 / 40, display face | Public pages: form title, share landing, empty states |
 | `--type-code` | 13 / 20, mono | Code, paths, IDs |
 
-**Weight.** `--weight-strong` (600) is the only allowed weight modifier. Write `font: var(--type-caption); font-weight: var(--weight-strong);`. Use it for section labels (sidebar *Pinned* and *Folders*, `SectionLabel`), table header cells, the password-strength emphasis, guest form question labels (`--type-body` + strong, not `--type-heading`), and `<strong>` (set once in `base.css`). Do not write numeric weights anywhere else.
+**Weight.** `--weight-strong` (600) is the only allowed weight modifier. Write `font: var(--type-caption); font-weight: var(--weight-strong);`. Use it for section labels (`SectionLabel`), table header cells, the password-strength emphasis, guest form question labels (`--type-body` + strong, not `--type-heading`), and `<strong>` (set once in `base.css`). Do not write numeric weights anywhere else.
 
 Families: `--font-display` (Bricolage Grotesque, titles and the wordmark only), `--font-sans` (DM Sans, everything else), `--font-mono` (DM Mono, paths, IDs, sizes, code). A family token may be used alone, for inline code that inherits its size.
 
@@ -274,7 +274,8 @@ Routes under `/design` in `web/`. They are the living documentation and the revi
 | `/design/spacing` | The seven spacing steps with their roles, radii and the nesting rule (live), shadows, motion, control and icon sizes |
 | `/design/components` | Core ui-sdk components, styled, with all states |
 | `/design/kinds` | Files & folders: kind colors and icons, folder colors, with and without an emoji |
-| `/design/patterns` | Composed screens: the folder view (breadcrumbs, header, pinned items, grid/list toggle) |
+| `/design/patterns` | Composed screens |
+| `/design/canvas` | The canvas kit: islands, pods, tools, panels, sheets, trail, the graph |
 
 ## Accessibility
 

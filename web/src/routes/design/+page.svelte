@@ -12,8 +12,10 @@
     '/design/typography': 'Font families and the type scale.',
     '/design/spacing': 'Space scale, radius, elevation and motion.',
     '/design/components': 'Styled ui-sdk components with all of their states.',
+    '/design/canvas':
+      'The canvas kit: islands, pods, tools with rich tooltips, trail, places and sheets.',
     '/design/kinds': 'The seven file kinds and nine folder colors: icons, colors and extensions.',
-    '/design/patterns': 'Screen mocks that compose components, starting with the folder view.',
+    '/design/patterns': 'Screen mocks that compose components, from the empty folder to the canvas.',
   };
 </script>
 

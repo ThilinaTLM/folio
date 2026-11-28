@@ -16,10 +16,10 @@ Folders are the main way to organize things in Folio. People and agents use the 
 | `description` | One line of Markdown, shown under the folder name |
 | `color` | One of `gray`, `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink` ([design-system.md](design-system.md#folders)) |
 | `icon` | A single emoji, shown on the folder icon |
-| `pinned` | Pinned items appear first in their folder and in the sidebar's *Pinned* section |
+| `pinned` | Pinned items come first in their folder and in the prompt's suggestions |
 | `sort` | Default sort for the folder: `name`, `updated`, `kind` (and `asc`/`desc`) |
 
-- **README.** If a folder contains `README.md`, the folder page renders it below the listing, as on GitHub. This lets an agent explain a folder with plain content and no extra API.
+- **README.** If a folder contains `README.md`, the folder shows a README island that opens it as a note (`r`). This lets an agent explain a folder with plain content and no extra API.
 
 ## Operations
 
@@ -34,9 +34,8 @@ Folders are the main way to organize things in Folio. People and agents use the 
 
 ## Web UI
 
-- **Sidebar:** a *Pinned* section, then the folder tree (ui-sdk Tree: arrow keys, typeahead, drag and drop to move). It lazy-loads children, and the expanded state is saved locally.
-- **Folder page** (`/f/<path>`): breadcrumbs, then a header with the folder icon, name, description, and the share and *New* actions. Pinned items come first, then folders, then files. A **grid / list** toggle is saved per user (ui-sdk Preferences, `data-view`). Multi-select (Shift/Ctrl) works for move, trash and share. The README is rendered below.
-- **Moving:** drag onto a folder in the tree or listing, or *Move to…* (a Command palette that searches folders).
+- **Folder view** (`/files/<path>`): the folder graph (see [canvas.md](canvas.md)). The folder is the focus node, its ancestors run left, sibling folders hang off the parent, children fan out right (pinned first, then folders, then files). Count bubbles peek into a subfolder; ⇧/⌘-click selects for move, trash and share.
+- **Moving:** *Move to…* (a Command palette that searches folders).
 - **Empty folder:** shows `folio push` and upload hints, because agents and people both fill folders.
 
 ## CLI

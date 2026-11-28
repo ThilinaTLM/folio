@@ -219,6 +219,15 @@
     max-height: 100%; /* the card scrolls itself inside the file page */
     overflow: auto;
   }
+  /* Inside a frame that already is the card (a canvas Sheet): no second frame, the sheet scrolls. */
+  :global([data-bare]) .md-view {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    max-height: none;
+    overflow: visible;
+  }
   .md-view[data-gutter] {
     grid-template-columns: var(--space-8) minmax(0, 1fr);
     padding-inline-start: var(--space-2);

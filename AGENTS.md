@@ -8,6 +8,14 @@ Before using ui-sdk, follow the ui-sdk skill if it's installed (`.agents/skills/
 `web/node_modules/@ui-sdk/svelte/docs/llms.txt`. To build a new component, also search
 `web/node_modules/@ui-sdk/svelte/docs/core.md` by heading, and read `rendering.md` next to it.
 
+## The canvas (web/src/lib/canvas)
+
+The app has no sidebar or top bar: the folder graph fills the window, everything else opens in floating windows over it
+(a small window manager, `lib/canvas/wm.svelte.ts`), and controls are icon-only `Tool`s in `Island`s that exist only
+while they apply. Build screens from the kit in `#lib/canvas/index.ts`; rules in `docs/proposals/canvas.md`, gallery at
+`/design/canvas`. A new page is a component in `lib/app/pages/` that renders `<Sheet title=…>` (the window chrome) plus a
+case in `lib/canvas/views.ts`; every URL lands on `routes/(app)/[...rest]` and the layout opens its window.
+
 ## Styling rules
 
 - Plain CSS driven by design tokens in `web/src/lib/styles/tokens.css`. No Tailwind, no shadcn.

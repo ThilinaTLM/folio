@@ -1,22 +1,23 @@
-# lib/app: the app shell and shared screen parts
+# lib/app: shared screen parts (viewers, forms, dialogs, actions)
 
 Front-end only, on mock data (`#lib/mock/index.ts`). Nothing persists; a reload resets the store.
 
 ## Routes (`src/routes/`)
 
-Inside the app shell (`(app)/`, wrapped by `Shell` in `+layout.svelte`):
+Signed-in URLs all land on `(app)/[...rest]`. `(app)/+layout.svelte` is the canvas (`lib/canvas`, docs/proposals/canvas.md): it draws
+the folder graph (`FolderCanvas`), the always-on islands (places, prompt, account), the windows (`Windows`, `wm.svelte.ts`) and the global
+dialogs. `lib/canvas/views.ts` maps each URL to the graph (folders) or a window and its component (`lib/app/pages/*`, `lib/canvas/FileSheet`).
 
-| Route | Notes |
+| URL | Shows |
 |---|---|
 | `/` | redirects to `/files` (`routes/+page.ts`) |
-| `/files/[...path]` | folder -> `FolderView`; file -> `FileView.svelte` (header, viewer by kind, comments panel, history drawer, edit mode) |
-| `/recent`, `/trash`, `/search?q=` | listings |
-| `/shared` | every share link: status, permission, expiry, revoke |
-| `/forms/[id]` , `/forms/[id]/edit`, `/forms/[id]/fill`, `/forms/[id]/responses` | form builder, preview-as-guest, responses table and summary (`lib/app/forms`) |
-| `/settings` (-> `/settings/profile`), `/settings/appearance`, `/settings/password`, `/settings/tokens`, `/settings/agent` | account (`lib/app/account`) |
-| `/admin` | users, invites, storage (admin only) |
+| `/files/[...path]` | folder -> the graph; file -> a `FileSheet` window (viewer by kind, comments aside, history drawer, edit mode, previous/next); `?edit` starts editing |
+| `/recent`, `/trash`, `/shared`, `/admin` | `pages/Recent`, `Trash`, `Shared` (every share link: status, permission, expiry, revoke), `Admin` |
+| `/forms/[id]` (-> responses), `/forms/[id]/edit`, `/forms/[id]/fill`, `/forms/[id]/responses` | `pages/FormEdit`, `FormFillPreview`, `FormResponses` (`lib/app/forms`) |
+| `/settings` (-> profile), `/settings/profile`, `password`, `tokens`, `agent`, `appearance` | one `pages/Settings` window, sections in `pages/settings/` |
+| anything else | `pages/NotFound` window |
 
-Outside the shell (no sidebar):
+Outside the canvas:
 
 | Route | Notes |
 |---|---|
@@ -46,16 +47,16 @@ Token prefixes follow security.md: API tokens `fol_…`, share links `fols_…`.
 
 ## Parts
 
-- `Shell` top bar, sidebar (Drawer under 900px), main, global dialogs. Sets `ui.currentFolderId` consumers.
-- `FolderView`, `FileTable` + `ItemRow` (list), `ItemCard` (grid), `ItemList` (flat rows with path), `SelectionBar`, `ContextMenu`, `RenameInput`, `Markdown`.
-- Dialogs: `NewFolderDialog`, `MoveDialog` (move/copy), `ShareDialog`, `ShortcutsDialog`, `CommandPalette`. Open with `ui.*` (`ui.svelte.ts`).
+- The canvas kit (graph, sheets, islands, tools, prompt) is in `lib/canvas`; this folder holds what screens share.
+- `ItemList` (flat rows with path, used by Recent), `ItemIcon`, `ContextMenu`, `Markdown`.
+- Dialogs: `NewFolderDialog`, `MoveDialog` (move/copy), `ShareDialog`, `ShortcutsDialog`. Open with `ui.*` (`ui.svelte.ts`); the prompt is `ui.palette`.
 - `actions.ts`: every item operation with its toast (`trashItems` with undo, `moveInto`, `copyPath`, `itemMenu`/`runItemAction`, `uploadFiles`...). Use these instead of calling the store from UI so feedback stays consistent.
 - `selection.svelte.ts`, `list-context.ts` (what rows need from their list), `dnd.svelte.ts` (drag onto a folder to move; Alt copies).
 - `viewers/`: `MarkdownViewer`, `SheetViewer`, `HtmlViewer`, `DiagramViewer`, `GenericViewer`, `FormCard`, `CodeEditor`, `CommentsPanel`, `HistoryDrawer`; `anchors.ts` (line/cell selections and re-anchoring), `csv.ts`.
 - `forms/`: `FormFill` (props `form`, `state`, `onSubmit`, `preview`), `FormBuilder`, `ResponsesView`; import from `forms/index.ts`.
 - `share/`: public link view. `PublicFile` uses the same viewers as the file page, read-only (edit links add a Read/Edit toggle for markdown, sheet and html). Guests comment through `GuestComments`
   (same line/cell anchors, name from `guestName` in `share.ts`); forms use `FormFill` and `store.submitResponse(fileId, answers, share.id)`.
-  Duplicated from `FileView` on purpose: the anchor wiring (~30 lines) and the draft/save for edit links (no conflict banner on the public view). `CommentsPanel` is not reused because it posts as the signed-in user.
+  Duplicated from `lib/canvas/FileSheet` on purpose: the anchor wiring (~30 lines) and the draft/save for edit links (no conflict banner on the public view). `CommentsPanel` is not reused because it posts as the signed-in user.
 
 ## Shortcuts (`shortcuts.ts`)
 
@@ -64,14 +65,15 @@ Token prefixes follow security.md: API tokens `fol_…`, share links `fols_…`.
 
 | Where | Keys |
 |---|---|
-| Everywhere (shell) | `mod+k` palette · `/` search · `?` shortcuts · `n` new folder · `mod+z` undo last trash · `g f` My files · `g r` Recent · `g s` Shared · `g t` Trash · `g a` Agent setup |
-| Folder listings | `j`/`k`/arrows move · `enter` open · `f2` rename · `delete` trash · `mod+a` select all · `escape` clear selection |
-| File page | `c` comment · `]` `[` next/previous thread · `e` edit · `mod+s` save · `h` history · `shift+c` comments panel · `escape` clear selection |
+| Everywhere | `mod+k` / `/` prompt · `?` shortcuts · `n` new folder · `mod+z` undo last trash · `g h` My files · `g r` Recent · `g s` Shared · `g t` Trash · `g a` Agent setup |
+| Folder graph | arrows travel the edges (← parent, → peek / children) · `enter` open · `space` select · `f2` rename · `delete` trash · `mod+a` select all · `escape` clear · `backspace` up · `u` upload · `0` recentre · `=` `-` zoom · `r` README |
+| Focused window | `escape` close · `f` maximise · `m` minimise · `alt+←` / `alt+→` snap · `j` / `k` next / previous file · `` ` `` next window / graph |
+| File sheet | `c` comment · `]` `[` next/previous thread · `e` edit · `mod+s` save · `h` history · `shift+c` comments |
 | Form pages | `e` open the builder · `mod+s` save form · `j`/`k` step through responses (drawer open) |
 
-## Command palette registry (`palette-actions.svelte.ts`)
+## Prompt action registry (`palette-actions.svelte.ts`)
 
-`CommandPalette` lists its own global actions (go to Settings / Agent setup / API tokens / Admin / Shared / Trash, toggle theme, shortcuts, new folder, upload, copy folder path)
+The prompt (`lib/canvas/Prompt.svelte`) lists its own global actions (go to Settings / Agent setup / API tokens / Admin / Shared / Trash, toggle theme, shortcuts, new folder, upload, copy folder path)
 and whatever screens contribute while mounted:
 
 ```ts
@@ -82,5 +84,5 @@ onMount(() => registerActions(() => [
 ]));
 ```
 
-The getter keeps labels and `when` reactive; the returned function unregisters on unmount. Contributed actions show in a "This page" group above the global ones (and in the empty-query
+The getter keeps labels and `when` reactive; the returned function unregisters on unmount. Contributed actions show in a "Here" group above the global ones (and in the empty-query
 suggestions). An `id` equal to a global one (`act:new-folder`, `act:upload`) replaces it. The palette only shows the shortcut hint; the screen registers the real shortcut itself.

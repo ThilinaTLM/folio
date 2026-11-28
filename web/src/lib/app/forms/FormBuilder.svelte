@@ -18,7 +18,7 @@
   import { copyText } from '#lib/app/actions.ts';
   import { defineShortcut } from '#lib/app/shortcuts.ts';
   import CodeEditor from '#lib/app/viewers/CodeEditor.svelte';
-  import { Badge, Banner, Breadcrumbs, Button, Card, Drawer, FileIcon, Icon, type MenuEntry, Popover, SegmentedControl, Switch, Tabs, TextField } from '#lib/components/index.ts';
+  import { Badge, Banner, Button, Card, Drawer, FileIcon, Icon, type MenuEntry, Popover, SegmentedControl, Switch, Tabs, TextField } from '#lib/components/index.ts';
   import Menu from '#lib/components/Menu.svelte';
   import { store, type FileItem } from '#lib/mock/index.ts';
   import CliCommand from './CliCommand.svelte';
@@ -175,11 +175,6 @@
 
   onMount(() => defineShortcut({ keys: 'mod+s', description: 'Save form (new version)', group: 'Form', run: (e) => (e.preventDefault(), save()), allowInInput: true }));
 
-  const crumbs = $derived([
-    ...store.ancestors(file).map((f) => ({ label: f.id === store.rootId ? 'My files' : f.name, href: store.hrefOf(f) })),
-    { label: file.name, href: store.hrefOf(file) },
-    { label: 'Edit form' },
-  ]);
   const responseCount = $derived(store.responsesOf(file.id).length);
   const modeTabs = $derived([
     { value: 'questions', label: 'Questions', icon: ListChecks, count: def.questions.length, disabled: yamlBroken && mode === 'yaml' },
@@ -190,7 +185,6 @@
 <svelte:head><title>Edit {file.name} · folio</title></svelte:head>
 
 <div class="builder">
-  <Breadcrumbs items={crumbs} />
   <header class="head">
     <FileIcon kind="form" name={file.name} size={40} />
     <div class="title">

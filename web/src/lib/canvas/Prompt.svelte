@@ -1,0 +1,245 @@
+<!--
+  The prompt: the canvas's only permanent control (top centre). Collapsed it's a pill naming where you are;
+  ⌘K, `/` or a click expands it in place into the command palette: jump to any file or folder (by name or
+  path), or run an action. Screens add actions with `registerActions` (lib/app/palette-actions.svelte.ts).
+-->
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import Bot from '@lucide/svelte/icons/bot';
+  import Copy from '@lucide/svelte/icons/copy';
+  import FilePlus from '@lucide/svelte/icons/file-plus';
+  import FolderPlus from '@lucide/svelte/icons/folder-plus';
+  import Home from '@lucide/svelte/icons/house';
+  import Keyboard from '@lucide/svelte/icons/keyboard';
+  import Clock from '@lucide/svelte/icons/clock';
+  import ShieldCheck from '@lucide/svelte/icons/shield-check';
+  import KeyRound from '@lucide/svelte/icons/key-round';
+  import Link from '@lucide/svelte/icons/link';
+  import Search from '@lucide/svelte/icons/search';
+  import SettingsIcon from '@lucide/svelte/icons/settings';
+  import SunMoon from '@lucide/svelte/icons/sun-moon';
+  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import Upload from '@lucide/svelte/icons/upload';
+  import {
+    Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandItemIcon, CommandItemText,
+    CommandList, type CommandData, type CommandDataItem,
+  } from '@ui-sdk/svelte/command';
+  import { Icon, Kbd, type IconComponent } from '#lib/components/index.ts';
+  import ItemIcon from '#lib/app/ItemIcon.svelte';
+  import { copyText, uploadFiles } from '#lib/app/actions.ts';
+  import { contextActions } from '#lib/app/palette-actions.svelte.ts';
+  import { displayKey } from '#lib/app/shortcuts.ts';
+  import { ui } from '#lib/app/ui.svelte.ts';
+  import { store, type Item } from '#lib/mock/index.ts';
+  import { newDocument, toggleTheme } from './nav.ts';
+
+  let { here }: { here: Item } = $props();
+
+  let query = $state('');
+  let root = $state<HTMLDivElement>();
+
+  type Act = { label: string; icon: IconComponent; keywords?: string[]; shortcut?: string; run: () => void };
+  const globals: Record<string, Act> = {
+    'act:new-folder': { label: 'New folder', icon: FolderPlus, keywords: ['create', 'mkdir'], shortcut: 'n', run: () => ui.newFolder() },
+    'act:new-doc': { label: 'New document', icon: FilePlus, keywords: ['markdown', 'create', 'write'], run: newDocument },
+    'act:upload': { label: 'Upload files', icon: Upload, keywords: ['push', 'add'], shortcut: 'u', run: uploadFiles },
+    'act:files': { label: 'Go home', icon: Home, keywords: ['root', 'my files'], shortcut: 'g h', run: () => goto('/files') },
+    'act:recent': { label: 'Recent', icon: Clock, keywords: ['changed', 'latest'], shortcut: 'g r', run: () => goto('/recent') },
+    'act:shared': { label: 'Shared links', icon: Link, keywords: ['shares', 'links'], shortcut: 'g s', run: () => goto('/shared') },
+    'act:trash': { label: 'Trash', icon: Trash2, keywords: ['deleted', 'restore'], shortcut: 'g t', run: () => goto('/trash') },
+    'act:settings': { label: 'Settings', icon: SettingsIcon, keywords: ['profile', 'account', 'password'], run: () => goto('/settings') },
+    'act:tokens': { label: 'API tokens', icon: KeyRound, keywords: ['token', 'key', 'bearer', 'fol_'], run: () => goto('/settings/tokens') },
+    'act:agent': { label: 'Agent setup', icon: Bot, keywords: ['cli', 'folio', 'install', 'claude', 'skill'], shortcut: 'g a', run: () => goto('/settings/agent') },
+    'act:admin': { label: 'Admin', icon: ShieldCheck, keywords: ['users', 'invites', 'storage'], run: () => goto('/admin') },
+    'act:theme': { label: 'Toggle theme', icon: SunMoon, keywords: ['dark', 'light', 'appearance'], run: toggleTheme },
+    'act:copy-path': { label: 'Copy path', icon: Copy, keywords: ['pwd'], run: () => void copyText(store.pathOf(here), 'path') },
+    'act:shortcuts': { label: 'Keyboard shortcuts', icon: Keyboard, keywords: ['help', 'keys'], shortcut: '?', run: () => (ui.shortcuts = true) },
+  };
+
+  const contributed = $derived(contextActions());
+  const actions: Record<string, Act> = $derived({ ...globals, ...Object.fromEntries(contributed.map((a) => [a.id, a])) });
+  const contextIds = $derived(contributed.map((a) => a.id));
+  const globalIds = $derived(Object.keys(actions).filter((id) => !contextIds.includes(id)));
+  const cmd = (id: string): CommandDataItem => ({ value: id, label: actions[id].label, keywords: actions[id].keywords });
+
+  const items: CommandData = $derived([
+    ...(contextIds.length ? [{ type: 'group', label: 'Here', items: contextIds.map(cmd) }] : []),
+    {
+      type: 'group',
+      label: 'Files and folders',
+      items: store.all().map(({ item, path }) => ({ value: `item:${item.id}`, label: item.name, keywords: [path, item.description ?? ''].filter(Boolean) })),
+    },
+    { type: 'group', label: 'Actions', items: globalIds.map(cmd) },
+  ] as CommandData);
+
+  const suggested: CommandData = $derived([
+    ...(contextIds.length ? [{ type: 'group', label: 'Here', items: contextIds.slice(0, 4).map(cmd) }] : []),
+    { type: 'group', label: 'Pinned', items: store.pinned().map((i) => ({ value: `item:${i.id}`, label: i.name })) },
+    {
+      type: 'group',
+      label: 'Recent',
+      items: store.recent(8).filter((f) => !f.pinnedAt).slice(0, 5).map((f) => ({ value: `item:${f.id}`, label: f.name })),
+    },
+  ] as CommandData);
+
+  function onAction(value: string) {
+    ui.palette = false;
+    if (value.startsWith('item:')) {
+      const item = store.item(value.slice(5));
+      if (item) void goto(store.hrefOf(item));
+    } else actions[value]?.run();
+  }
+
+  $effect(() => {
+    if (!ui.palette) return;
+    query = '';
+    queueMicrotask(() => root?.querySelector('input')?.focus());
+    const outside = (e: PointerEvent) => !root?.contains(e.target as Node) && (ui.palette = false);
+    addEventListener('pointerdown', outside, true);
+    return () => removeEventListener('pointerdown', outside, true);
+  });
+
+  const location = $derived(here.id === store.rootId ? 'My files' : here.name);
+</script>
+
+{#snippet commandItem(c: CommandDataItem)}
+  {@const item = c.value.startsWith('item:') ? store.item(c.value.slice(5)) : undefined}
+  {@const act = actions[c.value]}
+  <CommandItem value={c.value} label={c.label} keywords={c.keywords}>
+    <CommandItemIcon>
+      {#if item}<ItemIcon {item} size={20} />{:else if act}<Icon icon={act.icon} size="sm" />{/if}
+    </CommandItemIcon>
+    <CommandItemText>{c.label}</CommandItemText>
+    {#if item}
+      <span class="aside">{store.pathOf(item).replace(/\/[^/]*$/, '') || '/'}</span>
+    {:else if act?.shortcut}
+      <span class="aside">{displayKey(act.shortcut)}</span>
+    {/if}
+  </CommandItem>
+{/snippet}
+
+{#snippet list(entries: CommandData)}
+  {#each entries as entry, i (typeof entry === 'string' ? entry : 'type' in entry ? `${entry.type}-${i}` : entry.value)}
+    {#if typeof entry === 'string'}
+      {@render commandItem({ value: entry, label: entry })}
+    {:else if 'type' in entry}
+      {#if entry.type === 'group' && entry.items.length}
+        <CommandGroup>
+          <CommandGroupLabel>{entry.label}</CommandGroupLabel>
+          {@render list(entry.items)}
+        </CommandGroup>
+      {/if}
+    {:else}
+      {@render commandItem(entry)}
+    {/if}
+  {/each}
+{/snippet}
+
+<div class="prompt" bind:this={root} data-open={ui.palette ? '' : undefined}>
+  {#if ui.palette}
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="pod panel" onkeydown={(e) => e.key === 'Escape' && !query && (ui.palette = false)}>
+      <Command {items} emptyItems={suggested} {onAction} bind:query>
+        <div class="row">
+          <Icon icon={Search} size="sm" />
+          <CommandInput aria-label="Go to a file or folder, or run an action" placeholder="Go to… or do…" />
+          <Kbd>esc</Kbd>
+        </div>
+        <CommandEmpty>Nothing matches “{query}”.</CommandEmpty>
+        <CommandList>
+          {#snippet children(state)}{@render list(state.items)}{/snippet}
+        </CommandList>
+      </Command>
+    </div>
+  {:else}
+    <button type="button" class="pod pill" onclick={() => (ui.palette = true)} aria-label="Open the command palette (in {location})" aria-keyshortcuts="Meta+K Control+K">
+      <Icon icon={Search} size="sm" />
+      <ItemIcon item={here} size={16} />
+      <span class="where">{location}</span>
+      <Kbd>{displayKey('mod+k')}</Kbd>
+    </button>
+  {/if}
+</div>
+
+<style>
+  .prompt {
+    display: flex;
+    justify-content: center;
+  }
+  .pill {
+    gap: var(--space-2);
+    height: calc(var(--control-md) + var(--space-2));
+    padding-inline: var(--space-4) var(--space-2);
+    font: var(--type-ui);
+    color: var(--color-fg-muted);
+    cursor: text;
+    transition: scale var(--duration-fast) var(--ease-spring);
+  }
+  .pill:hover {
+    color: var(--color-fg);
+  }
+  .pill:active {
+    scale: 0.98;
+  }
+  .where {
+    max-width: 16ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-fg);
+  }
+  @media (max-width: 640px) {
+    .pill :global([data-slot='kbd']) {
+      display: none;
+    }
+    .pill {
+      max-width: 100%;
+    }
+  }
+  .panel {
+    flex-direction: column;
+    align-items: stretch;
+    width: min(var(--width-reading), calc(100vw - var(--space-8)));
+    padding: 0;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    animation: grow var(--duration-slow) var(--ease-spring);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-4) var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-fg-muted);
+  }
+  .row :global([data-slot='command-input']) {
+    flex: 1;
+    height: calc(var(--control-md) + var(--space-3));
+    font: var(--type-body);
+    color: var(--color-fg);
+    background: transparent;
+    border: 0;
+    outline: none;
+  }
+  .panel :global([data-slot='command-list']) {
+    max-height: min(60vh, 28rem);
+    overflow: auto;
+    padding: var(--space-1);
+  }
+  .aside {
+    font: var(--type-caption);
+    color: var(--color-fg-subtle);
+  }
+  @keyframes grow {
+    from {
+      opacity: 0;
+      scale: 0.96 0.9;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel {
+      animation: none;
+    }
+  }
+</style>

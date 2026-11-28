@@ -1,0 +1,168 @@
+/*
+ * Canvas primitives (lib/canvas): Pod (island surface), Tool (icon control), rich tooltips, graph nodes.
+ * Same rules as components.css: semantic tokens only. Imported by routes/canvas/+layout.svelte.
+ */
+@layer components {
+  /* Pod: the island surface ---------------------------------------------------------- */
+  .pod {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    background: color-mix(in oklab, var(--color-surface) 88%, transparent);
+    backdrop-filter: blur(12px) saturate(1.4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-full);
+    box-shadow: var(--shadow-lg);
+    color: var(--color-fg);
+  }
+  .pod[data-shape='panel'] {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .pod[data-tone='accent'] {
+    border-color: color-mix(in oklab, var(--color-accent) 45%, var(--color-border));
+  }
+  .pod .sep {
+    width: 1px;
+    height: var(--icon-md);
+    margin-inline: var(--space-1);
+    background: var(--color-border);
+  }
+  .pod .count {
+    padding-inline: var(--space-3) var(--space-1);
+    font: var(--type-label);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-accent-text);
+  }
+
+  /* Tool: icon-only control ---------------------------------------------------------- */
+  .tool {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--control-md);
+    height: var(--control-md);
+    padding: 0;
+    color: var(--color-fg-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-full);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard),
+      scale var(--duration-fast) var(--ease-spring);
+  }
+  .tool[data-size='sm'] {
+    width: var(--control-sm);
+    height: var(--control-sm);
+    border-radius: var(--radius-md);
+  }
+  .tool[data-size='sm'] .badge {
+    top: -3px;
+    right: -3px;
+  }
+  .tool:hover {
+    color: var(--color-fg);
+    background: var(--color-surface-hover);
+  }
+  .tool:active {
+    scale: 0.92;
+  }
+  .tool:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+  .tool[data-pressed],
+  .tool[aria-expanded='true'] {
+    color: var(--color-accent-text);
+    background: var(--color-accent-subtle);
+  }
+  .tool[data-tone='accent'] {
+    color: var(--color-accent-fg);
+    background: var(--color-accent);
+  }
+  .tool[data-tone='accent']:hover {
+    background: var(--color-accent-hover);
+  }
+  .tool[data-tone='danger']:hover {
+    color: var(--color-danger);
+    background: var(--color-danger-subtle);
+  }
+  .tool:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .tool .badge {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    min-width: 16px;
+    height: 16px;
+    padding-inline: 4px;
+    font: var(--type-caption);
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-accent-fg);
+    background: var(--color-accent);
+    border-radius: var(--radius-full);
+  }
+
+  .tool .badge[data-dot] {
+    top: 6px;
+    right: 6px;
+    min-width: 0;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    box-shadow: 0 0 0 2px var(--color-surface);
+  }
+
+  /* Rich tooltip: a small card, not an inverted label --------------------------------- */
+  [data-slot='tooltip-content'][data-rich] {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    max-width: var(--width-tile);
+    background: var(--color-surface);
+    color: var(--color-fg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+  }
+  [data-rich] .tip-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font: var(--type-label);
+  }
+  [data-rich] [data-slot='tooltip-shortcut'] {
+    padding-inline: var(--space-1);
+    font: var(--type-caption);
+    font-family: var(--font-mono);
+    color: var(--color-fg-muted);
+    background: var(--color-bg-subtle);
+    border-radius: var(--radius-sm);
+    opacity: 1;
+  }
+  [data-rich] .tip-hint {
+    font: var(--type-caption);
+    color: var(--color-fg-muted);
+  }
+  [data-rich] .tip-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    font: var(--type-caption);
+    color: var(--color-fg-muted);
+  }
+}

@@ -18,7 +18,7 @@
   import { onMount } from 'svelte';
   import { defineShortcut } from '#lib/app/shortcuts.ts';
   import { formatDateTime, plural, relativeTime } from '#lib/app/format.ts';
-  import { Badge, Banner, Breadcrumbs, Button, ConfirmDialog, Drawer, EmptyState, FileIcon, Icon, IconButton, Popover, Select, Tabs, TextField } from '#lib/components/index.ts';
+  import { Badge, Banner, Button, ConfirmDialog, Drawer, EmptyState, FileIcon, Icon, IconButton, Popover, Select, Tabs, TextField } from '#lib/components/index.ts';
   import Menu from '#lib/components/Menu.svelte';
   import { store, type FileItem, type FormResponse } from '#lib/mock/index.ts';
   import CliCommand from './CliCommand.svelte';
@@ -111,11 +111,6 @@
     return () => offs.forEach((off) => off());
   });
 
-  const crumbs = $derived([
-    ...store.ancestors(file).map((f) => ({ label: f.id === store.rootId ? 'My files' : f.name, href: store.hrefOf(f) })),
-    { label: file.name, href: store.hrefOf(file) },
-    { label: 'Responses' },
-  ]);
   const tabs = $derived([
     { value: 'summary', label: 'Summary', icon: ChartColumn },
     { value: 'table', label: 'Table', icon: Table2, count: rows.length },
@@ -138,7 +133,6 @@
 <svelte:head><title>Responses · {file.name} · folio</title></svelte:head>
 
 <div class="page">
-  <Breadcrumbs items={crumbs} />
   <header class="head">
     <FileIcon kind="form" name={file.name} size={40} />
     <div class="title">

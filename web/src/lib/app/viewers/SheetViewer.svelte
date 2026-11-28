@@ -273,6 +273,10 @@
     overflow: hidden;
     max-height: 100%;
   }
+  :global([data-bare]) .sheet {
+    border-radius: var(--radius-md);
+    box-shadow: none;
+  }
   .bar {
     display: flex;
     align-items: center;
