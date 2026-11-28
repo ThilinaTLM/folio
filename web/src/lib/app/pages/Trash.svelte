@@ -1,7 +1,6 @@
 <script lang="ts">
   import { Sheet, Tool } from '#lib/canvas/index.ts';
-  import ArchiveRestore from '@lucide/svelte/icons/archive-restore';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import { Restore, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { Button, ConfirmDialog, EmptyState, Icon, Table } from '#lib/components/index.ts';
   import { formatDateTime, plural, relativeTime } from '#lib/app/format.ts';
@@ -22,9 +21,9 @@
 <svelte:head><title>Trash · folio</title></svelte:head>
 
 <Sheet title="Trash" size="wide">
-  {#snippet glyph()}<Icon icon={Trash2} size="sm" />{/snippet}
+  {#snippet glyph()}<Icon icon={Trash} size="sm" />{/snippet}
   {#snippet actions()}
-    <Tool icon={Trash2} label="Empty trash" hint="Delete everything here for good" tone="danger" side="bottom" disabled={!entries.length} onclick={() => (confirmEmpty = true)} />
+    <Tool icon={Trash} label="Empty trash" hint="Delete everything here for good" tone="danger" side="bottom" disabled={!entries.length} onclick={() => (confirmEmpty = true)} />
   {/snippet}
 <div class="page">
 
@@ -46,8 +45,8 @@
             <td data-mono data-muted>{e.originalPath}</td>
             <td data-muted title={formatDateTime(e.item.deletedAt!)}>{relativeTime(e.item.deletedAt!)}</td>
             <td data-align="end">
-              <Button size="sm" variant="ghost" icon={ArchiveRestore} onclick={() => restore(e)}>Restore</Button>
-              <Button size="sm" variant="ghost" icon={Trash2} onclick={() => { target = e; confirmOne = true; }}>Delete forever</Button>
+              <Button size="sm" variant="ghost" icon={Restore} onclick={() => restore(e)}>Restore</Button>
+              <Button size="sm" variant="ghost" icon={Trash} onclick={() => { target = e; confirmOne = true; }}>Delete forever</Button>
             </td>
           </tr>
         {/each}

@@ -35,7 +35,7 @@ Folders are the main way to organize things in Folio. A person uploads to `/proj
 ## Web UI
 
 - **Folder view** (`/files/<path>`): the folder graph (see [canvas.md](canvas.md)). The folder is the focus node, its ancestors run left, sibling folders hang off the parent, children fan out right (pinned first, then folders, then files). Count bubbles peek into a subfolder; ⇧/⌘-click selects for move, trash and share.
-- **Moving:** drag onto a folder node, or *Move to…* (a Command palette that searches folders).
+- **Moving:** drag onto a folder node, or *Move to* (a Command palette that searches folders).
 - **Context menus:** every folder and file node has one (open, rename, move, pin, share, download, trash, folder
   settings), and so does the graph background (new, upload).
 - **Empty folder:** shows the upload and new-file actions, and accepts dropped files.

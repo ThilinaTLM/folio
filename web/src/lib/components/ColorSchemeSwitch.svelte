@@ -3,9 +3,7 @@
   `compact`: one icon button that cycles System -> Light -> Dark, for toolbars; its tooltip names the current choice.
 -->
 <script lang="ts">
-  import Monitor from '@lucide/svelte/icons/monitor';
-  import Moon from '@lucide/svelte/icons/moon';
-  import Sun from '@lucide/svelte/icons/sun';
+  import { Monitor, Moon, Sun } from '#lib/icons/index.ts';
   import { usePreference } from '@ui-sdk/svelte/preferences';
   import { colorScheme } from '#lib/preferences.ts';
   import type { ColorSchemeValue } from '@ui-sdk/core';

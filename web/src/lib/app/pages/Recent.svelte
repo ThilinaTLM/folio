@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Clock from '@lucide/svelte/icons/clock';
+  import { Clock } from '#lib/icons/index.ts';
   import { Sheet } from '#lib/canvas/index.ts';
   import { EmptyState, Icon } from '#lib/components/index.ts';
   import ItemList from '#lib/app/ItemList.svelte';

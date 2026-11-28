@@ -3,10 +3,7 @@
   Read/Edit toggle (markdown, sheet, html) on edit links.
 -->
 <script lang="ts">
-  import BookOpen from '@lucide/svelte/icons/book-open';
-  import Download from '@lucide/svelte/icons/download';
-  import Pencil from '@lucide/svelte/icons/pencil';
-  import Save from '@lucide/svelte/icons/save';
+  import { BookOpen, Download, Pencil, Save } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { download } from '#lib/app/actions.ts';
   import { formatSize, relativeTime } from '#lib/app/format.ts';

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+  import { Loader } from '#lib/icons/index.ts';
   import { Button as UiButton } from '@ui-sdk/svelte/button';
   import type { ComponentProps, Snippet } from 'svelte';
-  import Icon, { type IconComponent } from './Icon.svelte';
+  import Icon, { type IconGlyph } from './Icon.svelte';
 
   type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-solid';
   type Common = Omit<ComponentProps<typeof UiButton>, 'children' | 'render' | 'onclick'> & {
@@ -12,9 +12,9 @@
     variant?: Variant;
     size?: 'sm' | 'md';
     /** Leading icon. */
-    icon?: IconComponent;
+    icon?: IconGlyph;
     /** Trailing icon. */
-    iconEnd?: IconComponent;
+    iconEnd?: IconGlyph;
     /** Static loading state: shows a spinner and ignores presses. Async onclick handlers show it automatically. */
     loading?: boolean;
     /** Native button type. Defaults to 'button' (never submits by accident); use 'submit' for the form's primary action. Ignored when `href` is set. */
@@ -28,7 +28,7 @@
   };
   type Props =
     | (Common & { iconOnly?: false; children?: Snippet })
-    | (Common & { iconOnly: true; icon: IconComponent; 'aria-label': string });
+    | (Common & { iconOnly: true; icon: IconGlyph; 'aria-label': string });
 
   let {
     variant = 'secondary',
@@ -57,7 +57,7 @@
 </script>
 
 {#snippet inner()}
-  <LoaderCircle data-slot="button-spinner" aria-hidden="true" />
+  <Icon icon={Loader} data-slot="button-spinner" />
   <span data-slot="button-content">
     {#if icon}<Icon {icon} size="sm" />{/if}
     {#if !iconOnly}{@render children?.()}{/if}

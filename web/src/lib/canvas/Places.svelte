@@ -4,9 +4,7 @@
 -->
 <script lang="ts">
   import { page } from '$app/state';
-  import Clock from '@lucide/svelte/icons/clock';
-  import Link from '@lucide/svelte/icons/link';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import { Clock, Link, Trash } from '#lib/icons/index.ts';
   import { LogoMark } from '#lib/components/index.ts';
   import { formatSize } from '#lib/app/format.ts';
   import { store } from '#lib/mock/index.ts';
@@ -25,7 +23,7 @@
   <span class="more">
   <Tool icon={Clock} label="Recent" hint="What you and your agents changed lately" shortcut="g r" href="/recent" side="bottom" pressed={at('/recent')} />
   <Tool icon={Link} label="Shared links" hint="{links} active · expiry, permissions, revoke" shortcut="g s" href="/shared" side="bottom" pressed={at('/shared')} />
-  <Tool icon={Trash2} label="Trash" hint="Kept for 30 days" shortcut="g t" href="/trash" side="bottom" pressed={at('/trash')} badge={trashed} />
+  <Tool icon={Trash} label="Trash" hint="Kept for 30 days" shortcut="g t" href="/trash" side="bottom" pressed={at('/trash')} badge={trashed} />
   </span>
 </Pod>
 

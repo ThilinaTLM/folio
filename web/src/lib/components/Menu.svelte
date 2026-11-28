@@ -1,5 +1,5 @@
 <script module lang="ts">
-  import type { IconComponent as MenuIcon } from './Icon.svelte';
+  import type { IconGlyph as MenuIcon } from './Icon.svelte';
 
   export type MenuEntry =
     | {
@@ -18,7 +18,7 @@
 </script>
 
 <script lang="ts">
-  import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import { ChevronDown } from '#lib/icons/index.ts';
   import {
     Menu as UiMenu,
     MenuContent,

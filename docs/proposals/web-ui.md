@@ -13,7 +13,7 @@ Part of the [Folio proposals](README.md). Styling: [design-system.md](design-sys
 | Fonts | Self-hosted with `@fontsource` packages. No third-party font CDN (CSP) |
 | Data | One reactive tree store (Svelte 5 runes): server snapshot + pending ops, optimistic writes, IndexedDB snapshot, in-memory content LRU ([architecture.md](architecture.md#client-cache-and-optimistic-writes)). The mock store (`#lib/mock`) has the same read/write interface, so swapping it for the real one does not touch components |
 | Color scheme | ui-sdk `createColorScheme` |
-| Icons | Lucide (`@lucide/svelte`) for UI; custom `FileIcon` / `FolderIcon` for files and folders ([design-system.md](design-system.md#file-and-folder-icons)) |
+| Icons | All custom: UI glyphs in `lib/icons` (rendered by `Icon`), `FileIcon` / `FolderIcon` for files and folders ([design-system.md](design-system.md#ui-icons)) |
 | Markdown / HTML source editing | CodeMirror 6 |
 | Excalidraw | A React component, so it runs in an **isolated island**: a small React root (or Excalidraw's own embed), lazy-loaded only on excalidraw pages. The rest of the app has no React |
 | draw.io | Self-hosted webapp in an iframe, using the embed protocol |

@@ -3,13 +3,8 @@
  * a component from here. Add a page: write a component that renders `<Sheet title=…>` and add a case below.
  */
 import type { Component } from 'svelte';
-import Clock from '@lucide/svelte/icons/clock';
-import FileX from '@lucide/svelte/icons/file-x';
-import Link from '@lucide/svelte/icons/link';
-import SettingsIcon from '@lucide/svelte/icons/settings';
-import ShieldCheck from '@lucide/svelte/icons/shield-check';
-import Trash2 from '@lucide/svelte/icons/trash-2';
-import type { IconComponent } from '#lib/components/index.ts';
+import { Clock, FileX, Link, Settings as SettingsIcon, ShieldCheck, Trash as Trash2 } from '#lib/icons/index.ts';
+import type { IconGlyph } from '#lib/components/index.ts';
 import Admin from '#lib/app/pages/Admin.svelte';
 import NotFound from '#lib/app/pages/NotFound.svelte';
 import Recent from '#lib/app/pages/Recent.svelte';
@@ -24,7 +19,7 @@ export interface View {
   key: string;
   /** For the dock and the window list. */
   title: string;
-  icon?: IconComponent;
+  icon?: IconGlyph;
   item?: Item;
   size: 'reading' | 'wide';
   state?: WinState;

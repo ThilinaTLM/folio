@@ -1,9 +1,5 @@
 <script lang="ts">
-  import Maximize2 from '@lucide/svelte/icons/maximize-2';
-  import PictureInPicture2 from '@lucide/svelte/icons/picture-in-picture-2';
-  import Monitor from '@lucide/svelte/icons/monitor';
-  import Moon from '@lucide/svelte/icons/moon';
-  import Sun from '@lucide/svelte/icons/sun';
+  import { Maximize, Monitor, Moon, PictureInPicture, Sun } from '#lib/icons/index.ts';
   import { usePreference } from '@ui-sdk/svelte/preferences';
   import type { ColorSchemeValue } from '@ui-sdk/core';
   import { Card, SegmentedControl } from '#lib/components/index.ts';
@@ -44,8 +40,8 @@
           value={wm.openMaximized ? 'full' : 'float'}
           onValueChange={(v) => v && wm.setOpenMaximized(v === 'full')}
           options={[
-            { value: 'float', label: 'Floating', icon: PictureInPicture2 },
-            { value: 'full', label: 'Maximised', icon: Maximize2 },
+            { value: 'float', label: 'Floating', icon: PictureInPicture },
+            { value: 'full', label: 'Maximised', icon: Maximize },
           ]}
         />
       </div>

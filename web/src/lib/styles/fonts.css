@@ -1,9 +1,8 @@
 /*
  * Self-hosted fonts (@fontsource). No third-party font CDNs: the CSP forbids them.
- * BRAND: Playful. Display: Bricolage Grotesque, UI: DM Sans, code: DM Mono.
+ * BRAND: Playful. Display: Bricolage Grotesque, UI: Geist, code: Geist Mono.
  * To swap, change these imports and the --font-* stacks in tokens.css.
  */
 @import '@fontsource-variable/bricolage-grotesque';
-@import '@fontsource-variable/dm-sans';
-@import '@fontsource/dm-mono/400.css';
-@import '@fontsource/dm-mono/500.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';

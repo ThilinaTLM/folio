@@ -1,11 +1,6 @@
 <script lang="ts">
   import { Sheet } from '#lib/canvas/index.ts';
-  import Bot from '@lucide/svelte/icons/bot';
-  import Ellipsis from '@lucide/svelte/icons/ellipsis';
-  import ShieldCheck from '@lucide/svelte/icons/shield-check';
-  import ShieldOff from '@lucide/svelte/icons/shield-off';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
-  import UserPlus from '@lucide/svelte/icons/user-plus';
+  import { Agent, More, ShieldCheck, ShieldOff, Trash, UserPlus } from '#lib/icons/index.ts';
   import { goto } from '$app/navigation';
   import { toast } from '@ui-sdk/svelte/toast';
   import {
@@ -44,7 +39,7 @@
         ? { value: 'member', label: 'Make member', icon: ShieldOff }
         : { value: 'admin', label: 'Make admin', icon: ShieldCheck },
       { type: 'separator' },
-      { value: 'remove', label: 'Remove user…', icon: Trash2, danger: true },
+      { value: 'remove', label: 'Remove user', icon: Trash, danger: true },
     ];
   }
   function onUserAction(id: string, action: string) {
@@ -133,7 +128,7 @@
                   <span>
                     <span class="name">{u.name}
                       {#if u.id === me.id}<Badge>You</Badge>{/if}
-                      {#if u.kind === 'agent'}<Badge icon={Bot}>Agent</Badge>{/if}
+                      {#if u.kind === 'agent'}<Badge icon={Agent}>Agent</Badge>{/if}
                     </span>
                     <small>{u.email}</small>
                   </span>
@@ -144,7 +139,7 @@
               <td data-muted>{u.id === me.id ? 'Now' : active ? relativeTime(active) : 'Never'}</td>
               <td data-align="end">
                 {#if u.id !== me.id}
-                  <Menu variant="ghost" size="sm" iconOnly icon={Ellipsis} align="end" aria-label="Actions for {u.name}" items={userMenu(u)} onAction={(a) => onUserAction(u.id, a)} />
+                  <Menu variant="ghost" size="sm" iconOnly icon={More} align="end" aria-label="Actions for {u.name}" items={userMenu(u)} onAction={(a) => onUserAction(u.id, a)} />
                 {/if}
               </td>
             </tr>
@@ -187,7 +182,7 @@
                 </td>
                 <td data-align="end">
                   {#if st !== 'accepted'}
-                    <Button size="sm" variant="ghost" icon={Trash2} aria-label="Revoke invite for {inv.email}" onclick={() => { revokingInvite = inv.id; revokeOpen = true; }}>
+                    <Button size="sm" variant="ghost" icon={Trash} aria-label="Revoke invite for {inv.email}" onclick={() => { revokingInvite = inv.id; revokeOpen = true; }}>
                       {st === 'pending' ? 'Revoke' : 'Delete'}
                     </Button>
                   {/if}

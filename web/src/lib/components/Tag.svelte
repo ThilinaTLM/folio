@@ -1,7 +1,7 @@
 <script lang="ts">
-  import X from '@lucide/svelte/icons/x';
+  import { Close } from '#lib/icons/index.ts';
   import type { Snippet } from 'svelte';
-  import Icon, { type IconComponent } from './Icon.svelte';
+  import Icon, { type IconGlyph } from './Icon.svelte';
 
   let {
     icon,
@@ -9,7 +9,7 @@
     removeLabel = 'Remove',
     children,
   }: {
-    icon?: IconComponent;
+    icon?: IconGlyph;
     /** Makes the tag removable. */
     onremove?: () => void;
     removeLabel?: string;
@@ -22,7 +22,7 @@
   <span>{@render children()}</span>
   {#if onremove}
     <button type="button" data-slot="tag-remove" aria-label={removeLabel} onclick={onremove}>
-      <Icon icon={X} size="sm" />
+      <Icon icon={Close} size="sm" />
     </button>
   {/if}
 </span>

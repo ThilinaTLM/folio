@@ -1,6 +1,5 @@
 <script lang="ts">
-  import Search from '@lucide/svelte/icons/search';
-  import X from '@lucide/svelte/icons/x';
+  import { Close, Search } from '#lib/icons/index.ts';
   import { Input, InputClear, InputGroup } from '@ui-sdk/svelte/input';
   import { useShortcutHint } from '@ui-sdk/svelte/shortcuts';
   import Icon from './Icon.svelte';
@@ -40,7 +39,7 @@
     {placeholder}
     {...rest}
   />
-  <InputClear aria-label="Clear search"><Icon icon={X} size="sm" /></InputClear>
+  <InputClear aria-label="Clear search"><Icon icon={Close} size="sm" /></InputClear>
   {#if shortcut}
     <span data-slot="input-adornment" data-end data-hide-filled><Kbd>{hint.text}</Kbd></span>
   {/if}

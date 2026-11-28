@@ -3,11 +3,8 @@
   frame with a width toggle. The real app loads it from the user-content hostname; the mock uses srcdoc.
 -->
 <script lang="ts">
-  import Monitor from '@lucide/svelte/icons/monitor';
-  import Tablet from '@lucide/svelte/icons/tablet';
-  import Smartphone from '@lucide/svelte/icons/smartphone';
+  import { Monitor, Phone, ShieldCheck, Tablet } from '#lib/icons/index.ts';
   import { SegmentedControl, Icon } from '#lib/components/index.ts';
-  import ShieldCheck from '@lucide/svelte/icons/shield-check';
 
   let { source, title }: { source: string; title: string } = $props();
 
@@ -25,7 +22,7 @@
       options={[
         { value: 'desktop', label: 'Desktop', icon: Monitor },
         { value: 'tablet', label: 'Tablet', icon: Tablet },
-        { value: 'mobile', label: 'Mobile', icon: Smartphone },
+        { value: 'mobile', label: 'Mobile', icon: Phone },
       ]}
     />
     <span class="note"><Icon icon={ShieldCheck} size="sm" /> Sandboxed: scripts run, but without access to your session</span>

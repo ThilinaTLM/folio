@@ -120,8 +120,8 @@
   /* BRAND: Playful (font stacks; the @font-face imports live in fonts.css) */
   /* @group Type: families */
   --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif; /* Titles and the wordmark only */
-  --font-sans: 'DM Sans Variable', system-ui, sans-serif; /* Everything else */
-  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace; /* Paths, IDs, sizes, code */
+  --font-sans: 'Geist Variable', system-ui, sans-serif; /* Everything else */
+  --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace; /* Paths, IDs, sizes, code */
   /* @group Type: styles (use as `font: var(--type-*)`) */
   --type-caption: 400 0.75rem/1rem var(--font-sans); /* 12/16: meta, timestamps, badges, hints */
   --type-ui: 400 0.875rem/1.25rem var(--font-sans); /* 14/20: default UI text, rows, controls, menus */
@@ -172,7 +172,7 @@
   --control-tool: 32px; /* Canvas tools in islands: compact, between sm and md */
   --icon-sm: 16px; /* Icons in controls and rows */
   --icon-md: 20px; /* Standalone icons: headers, empty states; filled glyphs (logo, file/folder icons) in canvas tools */
-  --icon-tool: 18px; /* Line (Lucide) icons in canvas tools: a step under the filled glyphs so they read the same size */
+  --icon-tool: 18px; /* Line glyphs (lib/icons) in canvas tools: a step under the filled glyphs so they read the same size */
   /* @group Layout widths */
   --width-tile: 15rem; /* Min width of a tile: icon + name + meta side by side */
   --width-panel: 20rem; /* Side panels and drawers: comments, preview, details */

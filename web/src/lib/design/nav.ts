@@ -6,6 +6,6 @@ export const designNav = [
   { href: '/design/spacing', label: 'Spacing & motion' },
   { href: '/design/components', label: 'Components' },
   { href: '/design/canvas', label: 'Canvas' },
-  { href: '/design/kinds', label: 'Files & folders' },
+  { href: '/design/kinds', label: 'Icons' },
   { href: '/design/patterns', label: 'Patterns' },
 ] as const;

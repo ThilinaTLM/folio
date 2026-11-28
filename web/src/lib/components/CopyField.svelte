@@ -4,8 +4,7 @@
   `tone="warning"` frames a one-time secret.
 -->
 <script lang="ts">
-  import Check from '@lucide/svelte/icons/check';
-  import Copy from '@lucide/svelte/icons/copy';
+  import { Check, Copy } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import Button from './Button.svelte';
 

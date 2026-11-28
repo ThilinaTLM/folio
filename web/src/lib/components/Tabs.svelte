@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Tabs as UiTabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/svelte/tabs';
   import type { Snippet } from 'svelte';
-  import Icon, { type IconComponent } from './Icon.svelte';
+  import Icon, { type IconGlyph } from './Icon.svelte';
 
   let {
     items,
@@ -13,7 +13,7 @@
     items: {
       value: string;
       label: string;
-      icon?: IconComponent;
+      icon?: IconGlyph;
       count?: number;
       disabled?: boolean;
     }[];

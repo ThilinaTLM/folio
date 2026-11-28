@@ -1,31 +1,18 @@
 <!--
   A folder on the canvas: the graph, plus islands that appear only when they apply:
-    br  the dock, a column in the corner: create, share, more; with a selection it turns into the selection's
-        tools. Zoom and recentre sit beside it (after you pan or zoom)
+    br  the dock, a column in the corner: create; with a selection it turns into the selection's tools.
+        Zoom and recentre sit beside it (after you pan or zoom)
+  Everything else about an item (share, rename, move, pin, color, trash) is in its context menu: right click a
+  node, or the background for this folder's own menu.
     bl  README toggle and note (when the folder has one)
     tr  link status (when the folder is shared)
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
-  import BookOpen from '@lucide/svelte/icons/book-open';
-  import Copy from '@lucide/svelte/icons/copy';
-  import Download from '@lucide/svelte/icons/download';
-  import Ellipsis from '@lucide/svelte/icons/ellipsis';
-  import FilePlus from '@lucide/svelte/icons/file-plus';
-  import FolderPlus from '@lucide/svelte/icons/folder-plus';
-  import Link from '@lucide/svelte/icons/link';
-  import LocateFixed from '@lucide/svelte/icons/locate-fixed';
-  import Minus from '@lucide/svelte/icons/minus';
-  import Pin from '@lucide/svelte/icons/pin';
-  import PinOff from '@lucide/svelte/icons/pin-off';
-  import Plus from '@lucide/svelte/icons/plus';
-  import Share2 from '@lucide/svelte/icons/share-2';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
-  import Upload from '@lucide/svelte/icons/upload';
-  import X from '@lucide/svelte/icons/x';
+  import { BookOpen, Close, Copy, Download, ExternalLink, FilePlus, FolderPlus, Link, Minus, Move, Pin, PinOff, Plus, Recenter, Share, Trash, Upload } from '#lib/icons/index.ts';
   import type { MenuEntry } from '#lib/components/index.ts';
+  import ContextMenu from '#lib/app/ContextMenu.svelte';
   import Markdown from '#lib/app/Markdown.svelte';
   import { download, itemMenu, runItemAction, setPinned, trashItems, uploadFiles } from '#lib/app/actions.ts';
   import { registerActions } from '#lib/app/palette-actions.svelte.ts';
@@ -42,6 +29,7 @@
   let { folder, active = true, open = null }: { folder: Folder; active?: boolean; open?: Id | null } = $props();
 
   let graph = $state<Graph>();
+  let ctx = $state<ContextMenu>();
   let selected = $state<Id[]>([]);
   let cursor = $state<Id | null>(null);
   let camera = $state({ moved: false, scale: 1 });
@@ -68,10 +56,14 @@
   ];
   const onNew = (v: string) => (v === 'folder' ? ui.newFolder(folder.id) : v === 'doc' ? newDocument() : uploadFiles());
 
-  const folderMenu = $derived<MenuEntry[]>(
-    isRoot ? [{ value: 'copy-path', label: 'Copy path', icon: Copy }] : itemMenu([folder]).filter((e) => !('value' in e) || !['open', 'share', 'download'].includes(e.value)),
-  );
+  /** The folder's own menu (background and focus node): create, then what you can do to the folder itself. */
+  const folderMenu = $derived<MenuEntry[]>([
+    ...newMenu,
+    { type: 'separator' },
+    ...(isRoot ? [{ value: 'copy-path', label: 'Copy path', icon: Copy } as MenuEntry] : itemMenu([folder]).filter((e) => !('value' in e) || e.value !== 'open')),
+  ]);
   function onFolderMenu(v: string) {
+    if (v === 'folder' || v === 'doc' || v === 'upload') return onNew(v);
     if (v === 'trash') {
       const parent = store.folder(folder.parentId);
       trashItems([folder]);
@@ -80,10 +72,21 @@
     }
     runItemAction(v, [folder]);
   }
-  function onSelectionMenu(v: string) {
-    if (v === 'open') return openItem(picked[0]);
-    runItemAction(v, picked);
-    if (v === 'trash') selected = [];
+  /** Right click: the background or the focus is this folder; a selected node stands for the whole selection. */
+  function onMenu(e: MouseEvent, item: Item | null) {
+    if (!item || item.id === folder.id) return ctx?.show(e, folderMenu, onFolderMenu);
+    if (item.id === store.rootId) {
+      return ctx?.show(e, [{ value: 'open', label: 'Open', icon: ExternalLink }, { value: 'copy-path', label: 'Copy path', icon: Copy }], (v) => (v === 'open' ? openItem(item) : runItemAction(v, [item])));
+    }
+    const targets = picked.length > 1 && picked.some((p) => p.id === item.id) ? picked : [item];
+    // Ancestors hold the folder you're in: trashing one from here would pull the floor away.
+    const isAncestor = store.ancestors(folder).some((a) => a.id === item.id);
+    const entries = itemMenu(targets).filter((en) => !isAncestor || !('value' in en) || en.value !== 'trash');
+    ctx?.show(e, entries, (v) => {
+      if (v === 'open') return openItem(targets[0]);
+      runItemAction(v, targets);
+      if (v === 'trash') selected = selected.filter((id) => !targets.some((t) => t.id === id));
+    });
   }
   const allPinned = $derived(picked.length > 0 && picked.every((i) => i.pinnedAt));
 
@@ -107,14 +110,14 @@
   );
   onMount(() =>
     registerActions(() => !active ? [] : [
-      { id: 'canvas:share', label: 'Share this folder…', icon: Share2, run: () => ui.shareItem(folder), when: () => !isRoot },
+      { id: 'canvas:share', label: 'Share this folder', icon: Share, run: () => ui.shareItem(folder), when: () => !isRoot },
       { id: 'canvas:readme', label: readmeOpen ? 'Hide README' : 'Read the README', icon: BookOpen, shortcut: 'r', run: () => (readmeOpen = !readmeOpen), when: () => !!readmeText },
-      { id: 'canvas:recenter', label: 'Recentre the view', icon: LocateFixed, shortcut: '0', run: () => graph?.recenter() },
+      { id: 'canvas:recenter', label: 'Recentre the view', icon: Recenter, shortcut: '0', run: () => graph?.recenter() },
     ]),
   );
 </script>
 
-<Graph bind:this={graph} focus={folder} {open} bind:selected bind:cursor bind:camera onopen={openItem}>
+<Graph bind:this={graph} focus={folder} {open} bind:selected bind:cursor bind:camera onopen={openItem} onmenu={active ? onMenu : undefined}>
   {#snippet ghost()}
     <div class="ghost-node">
       <Tool icon={Plus} label="New" hint="Folder, document or upload. Or drop files anywhere." side="right" menu={newMenu} onAction={onNew} menuAlign="start" />
@@ -128,16 +131,12 @@
   <Island at="br" id="selection" steady>
     <Pod tone="accent" orientation="vertical" label="Selection">
       <span class="count" aria-live="polite">{picked.length}</span>
-      {#if picked.length === 1}
-        <Tool icon={Share2} label="Share" hint="Create a link for {picked[0].name}" side="left" onclick={() => ui.shareItem(picked[0])} />
-      {/if}
-      <Tool icon={ArrowRightLeft} label="Move" hint="Move to another folder" side="left" onclick={() => ui.moveItems(picked)} />
+      <Tool icon={Move} label="Move" hint="Move to another folder" side="left" onclick={() => ui.moveItems(picked)} />
       <Tool icon={allPinned ? PinOff : Pin} label={allPinned ? 'Unpin' : 'Pin'} hint="Pinned items come first" side="left" onclick={() => setPinned(picked, !allPinned)} />
       <Tool icon={Download} label="Download" side="left" onclick={() => download(picked)} />
-      <Tool icon={Trash2} label="Move to trash" hint="Undo with {'⌘Z'}" shortcut="delete" tone="danger" side="left" onclick={() => (trashItems(picked), (selected = []))} />
-      <Tool icon={Ellipsis} label="More" menu={itemMenu(picked)} onAction={onSelectionMenu} side="left" menuAlign="end" />
+      <Tool icon={Trash} label="Move to trash" hint="Undo with {'⌘Z'}" shortcut="delete" tone="danger" side="left" onclick={() => (trashItems(picked), (selected = []))} />
       <span class="sep"></span>
-      <Tool icon={X} label="Clear selection" shortcut="escape" side="left" onclick={() => (selected = [])} />
+      <Tool icon={Close} label="Clear selection" shortcut="escape" side="left" onclick={() => (selected = [])} />
     </Pod>
   </Island>
 {:else}
@@ -145,12 +144,7 @@
     <Pod orientation="vertical" label="Folder">
       <Tool icon={FolderPlus} label="New folder" shortcut="n" side="left" onclick={() => ui.newFolder(folder.id)} />
       <Tool icon={FilePlus} label="New document" hint="An empty Markdown file, ready to edit" side="left" onclick={newDocument} />
-      <Tool icon={Upload} label="Upload" hint="Add files from your computer" shortcut="u" side="left" onclick={uploadFiles} />
-      {#if !isRoot}
-        <span class="sep"></span>
-        <Tool icon={Share2} label="Share folder" hint="A link to everything in {folder.name}" tone="accent" side="left" onclick={() => ui.shareItem(folder)} />
-      {/if}
-      <Tool icon={Ellipsis} label="Folder options" menu={folderMenu} onAction={onFolderMenu} side="left" menuAlign="end" />
+      <Tool icon={Upload} label="Upload" hint="Add files from your computer. Right click anything for more." shortcut="u" side="left" onclick={uploadFiles} />
     </Pod>
   </Island>
 {/if}
@@ -180,7 +174,7 @@
       <Tool icon={Minus} label="Zoom out" shortcut="-" onclick={() => graph?.zoomBy(1 / 1.2)} />
       <span class="zoom">{Math.round(camera.scale * 100)}%</span>
       <Tool icon={Plus} label="Zoom in" shortcut="=" onclick={() => graph?.zoomBy(1.2)} />
-      <Tool icon={LocateFixed} label="Recentre" shortcut="0" onclick={() => graph?.recenter()} />
+      <Tool icon={Recenter} label="Recentre" shortcut="0" onclick={() => graph?.recenter()} />
     </Pod>
   </Island>
 {/if}
@@ -194,6 +188,8 @@
   </Island>
 {/if}
 {/if}
+
+<ContextMenu bind:this={ctx} />
 
 <style>
   .ghost-node {

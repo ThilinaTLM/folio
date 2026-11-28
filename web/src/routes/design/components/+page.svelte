@@ -1,25 +1,5 @@
 <script lang="ts">
-  import ArrowRight from '@lucide/svelte/icons/arrow-right';
-  import Bold from '@lucide/svelte/icons/bold';
-  import Check from '@lucide/svelte/icons/check';
-  import Copy from '@lucide/svelte/icons/copy';
-  import CornerUpRight from '@lucide/svelte/icons/corner-up-right';
-  import Download from '@lucide/svelte/icons/download';
-  import Eye from '@lucide/svelte/icons/eye';
-  import Grid2x2 from '@lucide/svelte/icons/grid-2x2';
-  import Info from '@lucide/svelte/icons/info';
-  import Italic from '@lucide/svelte/icons/italic';
-  import Link2 from '@lucide/svelte/icons/link-2';
-  import List_ from '@lucide/svelte/icons/list';
-  import Mail from '@lucide/svelte/icons/mail';
-  import Pencil from '@lucide/svelte/icons/pencil';
-  import Plus from '@lucide/svelte/icons/plus';
-  import Search from '@lucide/svelte/icons/search';
-  import Settings from '@lucide/svelte/icons/settings';
-  import Share2 from '@lucide/svelte/icons/share-2';
-  import Star from '@lucide/svelte/icons/star';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
-  import Code from '@lucide/svelte/icons/code';
+  import { ArrowRight, Bold, Check, Code, Copy, CornerUpRight, Download, Eye, Grid, Info, Italic, Link, List as List_, Mail, Pencil, Plus, Search, Settings, Share, Star, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { Avatar, AvatarGroup, Badge, Banner, Breadcrumbs, Button, ButtonGroup, Card, Checkbox, ColorSchemeSwitch, Combobox, ConfirmDialog, ContextMenu, CopyField, Dialog, Disclosure, Drawer, EmptyState, FileIcon, FolderIcon, FolderTree, Icon, IconButton, Kbd, List, ListItem, LogoMark, Menu, type MenuEntry, Popover, Progress, RadioGroup, SearchInput, SectionLabel, SectionNav, SegmentedControl, Select, Separator, Skeleton, Slider, SortHeader, Spinner, Switch, Table, Tabs, Tag, TextField, Textarea, Tooltip, Wordmark } from '#lib/components/index.ts';
   import CodeEditor from '#lib/app/viewers/CodeEditor.svelte';
@@ -70,7 +50,7 @@
     { type: 'label', label: 'File' },
     { value: 'rename', label: 'Rename', icon: Pencil, shortcut: 'f2' },
     { value: 'duplicate', label: 'Duplicate', icon: Copy, shortcut: 'mod+d' },
-    { value: 'share', label: 'Share', icon: Share2 },
+    { value: 'share', label: 'Share', icon: Share },
     {
       type: 'sub',
       label: 'Move to',
@@ -82,7 +62,7 @@
       ],
     },
     { type: 'separator' },
-    { value: 'trash', label: 'Move to trash', icon: Trash2, danger: true },
+    { value: 'trash', label: 'Move to trash', icon: Trash, danger: true },
   ];
 
   const pageTabs = [
@@ -217,8 +197,8 @@
       <Button iconOnly icon={Plus} aria-label="New file" variant="primary" size="sm" />
       <Button iconOnly icon={Plus} aria-label="New file" variant="primary" />
       <Button iconOnly icon={Settings} aria-label="Settings" />
-      <Button iconOnly icon={Trash2} aria-label="Delete" variant="danger" />
-      <Button iconOnly icon={Trash2} aria-label="Delete" variant="ghost" />
+      <Button iconOnly icon={Trash} aria-label="Delete" variant="danger" />
+      <Button iconOnly icon={Trash} aria-label="Delete" variant="ghost" />
     </div>
   </ComponentDoc>
 
@@ -242,7 +222,7 @@
 
   <ComponentDoc
     title="IconButton"
-    note="Square button for a single Lucide icon. label is required: it becomes the aria-label. Ghost by default. onclick may return anything (a promise shows the loading state). Wrap in Tooltip with the child snippet for a real tooltip."
+    note="Square button for a single icon. label is required: it becomes the aria-label. Ghost by default. onclick may return anything (a promise shows the loading state). Wrap in Tooltip with the child snippet for a real tooltip."
     imports="import {'{'} IconButton {'}'} from '#lib/components/index.ts'"
   >
     <div class="row">
@@ -250,8 +230,8 @@
       <IconButton icon={Star} label="Star" />
       <IconButton icon={Copy} label="Copy" variant="secondary" />
       <IconButton icon={Plus} label="Add" variant="primary" />
-      <IconButton icon={Trash2} label="Delete" variant="danger" />
-      <IconButton icon={Trash2} label="Delete" disabled />
+      <IconButton icon={Trash} label="Delete" variant="danger" />
+      <IconButton icon={Trash} label="Delete" disabled />
     </div>
   </ComponentDoc>
 </div>
@@ -262,7 +242,7 @@
 
   <ComponentDoc
     title="TextField"
-    note="Label, description and error are wired to the control by Field. A leading Lucide icon and a trailing slot (Kbd, unit) sit inside the box. Fields are 28 or 36 px. Native attributes (id, min, max, inputmode, spellcheck, onblur, onkeydown, data-*) are forwarded, and bind:ref gives you the element."
+    note="Label, description and error are wired to the control by Field. A leading icon and a trailing slot (Kbd, unit) sit inside the box. Fields are 28 or 36 px. Native attributes (id, min, max, inputmode, spellcheck, onblur, onkeydown, data-*) are forwarded, and bind:ref gives you the element."
     imports="import {'{'} TextField, Field {'}'} from '#lib/components/index.ts'"
   >
     <div class="grid">
@@ -327,7 +307,7 @@
 
   <ComponentDoc
     title="SearchInput"
-    note="Lucide search icon, a clear button once there is text, and an optional shortcut hint (shown as ⌘K or Ctrl K per platform). It displays the hint; binding the key is up to you."
+    note="Search icon, a clear button once there is text, and an optional shortcut hint (shown as ⌘K or Ctrl K per platform). It displays the hint; binding the key is up to you."
     imports="import {'{'} SearchInput {'}'} from '#lib/components/index.ts'"
   >
     <div class="grid">
@@ -469,7 +449,7 @@
         aria-label="Layout"
         bind:value={layout}
         options={[
-          { value: 'grid', label: 'Grid', icon: Grid2x2 },
+          { value: 'grid', label: 'Grid', icon: Grid },
           { value: 'list', label: 'List', icon: List_ },
           { value: 'board', label: 'Board', disabled: true },
         ]}
@@ -481,7 +461,7 @@
         options={[
           { value: 'left', icon: Bold },
           { value: 'center', icon: Italic },
-          { value: 'right', icon: Link2 },
+          { value: 'right', icon: Link },
         ]}
       />
       <span class="hint">{layout} · {align}</span>
@@ -509,7 +489,7 @@
           { value: 'sheet', label: 'Sheet' },
           { value: 'drawing', label: 'Drawing' },
           { type: 'separator' },
-          { value: 'upload', label: 'Upload files…', icon: Download },
+          { value: 'upload', label: 'Upload files', icon: Download },
         ]}
         onAction={(value) => toast(`New: ${value}`)}
       />
@@ -541,7 +521,7 @@
         description="Anyone with the link can edit. Expires in 7 days."
       >
         <Switch checked={true}>Allow editing</Switch>
-        <Button size="sm" variant="primary" icon={Link2}>Copy link</Button>
+        <Button size="sm" variant="primary" icon={Link}>Copy link</Button>
       </Popover>
     </div>
   </ComponentDoc>
@@ -559,7 +539,7 @@
         iconOnly
         aria-label="Copy link"
       >
-        <Icon icon={Link2} />
+        <Icon icon={Link} />
       </Tooltip>
       <Tooltip text="New file" variant="primary" iconOnly aria-label="New file">
         <Icon icon={Plus} />
@@ -611,7 +591,7 @@
   >
     <div class="row">
       <ConfirmDialog
-        triggerLabel="Publish…"
+        triggerLabel="Publish"
         triggerVariant="secondary"
         title="Publish this page?"
         description="It becomes visible to everyone with the link."
@@ -687,7 +667,7 @@
         aria-label="Example sections"
         current={docPath}
         items={[
-          { href: '/design/components', label: 'Components', icon: Grid2x2 },
+          { href: '/design/components', label: 'Components', icon: Grid },
           { href: '/design/spacing', label: 'Spacing', icon: List_ },
           { href: '/design/color', label: 'Color', icon: Star },
         ]}
@@ -711,7 +691,7 @@
 
   <ComponentDoc
     title="Banner"
-    note="An inline message that stays until it's resolved. Tinted fill, Lucide status icon, no border. Use Toast for something that passes."
+    note="An inline message that stays until it's resolved. Tinted fill, status icon, no border. Use Toast for something that passes."
     imports="import {'{'} Banner {'}'} from '#lib/components/index.ts'"
   >
     <div class="stack">
@@ -920,7 +900,7 @@
 
   <ComponentDoc
     title="FolderTree"
-    note="Tree with the same row. Chevrons are Lucide; file and folder icons are ours. Arrow keys, Home/End, typeahead, → / ← to expand and collapse."
+    note="Tree with the same row. Chevrons from lib/icons, plus the file and folder icons. Arrow keys, Home/End, typeahead, → / ← to expand and collapse."
     imports="import {'{'} FolderTree {'}'} from '#lib/components/index.ts'"
   >
     <div class="narrow">
@@ -1049,7 +1029,7 @@
 
   <ComponentDoc
     title="EmptyState"
-    note="Display-font title, one sentence, one or two actions. Takes a Lucide icon in a paper tile, or any illustration, like our folder icon."
+    note="Display-font title, one sentence, one or two actions. Takes an icon in a paper tile, or any illustration, like our folder icon."
     imports="import {'{'} EmptyState {'}'} from '#lib/components/index.ts'"
   >
     <div class="grid two">

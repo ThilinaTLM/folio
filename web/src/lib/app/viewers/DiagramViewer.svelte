@@ -4,7 +4,7 @@
   looks finished.
 -->
 <script lang="ts">
-  import PencilRuler from '@lucide/svelte/icons/pencil-ruler';
+  import { Design } from '#lib/icons/index.ts';
   import { Button, Dialog } from '#lib/components/index.ts';
   import type { FileItem } from '#lib/mock/index.ts';
   import { kindName } from '#lib/app/format.ts';
@@ -55,7 +55,7 @@
     <p>
       <strong>{kindName(file)}</strong> preview. This is a generated sketch, not your file's content.
     </p>
-    <Button icon={PencilRuler} onclick={() => (dialog = true)}>Open editor</Button>
+    <Button icon={Design} onclick={() => (dialog = true)}>Open editor</Button>
   </div>
 </div>
 

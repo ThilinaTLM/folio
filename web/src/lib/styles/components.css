@@ -141,6 +141,15 @@
       height: var(--icon-md);
     }
   }
+  /* Glyph parts (lib/icons): d = duotone body (stroke + tint), s = solid dot. */
+  [data-glyph] .d {
+    fill: currentColor;
+    fill-opacity: var(--icon-tint, 0.24);
+  }
+  [data-glyph] .s {
+    fill: currentColor;
+    stroke: none;
+  }
 
   /* =================================================================================
      Button (also: ui-sdk triggers/closes with data-variant)

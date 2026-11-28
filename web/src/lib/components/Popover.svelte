@@ -1,5 +1,5 @@
 <script lang="ts">
-  import X from '@lucide/svelte/icons/x';
+  import { Close } from '#lib/icons/index.ts';
   import {
     Popover as UiPopover,
     PopoverClose,
@@ -49,7 +49,7 @@
       <div data-slot="popover-head">
         <PopoverTitle>{title}</PopoverTitle>
         <PopoverClose data-variant="ghost" data-size="sm" data-icon-only="" aria-label="Close">
-          <Icon icon={X} size="sm" />
+          <Icon icon={Close} size="sm" />
         </PopoverClose>
       </div>
     {/if}

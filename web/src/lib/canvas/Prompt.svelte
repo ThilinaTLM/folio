@@ -5,25 +5,12 @@
 -->
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import Copy from '@lucide/svelte/icons/copy';
-  import FilePlus from '@lucide/svelte/icons/file-plus';
-  import FolderPlus from '@lucide/svelte/icons/folder-plus';
-  import Home from '@lucide/svelte/icons/house';
-  import Keyboard from '@lucide/svelte/icons/keyboard';
-  import Clock from '@lucide/svelte/icons/clock';
-  import ShieldCheck from '@lucide/svelte/icons/shield-check';
-  import KeyRound from '@lucide/svelte/icons/key-round';
-  import Link from '@lucide/svelte/icons/link';
-  import Search from '@lucide/svelte/icons/search';
-  import SettingsIcon from '@lucide/svelte/icons/settings';
-  import SunMoon from '@lucide/svelte/icons/sun-moon';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
-  import Upload from '@lucide/svelte/icons/upload';
+  import { Clock, Copy, FilePlus, FolderPlus, Home, Key, Keyboard, Link, Search, Settings, ShieldCheck, SunMoon, Trash, Upload } from '#lib/icons/index.ts';
   import {
     Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandItemIcon, CommandItemText,
     CommandList, type CommandData, type CommandDataItem,
   } from '@ui-sdk/svelte/command';
-  import { Icon, Kbd, type IconComponent } from '#lib/components/index.ts';
+  import { Icon, Kbd, type IconGlyph } from '#lib/components/index.ts';
   import ItemIcon from '#lib/app/ItemIcon.svelte';
   import { copyText, uploadFiles } from '#lib/app/actions.ts';
   import { contextActions } from '#lib/app/palette-actions.svelte.ts';
@@ -37,7 +24,7 @@
   let query = $state('');
   let root = $state<HTMLDivElement>();
 
-  type Act = { label: string; icon: IconComponent; keywords?: string[]; shortcut?: string; run: () => void };
+  type Act = { label: string; icon: IconGlyph; keywords?: string[]; shortcut?: string; run: () => void };
   const globals: Record<string, Act> = {
     'act:new-folder': { label: 'New folder', icon: FolderPlus, keywords: ['create', 'mkdir'], shortcut: 'n', run: () => ui.newFolder() },
     'act:new-doc': { label: 'New document', icon: FilePlus, keywords: ['markdown', 'create', 'write'], run: newDocument },
@@ -45,9 +32,9 @@
     'act:files': { label: 'Go home', icon: Home, keywords: ['root', 'my files'], shortcut: 'g h', run: () => goto('/files') },
     'act:recent': { label: 'Recent', icon: Clock, keywords: ['changed', 'latest'], shortcut: 'g r', run: () => goto('/recent') },
     'act:shared': { label: 'Shared links', icon: Link, keywords: ['shares', 'links'], shortcut: 'g s', run: () => goto('/shared') },
-    'act:trash': { label: 'Trash', icon: Trash2, keywords: ['deleted', 'restore'], shortcut: 'g t', run: () => goto('/trash') },
-    'act:settings': { label: 'Settings', icon: SettingsIcon, keywords: ['profile', 'account', 'password'], run: () => goto('/settings') },
-    'act:tokens': { label: 'API tokens', icon: KeyRound, keywords: ['token', 'key', 'bearer', 'fol_'], run: () => goto('/settings/tokens') },
+    'act:trash': { label: 'Trash', icon: Trash, keywords: ['deleted', 'restore'], shortcut: 'g t', run: () => goto('/trash') },
+    'act:settings': { label: 'Settings', icon: Settings, keywords: ['profile', 'account', 'password'], run: () => goto('/settings') },
+    'act:tokens': { label: 'API tokens', icon: Key, keywords: ['token', 'key', 'bearer', 'fol_'], run: () => goto('/settings/tokens') },
     'act:admin': { label: 'Admin', icon: ShieldCheck, keywords: ['users', 'invites', 'storage'], run: () => goto('/admin') },
     'act:theme': { label: 'Toggle theme', icon: SunMoon, keywords: ['dark', 'light', 'appearance'], run: toggleTheme },
     'act:copy-path': { label: 'Copy path', icon: Copy, keywords: ['pwd'], run: () => void copyText(store.pathOf(here), 'path') },

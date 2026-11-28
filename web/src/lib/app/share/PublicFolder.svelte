@@ -1,7 +1,6 @@
 <!-- A shared folder: breadcrumbs inside the share, grid or list, limited to the shared subtree. -->
 <script lang="ts">
-  import LayoutGrid from '@lucide/svelte/icons/layout-grid';
-  import List from '@lucide/svelte/icons/list';
+  import { Grid, List } from '#lib/icons/index.ts';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
   import { Breadcrumbs, EmptyState, SegmentedControl } from '#lib/components/index.ts';
   import FileIcon from '#lib/components/FileIcon.svelte';
@@ -44,7 +43,7 @@
       value={view}
       onValueChange={(v) => v && (view = v as 'grid' | 'list')}
       options={[
-        { value: 'grid', icon: LayoutGrid },
+        { value: 'grid', icon: Grid },
         { value: 'list', icon: List },
       ]}
     />

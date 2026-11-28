@@ -1,5 +1,5 @@
 <script lang="ts">
-  import X from '@lucide/svelte/icons/x';
+  import { Close } from '#lib/icons/index.ts';
   import {
     Drawer as UiDrawer,
     DrawerBackdrop,
@@ -54,7 +54,7 @@
         {#if description}<DrawerDescription>{description}</DrawerDescription>{/if}
       </div>
       <DrawerClose data-variant="ghost" data-size="sm" data-icon-only="" aria-label="Close">
-        <Icon icon={X} size="sm" />
+        <Icon icon={Close} size="sm" />
       </DrawerClose>
     </header>
     {#if children}<div data-slot="dialog-body">{@render children()}</div>{/if}

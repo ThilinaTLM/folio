@@ -3,7 +3,7 @@
   Used on Settings > API tokens.
 -->
 <script lang="ts">
-  import Plus from '@lucide/svelte/icons/plus';
+  import { Plus } from '#lib/icons/index.ts';
   import { Banner, Button, CopyField, Dialog, Select, TextField } from '#lib/components/index.ts';
   import { createToken, expiryPresets } from './account.svelte.ts';
 

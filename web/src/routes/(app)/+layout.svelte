@@ -11,11 +11,7 @@
   import { page } from '$app/state';
   import { onMount, untrack, type Snippet } from 'svelte';
   import { toast } from '@ui-sdk/svelte/toast';
-  import Keyboard from '@lucide/svelte/icons/keyboard';
-  import LogOut from '@lucide/svelte/icons/log-out';
-  import Settings from '@lucide/svelte/icons/settings';
-  import Shield from '@lucide/svelte/icons/shield';
-  import SunMoon from '@lucide/svelte/icons/sun-moon';
+  import { Keyboard, Settings, Shield, SignOut, SunMoon } from '#lib/icons/index.ts';
   import { Avatar, type MenuEntry } from '#lib/components/index.ts';
   import { undoTrash } from '#lib/app/actions.ts';
   import MoveDialog from '#lib/app/MoveDialog.svelte';
@@ -55,7 +51,7 @@
     { value: 'theme', label: 'Toggle theme', icon: SunMoon },
     { value: 'shortcuts', label: 'Keyboard shortcuts', icon: Keyboard, shortcut: '?' },
     { type: 'separator' },
-    { value: 'sign-out', label: 'Sign out', icon: LogOut },
+    { value: 'sign-out', label: 'Sign out', icon: SignOut },
   ];
   function onAccount(v: string) {
     if (v === 'settings') void goto('/settings');

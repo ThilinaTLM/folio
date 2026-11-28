@@ -1,8 +1,6 @@
 <!-- Minimal top bar of a public share: wordmark, who shared, permission, expiry, theme. No app chrome. -->
 <script lang="ts">
-  import Clock from '@lucide/svelte/icons/clock';
-  import Eye from '@lucide/svelte/icons/eye';
-  import Pencil from '@lucide/svelte/icons/pencil';
+  import { Clock, Eye, Pencil } from '#lib/icons/index.ts';
   import { Badge } from '#lib/components/index.ts';
   import ColorSchemeSwitch from '#lib/components/ColorSchemeSwitch.svelte';
   import Wordmark from '#lib/components/Wordmark.svelte';

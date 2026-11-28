@@ -25,7 +25,7 @@ and act. The canvas gives the whole window to content and brings controls in onl
    | tc | prompt | prompt |
    | tr | account, link status (if shared) | account, link status |
    | bl | README toggle and note | |
-   | br | **the dock**, a vertical column in the corner (new, upload, share, more); **becomes the selection's tools** when something is selected. Beside it: zoom and recentre (after the view was moved), minimised windows | the dock (edit, download, share, more; save and stop editing while editing); minimised windows beside it |
+   | br | **the dock**, a vertical column in the corner (new folder, new document, upload); **becomes the selection's tools** when something is selected. Beside it: zoom and recentre (after the view was moved), minimised windows | the dock (edit, download, share, more; save and stop editing while editing); minimised windows beside it |
 
    The dock is a column so the bottom of the screen stays free for content; windows keep clear of it (the window
    area ends one column short of the right edge). Its tooltips and menus open to the left. On phones it is a row
@@ -42,6 +42,9 @@ and act. The canvas gives the whole window to content and brings controls in onl
    trash), the graph background (new, upload, paste), a selection (its dock tools), items in sheet lists and grids,
    the window header (minimise, maximise, snap, close), dock tools and minimised windows. The menu holds the same
    actions as the dock and the prompt, never ones found only there. Built on the ui-sdk `Menu` in context mode.
+   On the folder canvas the context menu **replaces** the "more" (…) tool: an item's share, rename, move, copy,
+   pin, color, copy path and trash live in its menu, and the folder's own (with new, upload and share) is on the
+   background and the focus node. The dock keeps only creation; there is no share button in it.
 7. **No tables in sheets.** Sheets that list things (Recent, Shared links, Trash, Admin) use a
    **list** or a **grid** view, with a toggle where both make sense. The only table-like surface is the CSV sheet
    editor, because there the grid is the content.
@@ -73,7 +76,7 @@ Admin. Recent, Shared links and Trash are always sheets, not modes of the graph.
 - **Header**: glyph, title, meta (a file's save state: Saved, Unsaved changes, Saving…), the window's own tools,
   previous / next (`k` / `j`), then the window controls: minimise, maximise, close (✕ or Esc). No breadcrumb: the
   prompt already names where the window lives. A file grows out of its node when it opens.
-- **Window controls** are drawn with `WindowGlyph`, not Lucide: one 16 px grid, one optical size, a chunky 2 px round
+- **Window controls** are drawn with `WindowGlyph`, not the UI glyphs: one 16 px grid, one optical size, a chunky 2 px round
   stroke, so the set reads evenly. They sit as round paper buttons on a soft tray; hover lifts a button onto its
   paper edge with a small spring (close turns a quarter and tints danger); press pushes it down 1 px.
 - **Phones**: windows always fill the space between the island rows and can't be dragged; the dock still works.
@@ -104,8 +107,8 @@ Add a page: a component that renders `<Sheet title=…>` (the window chrome), pl
 - **Travel**: click a folder node. Columns are depths from the root, so surviving nodes keep their place and only
   the camera glides. Folder ↔ file morphs the node into the sheet (a view transition).
 - **Peek**: a child folder's count bubble expands its children one column further, without travelling.
-- **Select**: ⇧ or ⌘ click, space, ⌘A. The dock turns into the selection's tools (count, share, move, pin,
-  download, trash, more, clear).
+- **Select**: ⇧ or ⌘ click, space, ⌘A. The dock turns into the selection's tools (count, move, pin,
+  download, trash, clear); right-click a selected node for the rest, applied to the whole selection.
 - **Keyboard**: ← parent, → expand or first child, ↑ ↓ along the column, enter open, space select, F2 rename,
   backspace up a level, 0 recentre, = and - zoom, r README.
 - **Camera**: the wheel (or a pinch) zooms around the pointer; drag the background to pan, Shift + wheel pans vertically, sideways swipes pan horizontally. The view re-frames on arrival:

@@ -1,8 +1,6 @@
 <!-- Sortable `<th>` for Table: a button with an arrow showing the current direction. Sorting itself is yours. -->
 <script lang="ts">
-  import ArrowDown from '@lucide/svelte/icons/arrow-down';
-  import ArrowUp from '@lucide/svelte/icons/arrow-up';
-  import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
+  import { ArrowDown, ArrowUp, ChevronsUpDown } from '#lib/icons/index.ts';
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
 

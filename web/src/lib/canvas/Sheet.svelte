@@ -215,7 +215,7 @@
         {/if}
         <span class="wctl">
           {#if full}
-            <Tool label="Go to… or do…" hint="The prompt, over this window" shortcut="mod+k" side="bottom" size="sm" onclick={() => (ui.palette = true)}>
+            <Tool label="Go to or do" hint="The prompt, over this window" shortcut="mod+k" side="bottom" size="sm" onclick={() => (ui.palette = true)}>
               {#snippet glyph()}<WindowGlyph name="search" />{/snippet}
             </Tool>
           {/if}

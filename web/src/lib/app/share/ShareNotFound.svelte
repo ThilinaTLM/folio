@@ -1,6 +1,6 @@
 <!-- Same page for unknown, expired, revoked and trashed links: reveals nothing (security.md, Share links). -->
 <script lang="ts">
-  import FileQuestion from '@lucide/svelte/icons/file-question';
+  import { FileQuestion } from '#lib/icons/index.ts';
   import { EmptyState } from '#lib/components/index.ts';
   import Wordmark from '#lib/components/Wordmark.svelte';
 </script>

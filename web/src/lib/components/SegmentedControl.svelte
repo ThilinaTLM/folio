@@ -4,7 +4,7 @@
     SegmentedControlIndicator,
     SegmentedControlItem,
   } from '@ui-sdk/svelte/segmented-control';
-  import Icon, { type IconComponent } from './Icon.svelte';
+  import Icon, { type IconGlyph } from './Icon.svelte';
 
   let {
     options,
@@ -13,7 +13,7 @@
     'aria-label': ariaLabel,
     onValueChange,
   }: {
-    options: { value: string; label?: string; icon?: IconComponent; disabled?: boolean }[];
+    options: { value: string; label?: string; icon?: IconGlyph; disabled?: boolean }[];
     value?: string | null;
     size?: 'sm' | 'md';
     /** Required: the control has no visible label of its own. */

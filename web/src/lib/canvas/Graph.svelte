@@ -2,6 +2,7 @@
   The folder graph: the canvas content for a folder (layout in graph.ts). Nodes are files and folders,
   edges are parent → child links. Click a folder to travel (the camera glides, surviving nodes stay put),
   click a file to open it, ⇧/⌘-click to select. A folder's count bubble expands it in place (peek).
+  Right click (menu key, Shift+F10) a node or the background for its menu (`onmenu`).
   Keys: ← parent · → expand / first child · ↑ ↓ along the column · enter open · space select · f2 rename.
   Wheel zooms around the pointer, drag the background to pan (Shift + wheel pans vertically); `camera` reports when the view was moved.
 -->
@@ -9,9 +10,7 @@
   import { untrack } from 'svelte';
   import { fade, scale as pop } from 'svelte/transition';
   import { toast } from '@ui-sdk/svelte/toast';
-  import Bot from '@lucide/svelte/icons/bot';
-  import Link from '@lucide/svelte/icons/link';
-  import Pin from '@lucide/svelte/icons/pin';
+  import { Agent, Link, Pin } from '#lib/icons/index.ts';
   import { createTooltipController, Tooltip, TooltipContent, TooltipTrigger, type TooltipContentState } from '@ui-sdk/svelte/tooltip';
   import type { Snippet } from 'svelte';
   import { Icon } from '#lib/components/index.ts';
@@ -27,6 +26,7 @@
     cursor = $bindable(null),
     camera = $bindable({ moved: false, scale: 1 }),
     onopen,
+    onmenu,
     ghost,
     dim = false,
     open = null,
@@ -36,6 +36,8 @@
     cursor?: Id | null;
     camera?: { moved: boolean; scale: number };
     onopen: (item: Item) => void;
+    /** Right click (or the menu key / Shift+F10) on a node, or on the background (`item` null). */
+    onmenu?: (event: MouseEvent, item: Item | null) => void;
     /** Rendered as the last node of the children column (the "new" affordance). */
     ghost?: Snippet;
     /** Behind a sheet: no interaction, no recentring on resize. */
@@ -293,6 +295,13 @@
   style:--node-h="{NODE_H}px"
   style:--focus-h="{FOCUS_H}px"
   {onpointerdown}
+  oncontextmenu={(e) => {
+    if (!onmenu || (e.target as Element).closest('.node form, input')) return;
+    const id = (e.target as Element).closest<HTMLElement>('.node')?.dataset.node;
+    const item = id ? g.byId.get(id)?.item : null;
+    if (item) cursor = item.id;
+    onmenu(e, item ?? null);
+  }}
   {onpointermove}
   {onpointerup}
   onpointercancel={onpointerup}
@@ -390,7 +399,7 @@
         <span class="tip-meta">
           <span>{item.type === 'folder' ? plural(store.count(item.id), 'item') : `${kindName(item)} · ${formatSize(item.size)}`}</span>
           <span class="tip-meta">
-            {#if store.isAgent(item.updatedBy)}<Icon icon={Bot} size="sm" label="agent" />{/if}
+            {#if store.isAgent(item.updatedBy)}<Icon icon={Agent} size="sm" label="agent" />{/if}
             {store.actorName(item.updatedBy)} · {relativeTime(item.updatedAt)}
           </span>
         </span>

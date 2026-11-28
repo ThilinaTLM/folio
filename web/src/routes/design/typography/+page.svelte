@@ -9,8 +9,8 @@
   const styles = withPrefix(semanticTokens, '--type-');
   const familyNote: Record<string, string> = {
     '--font-display': 'Titles and the wordmark only. Bricolage Grotesque.',
-    '--font-sans': 'Everything else. DM Sans.',
-    '--font-mono': 'Paths, IDs, sizes and code. DM Mono.',
+    '--font-sans': 'Everything else. Geist.',
+    '--font-mono': 'Paths, IDs, sizes and code. Geist Mono.',
   };
   /** Split "14/20: default UI text" into spec and usage. */
   function parts(description: string): { spec: string; usage: string } {

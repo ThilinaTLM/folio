@@ -1,7 +1,5 @@
 <script lang="ts">
-  import KeyRound from '@lucide/svelte/icons/key-round';
-  import Plus from '@lucide/svelte/icons/plus';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import { Key, Plus, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { Badge, Button, ConfirmDialog, EmptyState, Icon, Table } from '#lib/components/index.ts';
   import { displayPrefix, revokeToken } from '#lib/app/account/account.svelte.ts';
@@ -45,7 +43,7 @@
               {:else}<span title={formatDateTime(t.expiresAt)}>{new Date(t.expiresAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>{/if}
             </td>
             <td data-align="end">
-              <Button size="sm" variant="ghost" icon={Trash2} onclick={() => {
+              <Button size="sm" variant="ghost" icon={Trash} onclick={() => {
                 revoking = t.id;
                 confirmOpen = true;
               }} aria-label="Revoke {t.name}">Revoke</Button>
@@ -56,7 +54,7 @@
     </Table>
   {:else}
     <EmptyState title="No API tokens" description="Create one to let a script or an agent act as you.">
-      {#snippet illustration()}<Icon icon={KeyRound} size="md" />{/snippet}
+      {#snippet illustration()}<Icon icon={Key} size="md" />{/snippet}
       {#snippet actions()}
         <Button variant="primary" icon={Plus} onclick={() => (creating = true)}>Create token</Button>
       {/snippet}

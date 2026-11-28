@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import Icon, { type IconComponent } from './Icon.svelte';
+  import Icon, { type IconGlyph } from './Icon.svelte';
 
   let {
     title,
@@ -12,8 +12,8 @@
   }: {
     title: string;
     description?: string;
-    /** Lucide icon in a paper tile. */
-    icon?: IconComponent;
+    /** An icon (lib/icons) in a paper tile. */
+    icon?: IconGlyph;
     /** Custom illustration (e.g. a folder icon). Replaces `icon`. */
     illustration?: Snippet;
     actions?: Snippet;

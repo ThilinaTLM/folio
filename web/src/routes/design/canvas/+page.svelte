@@ -1,17 +1,6 @@
 <script lang="ts">
-  import Bell from '@lucide/svelte/icons/bell';
-  import Copy from '@lucide/svelte/icons/copy';
-  import Ellipsis from '@lucide/svelte/icons/ellipsis';
-  import FileText from '@lucide/svelte/icons/file-text';
-  import FolderPlus from '@lucide/svelte/icons/folder-plus';
-  import Maximize2 from '@lucide/svelte/icons/maximize-2';
-  import Pin from '@lucide/svelte/icons/pin';
-  import Share2 from '@lucide/svelte/icons/share-2';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
-  import Upload from '@lucide/svelte/icons/upload';
-  import X from '@lucide/svelte/icons/x';
+  import { Bell, Close, Copy, FileText, FolderPlus, Maximize, More, MoreVertical, Pin, Share, Trash, Upload } from '#lib/icons/index.ts';
   import '#lib/styles/canvas.css';
-  import Ellipsis2 from '@lucide/svelte/icons/ellipsis-vertical';
   import { Panel, Places, Pod, Tool, WindowGlyph } from '#lib/canvas/index.ts';
   import { FolderIcon, Icon, type MenuEntry } from '#lib/components/index.ts';
   import PageHeader from '#lib/design/PageHeader.svelte';
@@ -22,7 +11,7 @@
     { value: 'pin', label: 'Pin', icon: Pin },
     { value: 'copy', label: 'Copy path', icon: Copy },
     { type: 'separator' },
-    { value: 'trash', label: 'Move to trash', icon: Trash2, danger: true },
+    { value: 'trash', label: 'Move to trash', icon: Trash, danger: true },
   ];
   let lastAction = $state('none yet');
   const glyphs = ['prev', 'next', 'min', 'max', 'restore', 'close', 'search'] as const;
@@ -91,7 +80,7 @@
         <Pod label="Example">
           <Tool icon={Upload} label="Upload" hint="Add files to this folder" shortcut="u" />
           <Tool icon={FolderPlus} label="New folder" shortcut="shift+n" />
-          <Tool icon={Share2} label="Share" />
+          <Tool icon={Share} label="Share" />
         </Pod>
       </div>
       {@render code(`<Pod label="Zoom">…Tools…</Pod>`)}
@@ -103,8 +92,8 @@
           <Tool icon={FolderPlus} label="New folder" shortcut="n" side="left" />
           <Tool icon={Upload} label="Upload" shortcut="u" side="left" />
           <span class="sep"></span>
-          <Tool icon={Share2} label="Share" tone="accent" side="left" />
-          <Tool icon={Ellipsis2} label="More" {menu} onAction={(v) => (lastAction = v)} side="left" menuAlign="end" />
+          <Tool icon={Share} label="Share" tone="accent" side="left" />
+          <Tool icon={MoreVertical} label="More" {menu} onAction={(v) => (lastAction = v)} side="left" menuAlign="end" />
         </Pod>
       </div>
       {@render code(`<Pod orientation="vertical" label="Dock">
@@ -115,8 +104,8 @@
       <h3>Pod · accent</h3>
       <div class="stage">
         <Pod tone="accent" label="Selection">
-          <Tool icon={X} label="Clear selection" />
-          <Tool icon={Trash2} label="Move to trash" tone="danger" />
+          <Tool icon={Close} label="Clear selection" />
+          <Tool icon={Trash} label="Move to trash" tone="danger" />
         </Pod>
       </div>
       {@render code(`<Pod tone="accent">…</Pod>   <!-- selection mode -->`)}
@@ -127,10 +116,10 @@
         <Pod tone="accent" label="Selection">
           <span class="count">3 selected</span>
           <span class="sep"></span>
-          <Tool icon={Share2} label="Share" />
+          <Tool icon={Share} label="Share" />
           <Tool icon={Copy} label="Copy" />
           <span class="sep"></span>
-          <Tool icon={Trash2} label="Move to trash" tone="danger" />
+          <Tool icon={Trash} label="Move to trash" tone="danger" />
         </Pod>
       </div>
       {@render code(`<Pod tone="accent">
@@ -164,7 +153,7 @@
       <span>plain</span>
     </div>
     <div class="tool-cell">
-      <Pod><Tool icon={Maximize2} label="Full viewport" hint="Use the whole window" shortcut="f" pressed /></Pod>
+      <Pod><Tool icon={Maximize} label="Full viewport" hint="Use the whole window" shortcut="f" pressed /></Pod>
       <span>pressed</span>
     </div>
     <div class="tool-cell">
@@ -172,11 +161,11 @@
       <span>accent</span>
     </div>
     <div class="tool-cell">
-      <Pod><Tool icon={Trash2} label="Delete forever" tone="danger" hint="Cannot be undone" /></Pod>
+      <Pod><Tool icon={Trash} label="Delete forever" tone="danger" hint="Cannot be undone" /></Pod>
       <span>danger</span>
     </div>
     <div class="tool-cell">
-      <Pod><Tool icon={Trash2} label="Trash" badge={4} /></Pod>
+      <Pod><Tool icon={Trash} label="Trash" badge={4} /></Pod>
       <span>badge count</span>
     </div>
     <div class="tool-cell">
@@ -184,7 +173,7 @@
       <span>badge dot</span>
     </div>
     <div class="tool-cell">
-      <Pod><Tool icon={Ellipsis} label="More" {menu} onAction={(v) => (lastAction = v)} /></Pod>
+      <Pod><Tool icon={More} label="More" {menu} onAction={(v) => (lastAction = v)} /></Pod>
       <span>menu · last: {lastAction}</span>
     </div>
     <div class="tool-cell">
@@ -201,11 +190,11 @@
     </div>
   </div>
   {@render code(`<Tool icon={Upload} label="Upload" hint="Add files to this folder" shortcut="u" onclick={…} />
-<Tool icon={Maximize2} label="Full viewport" pressed={full} />
+<Tool icon={Maximize} label="Full viewport" pressed={full} />
 <Tool icon={Upload} label="Upload" tone="accent" />            <!-- the one primary action -->
-<Tool icon={Trash2} label="Delete forever" tone="danger" />
-<Tool icon={Trash2} label="Trash" badge={count} />               <!-- number, or true for a dot -->
-<Tool icon={Ellipsis} label="More" menu={entries} onAction={run} />
+<Tool icon={Trash} label="Delete forever" tone="danger" />
+<Tool icon={Trash} label="Trash" badge={count} />               <!-- number, or true for a dot -->
+<Tool icon={More} label="More" menu={entries} onAction={run} />
 <Tool label="acme" href="/files/acme">{#snippet glyph()}<FolderIcon … />{/snippet}</Tool>
 <Tool … side="bottom" />                                          <!-- tooltip side: top (default), bottom, left, right -->`)}
   <ul class="rules">
@@ -292,7 +281,7 @@
 </Sheet>`)}
   <ul class="rules">
     <li>Header: glyph · title · meta (save state) · actions · previous/next (j / k) · minimise (m) · maximise (f) · close (Esc). No breadcrumb.</li>
-    <li>Window controls use <code>WindowGlyph</code>, not Lucide: one 16 px grid, one optical size, a 2 px round stroke. They sit as round paper buttons on a soft tray; close tints danger.</li>
+    <li>Window controls use <code>WindowGlyph</code>, not the UI glyphs: one 16 px grid, one optical size, a 2 px round stroke. They sit as round paper buttons on a soft tray; close tints danger.</li>
     <li>A Sheet is a window's chrome: drag the header to move, edges to resize, to a screen edge to snap; minimise tucks it into the tray (bottom right). <code>size</code> (<code>reading</code> or <code>wide</code>) sets the body padding; <code>useWindow()</code> tells content whether its window is focused.</li>
     <li>Full-viewport state is remembered; the sheet header then takes the top row.</li>
   </ul>

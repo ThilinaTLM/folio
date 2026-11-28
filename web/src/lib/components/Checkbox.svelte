@@ -1,6 +1,5 @@
 <script lang="ts">
-  import Check from '@lucide/svelte/icons/check';
-  import Minus from '@lucide/svelte/icons/minus';
+  import { Check, Minus } from '#lib/icons/index.ts';
   import { Checkbox as UiCheckbox, CheckboxIndicator } from '@ui-sdk/svelte/checkbox';
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
@@ -27,7 +26,7 @@
 <label class="control-row" data-variant={variant === 'tile' ? 'tile' : undefined} data-has-description={description ? '' : undefined}>
   <UiCheckbox bind:checked {disabled} {name}>
     <CheckboxIndicator>
-      <Icon icon={checked === 'indeterminate' ? Minus : Check} size="sm" strokeWidth={3} />
+      <Icon icon={checked === 'indeterminate' ? Minus : Check} size="sm" stroke-width="3" />
     </CheckboxIndicator>
   </UiCheckbox>
   <span class="control-text">

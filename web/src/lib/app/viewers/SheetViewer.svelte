@@ -6,10 +6,7 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import Rows3 from '@lucide/svelte/icons/rows-3';
-  import Columns3 from '@lucide/svelte/icons/columns-3';
-  import ArrowDownToLine from '@lucide/svelte/icons/arrow-down-to-line';
-  import ArrowRightToLine from '@lucide/svelte/icons/arrow-right-to-line';
+  import { ArrowDownToLine, ArrowRightToLine, Columns, Rows } from '#lib/icons/index.ts';
   import { IconButton } from '#lib/components/index.ts';
   import { colName, inBox, rangeRef, type Box } from './cells.ts';
   import { parseCsv, toCsv } from './csv.ts';
@@ -151,8 +148,8 @@
     {#if editable}
       <IconButton size="sm" icon={ArrowDownToLine} label="Add row below" onclick={addRow} />
       <IconButton size="sm" icon={ArrowRightToLine} label="Add column right" onclick={addCol} />
-      <IconButton size="sm" icon={Rows3} label="Remove row" disabled={!cur || nRows < 2} onclick={delRows} />
-      <IconButton size="sm" icon={Columns3} label="Remove column" disabled={!cur || nCols < 2} onclick={delCols} />
+      <IconButton size="sm" icon={Rows} label="Remove row" disabled={!cur || nRows < 2} onclick={delRows} />
+      <IconButton size="sm" icon={Columns} label="Remove column" disabled={!cur || nCols < 2} onclick={delCols} />
     {/if}
   </div>
 

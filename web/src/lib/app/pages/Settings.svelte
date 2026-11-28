@@ -1,9 +1,5 @@
 <script lang="ts">
-  import KeyRound from '@lucide/svelte/icons/key-round';
-  import Lock from '@lucide/svelte/icons/lock';
-  import Palette from '@lucide/svelte/icons/palette';
-  import User from '@lucide/svelte/icons/user';
-  import SettingsIcon from '@lucide/svelte/icons/settings';
+  import { Key, Lock, Palette, Settings, User } from '#lib/icons/index.ts';
   import { Icon, SectionNav } from '#lib/components/index.ts';
   import { Sheet } from '#lib/canvas/index.ts';
 
@@ -20,14 +16,14 @@
   const sections = [
     { href: '/settings/profile', label: 'Profile', icon: User },
     { href: '/settings/password', label: 'Password', icon: Lock },
-    { href: '/settings/tokens', label: 'API tokens', icon: KeyRound },
+    { href: '/settings/tokens', label: 'API tokens', icon: Key },
     { href: '/settings/appearance', label: 'Appearance', icon: Palette },
   ];
 
 </script>
 
 <Sheet title="Settings" size="wide">
-  {#snippet glyph()}<Icon icon={SettingsIcon} size="sm" />{/snippet}
+  {#snippet glyph()}<Icon icon={Settings} size="sm" />{/snippet}
   <div class="cols">
     <SectionNav aria-label="Settings sections" items={sections} current={`/settings/${section}`} responsive />
     <div class="content"><Section /></div>

@@ -1,6 +1,5 @@
 <script lang="ts">
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import Ellipsis from '@lucide/svelte/icons/ellipsis';
+  import { ChevronRight, More } from '#lib/icons/index.ts';
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
@@ -52,7 +51,7 @@
     {#if collapsed}
       <li>
         <Menu
-          icon={Ellipsis}
+          icon={More}
           iconOnly
           variant="ghost"
           size="sm"

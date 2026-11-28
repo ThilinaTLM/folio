@@ -57,7 +57,7 @@ export { default as Separator } from './Separator.svelte';
 export { default as Disclosure } from './Disclosure.svelte';
 export { default as EmptyState } from './EmptyState.svelte';
 // Icons and brand
-export { default as Icon, type IconComponent, type IconSize } from './Icon.svelte';
+export { default as Icon, type IconGlyph, type IconSize } from './Icon.svelte';
 export { default as FileIcon } from './FileIcon.svelte';
 export { default as FolderIcon } from './FolderIcon.svelte';
 export { default as LogoMark } from './LogoMark.svelte';

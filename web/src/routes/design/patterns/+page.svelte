@@ -1,6 +1,5 @@
 <script lang="ts">
-  import FolderPlus from '@lucide/svelte/icons/folder-plus';
-  import Upload from '@lucide/svelte/icons/upload';
+  import { FolderPlus, Upload } from '#lib/icons/index.ts';
   import { Button, EmptyState, FolderIcon } from '#lib/components/index.ts';
   import PageHeader from '#lib/design/PageHeader.svelte';
   import Section from '#lib/design/Section.svelte';

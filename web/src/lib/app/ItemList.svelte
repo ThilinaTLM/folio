@@ -1,6 +1,6 @@
 <!-- Flat list of items with their folder path (Recent, Search results). Right-click opens the item menu. -->
 <script lang="ts">
-  import Bot from '@lucide/svelte/icons/bot';
+  import { Agent } from '#lib/icons/index.ts';
   import { Icon } from '#lib/components/index.ts';
   import { store, type Item } from '#lib/mock/index.ts';
   import { itemMenu, runItemAction } from './actions.ts';
@@ -22,7 +22,7 @@
         <span class="path">{dir(item)}</span>
         <span class="kind">{kindName(item)}</span>
         <span class="by">
-          {#if store.isAgent(item.updatedBy)}<Icon icon={Bot} size="sm" />{/if}
+          {#if store.isAgent(item.updatedBy)}<Icon icon={Agent} size="sm" />{/if}
           {store.actorName(item.updatedBy)}
         </span>
         <span class="when">{relativeTime(item.updatedAt)}</span>

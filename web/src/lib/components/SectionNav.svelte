@@ -3,7 +3,7 @@
   `current` is the active href. With `responsive` the list becomes a horizontal scrolling row on narrow screens.
 -->
 <script lang="ts">
-  import Icon, { type IconComponent } from './Icon.svelte';
+  import Icon, { type IconGlyph } from './Icon.svelte';
   import List from './List.svelte';
   import ListItem from './ListItem.svelte';
 
@@ -13,7 +13,7 @@
     responsive = false,
     'aria-label': ariaLabel,
   }: {
-    items: readonly { readonly href: string; readonly label: string; readonly icon?: IconComponent }[];
+    items: readonly { readonly href: string; readonly label: string; readonly icon?: IconGlyph }[];
     /** href of the active item. */
     current?: string;
     responsive?: boolean;

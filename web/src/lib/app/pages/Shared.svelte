@@ -1,10 +1,7 @@
 <!-- Shared with links: every share link of the signed-in user, with filters and quick actions. -->
 <script lang="ts">
   import { Sheet } from '#lib/canvas/index.ts';
-  import Copy from '@lucide/svelte/icons/copy';
-  import Link from '@lucide/svelte/icons/link';
-  import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import { Copy, Link, Sliders, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { copyText } from '#lib/app/actions.ts';
   import { relativeTime } from '#lib/app/format.ts';
@@ -110,8 +107,8 @@
                   <span class="actions">
                     {#if status === 'active' || status === 'expiring'}
                       <IconButton size="sm" icon={Copy} label="Copy link" onclick={() => copyText(shareUrl(share), 'link')} />
-                      <IconButton size="sm" icon={SlidersHorizontal} label="Edit links of {item.name}" onclick={() => ui.shareItem(item)} />
-                      <IconButton size="sm" icon={Trash2} label="Revoke link" onclick={() => askRevoke(share)} />
+                      <IconButton size="sm" icon={Sliders} label="Edit links of {item.name}" onclick={() => ui.shareItem(item)} />
+                      <IconButton size="sm" icon={Trash} label="Revoke link" onclick={() => askRevoke(share)} />
                     {/if}
                   </span>
                 </td>

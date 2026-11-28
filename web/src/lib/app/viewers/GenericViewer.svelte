@@ -3,7 +3,7 @@
   The mock has no bytes, so media use generated placeholders (an inline SVG, an iframe document).
 -->
 <script lang="ts">
-  import Download from '@lucide/svelte/icons/download';
+  import { Download } from '#lib/icons/index.ts';
   import FileIcon, { subtypeOf } from '#lib/components/FileIcon.svelte';
   import { Button, EmptyState } from '#lib/components/index.ts';
   import { download } from '#lib/app/actions.ts';

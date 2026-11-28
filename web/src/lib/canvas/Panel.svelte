@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import X from '@lucide/svelte/icons/x';
+  import { Close } from '#lib/icons/index.ts';
   import Pod from './Pod.svelte';
   import Tool from './Tool.svelte';
 
@@ -29,7 +29,7 @@
     <header>
       {#if glyph}{@render glyph()}{/if}
       <h2>{title}</h2>
-      {#if onclose}<Tool icon={X} label="Close" side="top" onclick={onclose} />{/if}
+      {#if onclose}<Tool icon={Close} label="Close" side="top" onclick={onclose} />{/if}
     </header>
     <div class="body">{@render children()}</div>
   </div>

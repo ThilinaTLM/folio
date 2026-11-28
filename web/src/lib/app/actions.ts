@@ -8,17 +8,7 @@ import { toast } from '@ui-sdk/svelte/toast';
 import type { MenuEntry } from '#lib/components/index.ts';
 import { folderColors } from '#lib/folderColors.ts';
 import { store, type FolderColor, type Item } from '#lib/mock/index.ts';
-import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
-import Copy from '@lucide/svelte/icons/copy';
-import CopyPlus from '@lucide/svelte/icons/copy-plus';
-import Download from '@lucide/svelte/icons/download';
-import ExternalLink from '@lucide/svelte/icons/external-link';
-import Palette from '@lucide/svelte/icons/palette';
-import Pencil from '@lucide/svelte/icons/pencil';
-import Pin from '@lucide/svelte/icons/pin';
-import PinOff from '@lucide/svelte/icons/pin-off';
-import Share2 from '@lucide/svelte/icons/share-2';
-import Trash2 from '@lucide/svelte/icons/trash-2';
+import { Copy, Download, Duplicate, ExternalLink, Move, Palette, Pencil, Pin, PinOff, Share, Trash } from '#lib/icons/index.ts';
 import { plural } from './format.ts';
 import { ui } from './ui.svelte.ts';
 
@@ -81,12 +71,12 @@ export function itemMenu(items: Item[]): MenuEntry[] {
   const folderOnly = items.length === 1 && items[0].type === 'folder';
   return [
     ...(one ? [{ value: 'open', label: 'Open', icon: ExternalLink } as MenuEntry] : []),
-    { value: 'share', label: 'Share…', icon: Share2, disabled: !one },
+    { value: 'share', label: 'Share', icon: Share, disabled: !one },
     { value: 'download', label: 'Download', icon: Download },
     { type: 'separator' },
     ...(one ? [{ value: 'rename', label: 'Rename', icon: Pencil, shortcut: 'f2' } as MenuEntry] : []),
-    { value: 'move', label: 'Move to…', icon: ArrowRightLeft },
-    { value: 'copy', label: 'Copy to…', icon: CopyPlus },
+    { value: 'move', label: 'Move to', icon: Move },
+    { value: 'copy', label: 'Copy to', icon: Duplicate },
     { value: allPinned ? 'unpin' : 'pin', label: allPinned ? 'Unpin' : 'Pin', icon: allPinned ? PinOff : Pin },
     ...(folderOnly
       ? [{
@@ -96,7 +86,7 @@ export function itemMenu(items: Item[]): MenuEntry[] {
       : []),
     { type: 'separator' },
     ...(one ? [{ value: 'copy-path', label: 'Copy path', icon: Copy } as MenuEntry, { type: 'separator' } as MenuEntry] : []),
-    { value: 'trash', label: 'Move to trash', icon: Trash2, danger: true, shortcut: 'delete' },
+    { value: 'trash', label: 'Move to trash', icon: Trash, danger: true, shortcut: 'delete' },
   ];
 }
 

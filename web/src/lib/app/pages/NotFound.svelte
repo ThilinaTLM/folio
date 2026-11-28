@@ -1,5 +1,5 @@
 <script lang="ts">
-  import FileX from '@lucide/svelte/icons/file-x';
+  import { FileX } from '#lib/icons/index.ts';
   import { Button, EmptyState, Icon } from '#lib/components/index.ts';
   import { Sheet } from '#lib/canvas/index.ts';
 

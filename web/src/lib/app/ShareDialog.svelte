@@ -3,9 +3,7 @@
   Simple path: press "Create link" (view, 7 days, copied to the clipboard). Everything else is visible but optional.
 -->
 <script lang="ts">
-  import Copy from '@lucide/svelte/icons/copy';
-  import Link from '@lucide/svelte/icons/link';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
+  import { Copy, Link, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { Badge, Button, ConfirmDialog, Dialog, Field, Icon, IconButton, SegmentedControl, TextField } from '#lib/components/index.ts';
   import { store, type Share, type SharePermission } from '#lib/mock/index.ts';
@@ -135,7 +133,7 @@
               {s.expiresAt ? (status === 'expired' ? 'Expired' : `Expires ${expiryLabel(s.expiresAt)}`) : 'No expiry'}
             </Badge>
             <IconButton size="sm" icon={Copy} label="Copy link" onclick={() => copyText(shareUrl(s), 'link')} />
-            <IconButton size="sm" icon={Trash2} label="Revoke link" onclick={() => askRevoke(s)} />
+            <IconButton size="sm" icon={Trash} label="Revoke link" onclick={() => askRevoke(s)} />
           </li>
         {:else}
           <li class="none">No links yet. Create one above.</li>

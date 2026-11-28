@@ -1,6 +1,5 @@
 <script lang="ts">
-  import Check from '@lucide/svelte/icons/check';
-  import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import { Check, ChevronDown } from '#lib/icons/index.ts';
   import {
     Select as UiSelect,
     SelectContent,

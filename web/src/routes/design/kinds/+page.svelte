@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { FolderIcon } from '#lib/components/index.ts';
+  import { FolderIcon, Icon } from '#lib/components/index.ts';
+  import * as glyphs from '#lib/icons/index.ts';
   import FileIcon, { type FileSubtype } from '#lib/components/FileIcon.svelte';
   import PageHeader from '#lib/design/PageHeader.svelte';
   import Section from '#lib/design/Section.svelte';
@@ -7,6 +8,7 @@
   import { kinds, kindOf } from '#lib/kinds.ts';
 
   const sizes = [16, 20, 24, 32, 48] as const;
+  const uiGlyphs = Object.values(glyphs) as glyphs.Glyph[];
   const subtypes: { sub: FileSubtype; label: string; example: string }[] = [
     { sub: 'none', label: 'Other', example: 'notes.bin' },
     { sub: 'image', label: 'Image', example: 'kickoff.png' },
@@ -52,8 +54,8 @@
 </script>
 
 <PageHeader
-  title="Files & folders"
-  lead="Our own icon set for the two things Folio is about. A file is a sheet with a folded corner, colored by its kind. A folder is a pocket that holds sheets. Lucide covers everything else."
+  title="Icons"
+  lead="Our own icons, all of them. A file is a sheet with a folded corner, colored by its kind. A folder is a pocket that holds sheets. The UI glyphs are drawn in the same voice: soft corners, round caps and a tinted body."
 />
 
 <Section
@@ -194,7 +196,48 @@
   </ul>
 </Section>
 
+<Section
+  title="UI glyphs"
+  description="From lib/icons, rendered with the Icon component. A 24 × 24 grid, 1.75 stroke with round caps and joins. One part of each glyph, the thing itself (the bin, the sheet, the head), takes a tint of currentColor; dots are solid. Shown at 16 and 20 px, as in controls and rows."
+>
+  <ul class="glyphs" role="list">
+    {#each uiGlyphs as glyph (glyph.name)}
+      <li title={glyph.name}>
+        <span class="glyph-sizes"><Icon icon={glyph} size="sm" /><Icon icon={glyph} size="md" /></span>
+        <code>{glyph.name}</code>
+      </li>
+    {/each}
+  </ul>
+</Section>
+
 <style>
+  .glyphs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+  }
+  .glyphs li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2);
+    color: var(--color-fg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+  .glyph-sizes {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .glyphs code {
+    font: var(--type-caption);
+    color: var(--color-fg-muted);
+  }
   .anatomy {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(var(--width-panel), 1fr));

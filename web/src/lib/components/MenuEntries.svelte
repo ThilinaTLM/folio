@@ -3,7 +3,7 @@
   An entry's `shortcut` is a display hint only: this never registers a key handler (the app owns shortcuts).
 -->
 <script lang="ts">
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import { ChevronRight } from '#lib/icons/index.ts';
   import {
     MenuGroup,
     MenuGroupLabel,

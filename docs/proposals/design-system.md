@@ -19,7 +19,7 @@ Playful, but made by hand. The aim is software that feels like **a desk of paper
 1. **Paper edge.** Raised things (buttons, cards, menus) sit on a hard 1–3 px bottom edge (`--color-edge` in `--shadow-sm…lg`), not on a blurry glow. Popups and dialogs add one soft shadow under that edge.
 2. **Pressable controls.** Solid buttons have a slight bevel (`--shadow-press`). On press they move down 1 px and lose the edge, and they come back with `--ease-spring`. Toggles (switch, checkbox, segmented) use the same spring.
 3. **The sheet.** The folded-corner sheet from the logo is the base of the file icons ([File and folder icons](#file-and-folder-icons)). The pocket folder holds sheets. The motif is not used as decoration anywhere else.
-4. **Display type with character.** Bricolage Grotesque, used only for page titles, section titles, the wordmark and empty states. UI text is DM Sans. Metadata (sizes, dates, IDs, paths) is DM Mono or uses tabular figures.
+4. **Display type with character.** Bricolage Grotesque, used only for page titles, section titles, the wordmark and empty states. UI text is Geist. Metadata (sizes, dates, IDs, paths) is Geist Mono or uses tabular figures.
 
 Rules that keep it from looking generated:
 
@@ -28,10 +28,23 @@ Rules that keep it from looking generated:
 - **One accent job.** Coral pink is for the single primary action in a view, the current selection, focus and links. It is never used for decoration. Danger is orange-red and is shown as a tinted button (`--color-danger-subtle` + `--color-danger` text), so it can't be mistaken for the primary. A solid danger button appears only inside a confirmation dialog.
 - **Color goes to content.** Strong color comes from file kinds and folder colors. The chrome stays cream / plum-neutral.
 - **Spacing rhythm.** A 4 px base and seven steps (`--space-1…12`), picked by role ([Token set](#token-set)). Controls are 28 or 36 px (`--control-sm|md`); list rows are 36 px. Page gutter 32 px. Sections 48 px apart.
-- **Icons.** Lucide (`@lucide/svelte`) for UI actions, at 1.75 stroke, sized with `--icon-sm` (16, in controls and rows) or `--icon-md` (20, standalone). Our own icons for files and folders only. Never mix Lucide file or folder glyphs into listings.
+- **Icons.** All ours, no icon library. UI glyphs live in `lib/icons` and render through `Icon`, sized with `--icon-sm` (16, in controls and rows) or `--icon-md` (20, standalone); files and folders use `FileIcon` / `FolderIcon`. See [UI icons](#ui-icons).
 - **Use the full width.** App pages never cap their width or centre themselves. Only reading content (rendered Markdown) and single-column form inputs have a measure (`--width-reading`, `--width-form`).
 - **The canvas.** No sidebar, no top bar, no page headers. The folder graph fills the window; everything else is a sheet over it; controls float in islands and exist only while they apply. Icon-only controls with rich tooltips. Build screens from the canvas kit (`lib/canvas`, gallery `/design/canvas`); the rules are in [canvas.md](canvas.md).
 - **Motion** is short (120–220 ms). The spring is for things you press or toggle, not for page content.
+
+## UI icons
+
+Every glyph in the UI is drawn for Folio (`web/src/lib/icons/index.ts`, gallery at `/design/kinds`). They speak the
+same language as the file and folder icons, so a toolbar and a listing look like one set:
+
+- A 24 × 24 grid, 2 px clear of the edge, 1.75 stroke with round caps and joins (set once by `Icon`).
+- **One tinted body per glyph** (`class="d"`): the thing itself (the bin, the sheet, the head, the gear) is filled with
+  24 % of `currentColor` (`--icon-tint`). Lines inside it stay plain strokes. Dots and eyes are solid (`class="s"`).
+- File glyphs reuse the folded-corner sheet; folder glyphs reuse the pocket with its dipped lip.
+- Names say what the glyph means (`Move`, `Share`, `Agent`, `Recenter`), not what it depicts.
+- A glyph is a frozen `{ name, body }` with static markup, never built from user input. Add one by drawing it on the
+  grid and exporting it from the index; check it at 16 and 20 px in the gallery.
 
 ## File and folder icons
 
@@ -135,7 +148,7 @@ Eight styles, applied as `font: var(--type-*)`. Add `letter-spacing: var(--track
 
 **Weight.** `--weight-strong` (600) is the only allowed weight modifier. Write `font: var(--type-caption); font-weight: var(--weight-strong);`. Use it for section labels (`SectionLabel`), table header cells, the password-strength emphasis, and `<strong>` (set once in `base.css`). Do not write numeric weights anywhere else.
 
-Families: `--font-display` (Bricolage Grotesque, titles and the wordmark only), `--font-sans` (DM Sans, everything else), `--font-mono` (DM Mono, paths, IDs, sizes, code). A family token may be used alone, for inline code that inherits its size.
+Families: `--font-display` (Bricolage Grotesque, titles and the wordmark only), `--font-sans` (Geist, everything else), `--font-mono` (Geist Mono, paths, IDs, sizes, code). A family token may be used alone, for inline code that inherits its size.
 
 `base.css` maps the elements: body is `ui`, `h1` is `title`, `h2` is `heading`, `h3` and `h4` are `label` (sans face). The `.prose` class (in `components.css`) styles rendered Markdown with `body` text.
 
@@ -271,7 +284,7 @@ Routes under `/design` in `web/`. They are the living documentation and the revi
 | `/design/typography` | The eight type styles as a specimen (token, size, use, live sample) and the three families |
 | `/design/spacing` | The seven spacing steps with their roles, radii and the nesting rule (live), shadows, motion, control and icon sizes |
 | `/design/components` | Core ui-sdk components, styled, with all states |
-| `/design/kinds` | Files & folders: kind colors and icons, folder colors, with and without an emoji |
+| `/design/kinds` | Icons: file kind colors and icons, folder colors (with and without an emoji), and every UI glyph |
 | `/design/patterns` | Composed screens |
 | `/design/canvas` | The canvas kit: islands, pods (incl. the vertical dock), tools, panels, sheets and window glyphs, the graph |
 
@@ -293,8 +306,8 @@ Folio is a stack of colorful sheets. The UI is friendly and bright, so guests wh
 | Neutrals | Cream (light) and plum-tinted grays (dark) |
 | Accent | Coral pink (`--accent-*`, hue ≈ 15 in oklch) |
 | Display font | Bricolage Grotesque, weight ≈ 750, tracking −0.03em (`@fontsource-variable/bricolage-grotesque`) |
-| UI font | DM Sans (`@fontsource-variable/dm-sans`) |
-| Code font | DM Mono 400/500 (`@fontsource/dm-mono`) |
+| UI font | Geist (`@fontsource-variable/geist`) |
+| Code font | Geist Mono, variable (`@fontsource-variable/geist-mono`) |
 | Radius | 6 / 10 / 14 px (`sm` / `md` / `lg`) |
 | Shadows | Offset "sticker" shadows (a hard 1–3 px drop; menus and dialogs add a soft blur) |
 | Wordmark | Lowercase `folio` in the display font, weight 800 |

@@ -8,15 +8,8 @@
   import { onMount, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { toast } from '@ui-sdk/svelte/toast';
-  import Check from '@lucide/svelte/icons/check';
-  import CircleDot from '@lucide/svelte/icons/circle-dot';
-  import Download from '@lucide/svelte/icons/download';
-  import Ellipsis from '@lucide/svelte/icons/ellipsis';
-  import Pencil from '@lucide/svelte/icons/pencil';
-  import Save from '@lucide/svelte/icons/save';
-  import Share2 from '@lucide/svelte/icons/share-2';
-  import Undo2 from '@lucide/svelte/icons/undo-2';
-  import { Button, ConfirmDialog, Dialog, FileIcon, TextField, type MenuEntry } from '#lib/components/index.ts';
+  import { Check, Dot, Download, More, Pencil, Save, Share, Undo } from '#lib/icons/index.ts';
+  import { Button, ConfirmDialog, Dialog, FileIcon, Icon, TextField, type MenuEntry } from '#lib/components/index.ts';
   import { download, itemMenu, runItemAction, trashItems } from '#lib/app/actions.ts';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
   import { registerActions } from '#lib/app/palette-actions.svelte.ts';
@@ -157,7 +150,7 @@
   onMount(() =>
     registerActions(() => !focused() ? [] : [
       { id: 'file:edit', label: editing ? 'Stop editing' : 'Edit this file', icon: Pencil, shortcut: 'e', run: toggleEdit, when: () => canEdit },
-      { id: 'file:share', label: 'Share this file…', icon: Share2, run: () => ui.shareItem(file) },
+      { id: 'file:share', label: 'Share this file', icon: Share, run: () => ui.shareItem(file) },
     ]),
   );
 </script>
@@ -210,7 +203,7 @@
 {#snippet fileTools(size: 'sm' | 'md', side: 'left' | 'bottom')}
   {#if editing}
     <Tool icon={Save} label="Save" hint={dirty ? undefined : 'Nothing to save yet'} shortcut="mod+s" tone="accent" disabled={!dirty || saving} onclick={save} {size} {side} />
-    <Tool icon={Undo2} label="Stop editing" hint={dirty ? 'Your unsaved changes are dropped' : undefined} shortcut="e" onclick={toggleEdit} {size} {side} />
+    <Tool icon={Undo} label="Stop editing" hint={dirty ? 'Your unsaved changes are dropped' : undefined} shortcut="e" onclick={toggleEdit} {size} {side} />
     <span class="sep"></span>
   {:else if canEdit}
     <Tool icon={Pencil} label="Edit" shortcut="e" onclick={toggleEdit} {size} {side} />
@@ -218,14 +211,14 @@
   <Tool icon={Download} label="Download" hint={formatSize(file.size)} onclick={() => download([file])} {size} {side} />
   {#if !editing}
     <span class="sep"></span>
-    <Tool icon={Share2} label="Share" hint="Create a link anyone can open" tone="accent" onclick={() => ui.shareItem(file)} {size} {side} />
+    <Tool icon={Share} label="Share" hint="Create a link anyone can open" tone="accent" onclick={() => ui.shareItem(file)} {size} {side} />
   {/if}
-  <Tool icon={Ellipsis} label="More" menu={menu} onAction={onMenu} menuAlign="end" {size} {side} />
+  <Tool icon={More} label="More" menu={menu} onAction={onMenu} menuAlign="end" {size} {side} />
 {/snippet}
 
 {#snippet saveState()}
   <span class="status" data-tone={status.tone} title="{status.label} · updated {relativeTime(file.updatedAt)} by {store.actorName(file.updatedBy)}">
-    {#if status.tone === 'success'}<Check size={14} aria-hidden="true" />{:else}<CircleDot size={14} aria-hidden="true" />{/if}
+    {#if status.tone === 'success'}<Icon icon={Check} style="width: 14px; height: 14px" />{:else}<Icon icon={Dot} style="width: 14px; height: 14px" />{/if}
     {status.label}
   </span>
 {/snippet}

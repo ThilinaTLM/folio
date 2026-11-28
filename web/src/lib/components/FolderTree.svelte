@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { TreeNode } from '#lib/folderColors.ts';
   import { kindOf } from '#lib/kinds.ts';
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import { ChevronRight } from '#lib/icons/index.ts';
   import FolderIcon from './FolderIcon.svelte';
   import Icon from './Icon.svelte';
   import FileIcon from './FileIcon.svelte';

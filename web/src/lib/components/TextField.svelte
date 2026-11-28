@@ -1,10 +1,10 @@
 <script lang="ts">
-  import X from '@lucide/svelte/icons/x';
+  import { Close } from '#lib/icons/index.ts';
   import { Input, InputClear, InputGroup } from '@ui-sdk/svelte/input';
   import type { Snippet } from 'svelte';
   import type { HTMLInputAttributes } from 'svelte/elements';
   import Field from './Field.svelte';
-  import Icon, { type IconComponent } from './Icon.svelte';
+  import Icon, { type IconGlyph } from './Icon.svelte';
   import Textarea from './Textarea.svelte';
 
   /** DOM attribute types allow `null`; ui-sdk's do not. */
@@ -28,8 +28,8 @@
     label?: string;
     description?: string;
     error?: string;
-    /** Leading Lucide icon. */
-    icon?: IconComponent;
+    /** Leading icon (lib/icons). */
+    icon?: IconGlyph;
     /** Trailing slot, e.g. a `<Kbd>` or a unit. */
     trailing?: Snippet;
     /** Shorthand for `<Textarea>`. */
@@ -57,7 +57,7 @@
         {#snippet render({ props })}<input bind:this={ref} {...props} />{/snippet}
       </Input>
       {#if clearable}
-        <InputClear aria-label="Clear"><Icon icon={X} size="sm" /></InputClear>
+        <InputClear aria-label="Clear"><Icon icon={Close} size="sm" /></InputClear>
       {/if}
       {#if trailing}<span data-slot="input-adornment" data-end>{@render trailing()}</span>{/if}
     </InputGroup>

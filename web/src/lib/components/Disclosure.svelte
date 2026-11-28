@@ -4,7 +4,7 @@
   Use for secondary detail that most people skip. The trigger is a full-width row with a chevron.
 -->
 <script lang="ts">
-  import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import { ChevronRight } from '#lib/icons/index.ts';
   import {
     Collapsible,
     CollapsiblePanel,

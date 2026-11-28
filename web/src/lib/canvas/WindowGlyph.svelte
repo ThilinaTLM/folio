@@ -1,7 +1,7 @@
 <!--
   The window controls' own glyphs (Sheet header): drawn on one 16 px grid with the same optical box (about 8 px)
   and a chunky 2 px round stroke, so previous / next / minimise / maximise / restore / close read as one even set.
-  Lucide's versions of these vary in size (a full-bleed square next to a short dash) and look like desktop chrome.
+  Line-icon versions of these vary in size (a full-bleed square next to a short dash) and look like desktop chrome.
     <WindowGlyph name="close" />
 -->
 <script lang="ts">

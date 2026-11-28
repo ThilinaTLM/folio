@@ -9,13 +9,13 @@
  * Contributed actions appear in a "This page" group (and in the empty-query suggestions) above the global ones.
  * An action whose `id` matches a global one (`act:new-folder`, `act:upload`...) replaces it.
  */
-import type { IconComponent } from '#lib/components/index.ts';
+import type { IconGlyph } from '#lib/components/index.ts';
 
 export interface PaletteAction {
   /** Unique, namespaced (`file:edit`). Reusing a global id (`act:*`) overrides that global action. */
   id: string;
   label: string;
-  icon: IconComponent;
+  icon: IconGlyph;
   keywords?: string[];
   /** Hint shown on the right (ui-sdk key string); registering the real shortcut is up to the screen. */
   shortcut?: string;

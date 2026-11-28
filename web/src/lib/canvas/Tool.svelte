@@ -10,7 +10,7 @@
   import { Menu, MenuContent, MenuTrigger } from '@ui-sdk/svelte/menu';
   import { Tooltip, TooltipContent, TooltipShortcut, TooltipTrigger } from '@ui-sdk/svelte/tooltip';
   import type { Snippet } from 'svelte';
-  import { Icon, MenuEntries, type IconComponent, type MenuEntry } from '#lib/components/index.ts';
+  import { Icon, MenuEntries, type IconGlyph, type MenuEntry } from '#lib/components/index.ts';
 
   let {
     icon,
@@ -30,7 +30,7 @@
     menuAlign = 'center',
     size = 'md',
   }: {
-    icon?: IconComponent;
+    icon?: IconGlyph;
     /** Custom glyph instead of `icon` (file and folder icons). */
     glyph?: Snippet;
     label: string;
