@@ -2,7 +2,7 @@
  * App-level UI state shared by the shell, dialogs and screens. Open a dialog from anywhere:
  *   ui.newFolder(parentId)   ui.palette = true   ui.moveItems(items)   ui.shareItem(item)
  */
-import type { Id, Item } from '#lib/mock/index.ts';
+import type { Id, Item } from '#lib/store/index.ts';
 
 class AppUi {
   palette = $state(false);

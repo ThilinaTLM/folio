@@ -41,7 +41,14 @@
   let scroller: HTMLDivElement;
 
   const box = $derived<Box | null>(
-    cur ? { r1: Math.min(cur.ar, cur.fr), c1: Math.min(cur.ac, cur.fc), r2: Math.max(cur.ar, cur.fr), c2: Math.max(cur.ac, cur.fc) } : null,
+    cur
+      ? {
+          r1: Math.min(cur.ar, cur.fr),
+          c1: Math.min(cur.ac, cur.fc),
+          r2: Math.max(cur.ar, cur.fr),
+          c2: Math.max(cur.ac, cur.fc),
+        }
+      : null,
   );
   const ref = $derived(box ? rangeRef(box) : null);
 
@@ -82,8 +89,11 @@
   function reveal(r: number, c: number) {
     const top = r * rowH;
     if (top < scroller.scrollTop) scroller.scrollTop = top;
-    else if (top + rowH > scroller.scrollTop + scroller.clientHeight - headH) scroller.scrollTop = top + rowH - scroller.clientHeight + headH;
-    scroller.querySelector(`[data-r="${r}"][data-c="${c}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    else if (top + rowH > scroller.scrollTop + scroller.clientHeight - headH)
+      scroller.scrollTop = top + rowH - scroller.clientHeight + headH;
+    scroller
+      .querySelector(`[data-r="${r}"][data-c="${c}"]`)
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   function startEdit(r: number, c: number, text = cell(r, c)) {
@@ -113,31 +123,51 @@
     const f = cur ? { r: cur.fr, c: cur.fc } : { r: 0, c: 0 };
     const mod = e.metaKey || e.ctrlKey;
     switch (e.key) {
-      case 'ArrowDown': return stop(e, () => go(f.r + 1, f.c, e.shiftKey));
-      case 'ArrowUp': return stop(e, () => go(f.r - 1, f.c, e.shiftKey));
-      case 'ArrowRight': return stop(e, () => go(f.r, f.c + 1, e.shiftKey));
-      case 'ArrowLeft': return stop(e, () => go(f.r, f.c - 1, e.shiftKey));
-      case 'Home': return stop(e, () => go(mod ? 0 : f.r, 0, e.shiftKey));
-      case 'End': return stop(e, () => go(mod ? nRows - 1 : f.r, nCols - 1, e.shiftKey));
+      case 'ArrowDown':
+        return stop(e, () => go(f.r + 1, f.c, e.shiftKey));
+      case 'ArrowUp':
+        return stop(e, () => go(f.r - 1, f.c, e.shiftKey));
+      case 'ArrowRight':
+        return stop(e, () => go(f.r, f.c + 1, e.shiftKey));
+      case 'ArrowLeft':
+        return stop(e, () => go(f.r, f.c - 1, e.shiftKey));
+      case 'Home':
+        return stop(e, () => go(mod ? 0 : f.r, 0, e.shiftKey));
+      case 'End':
+        return stop(e, () => go(mod ? nRows - 1 : f.r, nCols - 1, e.shiftKey));
       case 'Enter':
       case 'F2':
         if (editable && cur) stop(e, () => startEdit(cur!.fr, cur!.fc));
         return;
       case 'Delete':
       case 'Backspace':
-        if (editable && box) stop(e, () => write((g) => { for (let r = box!.r1; r <= box!.r2; r++) for (let c = box!.c1; c <= box!.c2; c++) g[r][c] = ''; }));
+        if (editable && box)
+          stop(e, () =>
+            write((g) => {
+              for (let r = box!.r1; r <= box!.r2; r++)
+                for (let c = box!.c1; c <= box!.c2; c++) g[r][c] = '';
+            }),
+          );
         return;
       case 'a':
         if (mod) stop(e, () => setCur({ ar: 0, ac: 0, fr: nRows - 1, fc: nCols - 1 }));
         return;
       case 'c':
         if (mod && box) {
-          const tsv = grid.slice(box.r1, box.r2 + 1).map((r) => Array.from({ length: box!.c2 - box!.c1 + 1 }, (_, i) => r[box!.c1 + i] ?? '').join('\t')).join('\n');
+          const tsv = grid
+            .slice(box.r1, box.r2 + 1)
+            .map((r) =>
+              Array.from({ length: box!.c2 - box!.c1 + 1 }, (_, i) => r[box!.c1 + i] ?? '').join(
+                '\t',
+              ),
+            )
+            .join('\n');
           void navigator.clipboard?.writeText(tsv);
         }
         return;
     }
-    if (editable && cur && !mod && !e.altKey && e.key.length === 1) stop(e, () => startEdit(cur!.fr, cur!.fc, e.key));
+    if (editable && cur && !mod && !e.altKey && e.key.length === 1)
+      stop(e, () => startEdit(cur!.fr, cur!.fc, e.key));
   }
   function stop(e: Event, fn: () => void) {
     e.preventDefault();
@@ -157,10 +187,26 @@
   }
 
   // Add / remove, relative to the focused cell.
-  const addRow = () => { const at = (box?.r2 ?? nRows - 1) + 1; write((g) => g.splice(at, 0, Array(nCols).fill(''))); go(at, cur?.fc ?? 0, false); };
-  const addCol = () => { const at = (box?.c2 ?? nCols - 1) + 1; write((g) => g.forEach((r) => r.splice(at, 0, ''))); go(cur?.fr ?? 0, at, false); };
-  const delRows = () => { if (!box || nRows - (box.r2 - box.r1 + 1) < 1) return; write((g) => g.splice(box!.r1, box!.r2 - box!.r1 + 1)); go(Math.min(box.r1, nRows - 2), box.c1, false); };
-  const delCols = () => { if (!box || nCols - (box.c2 - box.c1 + 1) < 1) return; write((g) => g.forEach((r) => r.splice(box!.c1, box!.c2 - box!.c1 + 1))); go(box.r1, Math.min(box.c1, nCols - 2), false); };
+  const addRow = () => {
+    const at = (box?.r2 ?? nRows - 1) + 1;
+    write((g) => g.splice(at, 0, Array(nCols).fill('')));
+    go(at, cur?.fc ?? 0, false);
+  };
+  const addCol = () => {
+    const at = (box?.c2 ?? nCols - 1) + 1;
+    write((g) => g.forEach((r) => r.splice(at, 0, '')));
+    go(cur?.fr ?? 0, at, false);
+  };
+  const delRows = () => {
+    if (!box || nRows - (box.r2 - box.r1 + 1) < 1) return;
+    write((g) => g.splice(box!.r1, box!.r2 - box!.r1 + 1));
+    go(Math.min(box.r1, nRows - 2), box.c1, false);
+  };
+  const delCols = () => {
+    if (!box || nCols - (box.c2 - box.c1 + 1) < 1) return;
+    write((g) => g.forEach((r) => r.splice(box!.c1, box!.c2 - box!.c1 + 1)));
+    go(box.r1, Math.min(box.c1, nCols - 2), false);
+  };
 
   function focusSelect(node: HTMLInputElement) {
     node.focus();
@@ -185,8 +231,20 @@
     {#if editable}
       <IconButton size="sm" icon={ArrowDownToLine} label="Add row below" onclick={addRow} />
       <IconButton size="sm" icon={ArrowRightToLine} label="Add column right" onclick={addCol} />
-      <IconButton size="sm" icon={Rows} label="Remove row" disabled={!cur || nRows < 2} onclick={delRows} />
-      <IconButton size="sm" icon={Columns} label="Remove column" disabled={!cur || nCols < 2} onclick={delCols} />
+      <IconButton
+        size="sm"
+        icon={Rows}
+        label="Remove row"
+        disabled={!cur || nRows < 2}
+        onclick={delRows}
+      />
+      <IconButton
+        size="sm"
+        icon={Columns}
+        label="Remove column"
+        disabled={!cur || nCols < 2}
+        onclick={delCols}
+      />
     {/if}
   </div>
 
@@ -212,7 +270,10 @@
               scope="col"
               class="col"
               data-in={box && box.c1 <= c && box.c2 >= c ? '' : undefined}
-              onpointerdown={(e) => { if (e.button === 0) setCur({ ar: 0, ac: e.shiftKey && cur ? cur.ac : c, fr: nRows - 1, fc: c }); }}>{colName(c)}</th
+              onpointerdown={(e) => {
+                if (e.button === 0)
+                  setCur({ ar: 0, ac: e.shiftKey && cur ? cur.ac : c, fr: nRows - 1, fc: c });
+              }}>{colName(c)}</th
             >
           {/each}
         </tr>
@@ -225,7 +286,9 @@
               scope="row"
               class="rn"
               data-in={box && box.r1 <= r && box.r2 >= r ? '' : undefined}
-              onpointerdown={(e) => { if (e.button === 0) setCur({ ar: r, ac: 0, fr: r, fc: nCols - 1 }); }}>{r + 1}</th
+              onpointerdown={(e) => {
+                if (e.button === 0) setCur({ ar: r, ac: 0, fr: r, fc: nCols - 1 });
+              }}>{r + 1}</th
             >
             {#each { length: nCols } as __, c (c)}
               {@const v = cell(r, c)}
@@ -251,9 +314,16 @@
                     onblur={() => commit()}
                     onkeydown={(e) => {
                       e.stopPropagation();
-                      if (e.key === 'Enter') { e.preventDefault(); commit('down'); }
-                      else if (e.key === 'Tab') { e.preventDefault(); commit('right'); }
-                      else if (e.key === 'Escape') { editing = null; scroller.focus(); }
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        commit('down');
+                      } else if (e.key === 'Tab') {
+                        e.preventDefault();
+                        commit('right');
+                      } else if (e.key === 'Escape') {
+                        editing = null;
+                        scroller.focus();
+                      }
                     }}
                   />
                 {:else}{v}{/if}

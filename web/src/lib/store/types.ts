@@ -1,6 +1,6 @@
 /**
- * Mock data types, close to docs/proposals/data-model.md and folders.md.
- * Field names are camelCase versions of the D1 columns. Timestamps are ISO strings.
+ * Client-side model types (camelCase). The wire format is snake_case (`@folio/shared`);
+ * `map.ts` is the only place that converts between the two.
  */
 import type { FileKind } from '#lib/kinds.ts';
 import type { FolderColor } from '#lib/folderColors.ts';
@@ -17,18 +17,19 @@ export interface FolderSort {
   dir: SortDir;
 }
 
-/** A person or an agent identity (an API-token holder such as `claude-agent`). */
 export interface User {
   id: Id;
   email: string;
   name: string;
-  /** `agent` identities show a bot badge and never log in. */
-  kind: 'person' | 'agent';
   role: 'admin' | 'member';
   rootFolderId: Id;
-  /** Last request seen from this user or agent. */
-  lastActiveAt?: Iso;
   createdAt: Iso;
+}
+
+/** A user as listed in Admin (adds usage). */
+export interface AdminUser extends User {
+  usedBytes: number;
+  fileCount: number;
 }
 
 export interface Invite {
@@ -40,30 +41,18 @@ export interface Invite {
   acceptedAt?: Iso;
 }
 
-export interface ApiToken {
-  id: Id;
-  userId: Id;
-  name: string;
-  /** Shown in lists, e.g. `fol_3kQ9`. */
-  prefix: string;
-  lastUsedAt?: Iso;
-  expiresAt?: Iso;
-  createdAt: Iso;
-}
-
 interface ItemBase {
   id: Id;
-  ownerId: Id;
   name: string;
   description?: string;
-  /** Set = pinned (sorted first in its folder and shown in the sidebar). */
+  /** Set = pinned (sorted first in its folder and shown in the places list). */
   pinnedAt?: Iso;
   createdAt: Iso;
   updatedAt: Iso;
-  /** Who made the last change. */
+  /** Who made the last change: a user id, or the id of an edit share. Empty when unknown. */
   updatedBy: Id;
+  /** Set only on items listed in the trash. */
   deletedAt?: Iso;
-  /** Items trashed together share a batch; restoring brings back exactly that set. */
   trashBatchId?: Id;
 }
 
@@ -82,6 +71,8 @@ export interface FileItem extends ItemBase {
   folderId: Id;
   kind: FileKind;
   size: number;
+  /** Lowercase hex SHA-256 of the content; empty while the file is only pending (not yet created on the server). */
+  hash: string;
   contentType: string;
 }
 
@@ -89,21 +80,21 @@ export type Item = Folder | FileItem;
 
 export type SharePermission = 'view' | 'edit';
 
-export interface Share {
+/** An active share as it appears in the tree (no token, no hash). */
+export interface ShareMarker {
   id: Id;
-  /** First characters of the link token (the full token is only shown once, on creation). */
-  tokenPrefix: string;
   targetType: 'file' | 'folder';
   targetId: Id;
   permission: SharePermission;
   label?: string;
   expiresAt?: Iso;
-  createdBy: Id;
+}
+
+export interface Share extends ShareMarker {
+  /** First characters of the link token (the full token is only shown once, on creation). */
+  tokenPrefix: string;
   createdAt: Iso;
   revokedAt?: Iso;
-  // --- share agent ---
-  /** Mock only: the full token, so public `/s/<token>` URLs work. The real API stores a hash. */
-  token?: string;
   lastUsedAt?: Iso;
 }
 
@@ -114,7 +105,8 @@ export interface Listing {
   files: FileItem[];
 }
 
-export type Result<T = undefined> = { ok: true; value: T } | { ok: false; error: string };
+export type Result<T = undefined> =
+  { ok: true; value: T } | { ok: false; error: string; code?: string };
 
 export interface TrashEntry {
   item: Item;
@@ -122,4 +114,11 @@ export interface TrashEntry {
   originalPath: string;
   /** Number of items in its batch (including itself). */
   count: number;
+  batchId?: Id;
+}
+
+export interface Limits {
+  maxFileBytes: number;
+  maxBundleBytes: number;
+  maxZipUploadBytes: number;
 }

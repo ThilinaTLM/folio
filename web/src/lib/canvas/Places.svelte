@@ -7,23 +7,54 @@
   import { Clock, Link, Trash } from '#lib/icons/index.ts';
   import { LogoMark } from '#lib/components/index.ts';
   import { formatSize } from '#lib/app/format.ts';
-  import { store } from '#lib/mock/index.ts';
+  import { store } from '#lib/store/index.ts';
   import Pod from './Pod.svelte';
   import Tool from './Tool.svelte';
 
   const at = (p: string) => page.url.pathname.startsWith(p);
   const trashed = $derived(store.trashEntries().length);
-  const links = $derived(store.allShares().filter((s) => !s.revokedAt).length);
+  const links = $derived(store.sharesOf().length);
 </script>
 
 <Pod label="Places">
-  <Tool label="My files" hint="{formatSize(store.usedBytes())} used" shortcut="g h" href="/files" side="bottom">
+  <Tool
+    label="My files"
+    hint="{formatSize(store.usedBytes())} used"
+    shortcut="g h"
+    href="/files"
+    side="bottom"
+  >
     {#snippet glyph()}<LogoMark size={20} />{/snippet}
   </Tool>
   <span class="more">
-  <Tool icon={Clock} label="Recent" hint="What you and your agents changed lately" shortcut="g r" href="/recent" side="bottom" pressed={at('/recent')} />
-  <Tool icon={Link} label="Shared links" hint="{links} active · expiry, permissions, revoke" shortcut="g s" href="/shared" side="bottom" pressed={at('/shared')} />
-  <Tool icon={Trash} label="Trash" hint="Kept for 30 days" shortcut="g t" href="/trash" side="bottom" pressed={at('/trash')} badge={trashed} />
+    <Tool
+      icon={Clock}
+      label="Recent"
+      hint="What changed lately"
+      shortcut="g r"
+      href="/recent"
+      side="bottom"
+      pressed={at('/recent')}
+    />
+    <Tool
+      icon={Link}
+      label="Shared links"
+      hint="{links} active · expiry, permissions, revoke"
+      shortcut="g s"
+      href="/shared"
+      side="bottom"
+      pressed={at('/shared')}
+    />
+    <Tool
+      icon={Trash}
+      label="Trash"
+      hint="Kept for 30 days"
+      shortcut="g t"
+      href="/trash"
+      side="bottom"
+      pressed={at('/trash')}
+      badge={trashed}
+    />
   </span>
 </Pod>
 

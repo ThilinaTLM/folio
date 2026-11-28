@@ -12,7 +12,9 @@
   import WindowFrame from './WindowFrame.svelte';
   import { wm, type Win } from './wm.svelte.ts';
 
-  const preview = $derived(wm.preview ? wm.frame({ state: wm.preview, rect: { x: 0, y: 0, w: 0, h: 0 } } as Win) : null);
+  const preview = $derived(
+    wm.preview ? wm.frame({ state: wm.preview, rect: { x: 0, y: 0, w: 0, h: 0 } } as Win) : null,
+  );
   const docked = $derived(wm.minimized.map((w) => ({ w, v: resolveView(w.href) })));
 </script>
 
@@ -22,7 +24,13 @@
     <WindowFrame {win} />
   {/each}
   {#if preview}
-    <div class="snap" style:left="{preview.x}px" style:top="{preview.y}px" style:width="{preview.w}px" style:height="{preview.h}px"></div>
+    <div
+      class="snap"
+      style:left="{preview.x}px"
+      style:top="{preview.y}px"
+      style:width="{preview.w}px"
+      style:height="{preview.h}px"
+    ></div>
   {/if}
 </div>
 
@@ -33,7 +41,10 @@
         {#if v?.type === 'window'}
           <Tool label={v.title} hint="Bring it back" side="top" onclick={() => wm.focus(w.id)}>
             {#snippet glyph()}
-              {#if v.item}<ItemIcon item={v.item} size={20} />{:else if v.icon}<Icon icon={v.icon} size="md" />{/if}
+              {#if v.item}<ItemIcon item={v.item} size={20} />{:else if v.icon}<Icon
+                  icon={v.icon}
+                  size="md"
+                />{/if}
             {/snippet}
           </Tool>
         {/if}

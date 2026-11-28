@@ -6,9 +6,22 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { Compartment, EditorSelection, EditorState, RangeSetBuilder } from '@codemirror/state';
-  import { Decoration, EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from '@codemirror/view';
+  import {
+    Decoration,
+    EditorView,
+    drawSelection,
+    highlightActiveLine,
+    highlightActiveLineGutter,
+    keymap,
+    lineNumbers,
+  } from '@codemirror/view';
   import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-  import { HighlightStyle, bracketMatching, indentOnInput, syntaxHighlighting } from '@codemirror/language';
+  import {
+    HighlightStyle,
+    bracketMatching,
+    indentOnInput,
+    syntaxHighlighting,
+  } from '@codemirror/language';
   import { markdown } from '@codemirror/lang-markdown';
   import { html } from '@codemirror/lang-html';
   import { yaml } from '@codemirror/lang-yaml';
@@ -50,10 +63,19 @@
           const text = v.state.sliceDoc(r.from, r.to);
           const around = v.state.sliceDoc(Math.max(0, r.from - before.length), r.to + after.length);
           if (r.empty || around !== before + text + after) {
-            return { changes: [{ from: r.from, insert: before }, { from: r.to, insert: after }], range: EditorSelection.range(r.from + before.length, r.to + before.length) };
+            return {
+              changes: [
+                { from: r.from, insert: before },
+                { from: r.to, insert: after },
+              ],
+              range: EditorSelection.range(r.from + before.length, r.to + before.length),
+            };
           }
           return {
-            changes: [{ from: r.from - before.length, to: r.from }, { from: r.to, to: r.to + after.length }],
+            changes: [
+              { from: r.from - before.length, to: r.from },
+              { from: r.to, to: r.to + after.length },
+            ],
             range: EditorSelection.range(r.from - before.length, r.to - before.length),
           };
         }),
@@ -72,7 +94,12 @@
     return EditorView.decorations.compute(['doc'], (state) => {
       const builder = new RangeSetBuilder<Decoration>();
       for (const n of [...new Set(lines)].sort((a, b) => a - b)) {
-        if (n >= 1 && n <= state.doc.lines) builder.add(state.doc.line(n).from, state.doc.line(n).from, Decoration.line({ class: 'cm-errorLine' }));
+        if (n >= 1 && n <= state.doc.lines)
+          builder.add(
+            state.doc.line(n).from,
+            state.doc.line(n).from,
+            Decoration.line({ class: 'cm-errorLine' }),
+          );
       }
       return builder.finish();
     });
@@ -91,16 +118,31 @@
       border: 'none',
       borderInlineEnd: '1px solid var(--color-border)',
     },
-    '.cm-lineNumbers .cm-gutterElement': { padding: '0 var(--space-3) 0 var(--space-2)', minWidth: 'var(--space-8)' },
+    '.cm-lineNumbers .cm-gutterElement': {
+      padding: '0 var(--space-3) 0 var(--space-2)',
+      minWidth: 'var(--space-8)',
+    },
     '.cm-activeLine': { backgroundColor: 'var(--color-surface-hover)' },
-    '.cm-activeLineGutter': { backgroundColor: 'var(--color-surface-active)', color: 'var(--color-fg)' },
-    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'var(--color-accent-subtle)' },
+    '.cm-activeLineGutter': {
+      backgroundColor: 'var(--color-surface-active)',
+      color: 'var(--color-fg)',
+    },
+    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
+      backgroundColor: 'var(--color-accent-subtle)',
+    },
     '.cm-errorLine': { backgroundColor: 'var(--color-danger-subtle)' },
-    '.cm-matchingBracket': { backgroundColor: 'var(--color-accent-subtle)', outline: '1px solid var(--color-accent)' },
+    '.cm-matchingBracket': {
+      backgroundColor: 'var(--color-accent-subtle)',
+      outline: '1px solid var(--color-accent)',
+    },
   });
 
   const highlight = HighlightStyle.define([
-    { tag: [t.heading1, t.heading2, t.heading3, t.heading4], color: 'var(--color-fg)', fontWeight: 'var(--weight-strong)' },
+    {
+      tag: [t.heading1, t.heading2, t.heading3, t.heading4],
+      color: 'var(--color-fg)',
+      fontWeight: 'var(--weight-strong)',
+    },
     { tag: t.strong, fontWeight: 'var(--weight-strong)' },
     { tag: t.emphasis, fontStyle: 'italic' },
     { tag: [t.link, t.url], color: 'var(--color-accent-text)' },
@@ -127,7 +169,13 @@
           bracketMatching(),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': label, 'aria-multiline': 'true' }),
-          language === 'html' ? html() : language === 'markdown' ? markdown() : language === 'yaml' ? yaml() : [],
+          language === 'html'
+            ? html()
+            : language === 'markdown'
+              ? markdown()
+              : language === 'yaml'
+                ? yaml()
+                : [],
           errors.of(errorExtension(errorLines)),
           ro.of(EditorState.readOnly.of(readonly)),
           syntaxHighlighting(highlight),

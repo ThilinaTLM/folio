@@ -61,10 +61,7 @@
   <span data-slot="button-content">
     {#if icon}<Icon {icon} size="sm" />{/if}
     {#if !iconOnly}{@render children?.()}{/if}
-    {#if iconEnd && !iconOnly}<Icon
-        icon={iconEnd}
-        size="sm"
-      />{/if}
+    {#if iconEnd && !iconOnly}<Icon icon={iconEnd} size="sm" />{/if}
   </span>
 {/snippet}
 

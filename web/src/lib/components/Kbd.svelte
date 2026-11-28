@@ -18,4 +18,6 @@
   } = $props();
 </script>
 
-<kbd data-slot="kbd" {...rest}>{#if keys}{displayKey(keys)}{:else}{@render children?.()}{/if}</kbd>
+<kbd data-slot="kbd" {...rest}
+  >{#if keys}{displayKey(keys)}{:else}{@render children?.()}{/if}</kbd
+>

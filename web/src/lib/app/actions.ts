@@ -7,12 +7,26 @@ import { goto } from '$app/navigation';
 import { toast } from '@ui-sdk/svelte/toast';
 import type { MenuEntry } from '#lib/components/index.ts';
 import { folderColors } from '#lib/folderColors.ts';
-import { store, type FolderColor, type Item } from '#lib/mock/index.ts';
-import { Copy, Download, Duplicate, ExternalLink, Move, Palette, Pencil, Pin, PinOff, Share, Trash } from '#lib/icons/index.ts';
+import { store, type FolderColor, type Item, type TrashedBatch } from '#lib/store/index.ts';
+import { loadBlob } from '#lib/store/content.ts';
+import { pickAndUpload } from '#lib/store/upload.svelte.ts';
+import {
+  Copy,
+  Download,
+  Duplicate,
+  ExternalLink,
+  Move,
+  Palette,
+  Pencil,
+  Pin,
+  PinOff,
+  Share,
+  Trash,
+} from '#lib/icons/index.ts';
 import { plural } from './format.ts';
 import { ui } from './ui.svelte.ts';
 
-let lastTrashBatch: string | null = null;
+let lastTrash: TrashedBatch | null = null;
 
 export function open(item: Item) {
   goto(store.hrefOf(item));
@@ -21,17 +35,23 @@ export function open(item: Item) {
 export function trashItems(items: Item[]) {
   if (!items.length) return;
   const batch = store.trash(items);
-  lastTrashBatch = batch;
-  toast(items.length === 1 ? `Moved “${items[0].name}” to trash` : `Moved ${plural(items.length, 'item')} to trash`, {
-    action: { label: 'Undo', onAction: () => undoTrash(batch) },
-  });
+  if (!batch.entries.length) return;
+  lastTrash = batch;
+  toast(
+    items.length === 1
+      ? `Moved “${items[0].name}” to trash`
+      : `Moved ${plural(items.length, 'item')} to trash`,
+    {
+      action: { label: 'Undo', onAction: () => undoTrash(batch) },
+    },
+  );
 }
 
 /** Restores the last trash action (⌘Z); also the Undo toast. */
-export function undoTrash(batch = lastTrashBatch) {
+export function undoTrash(batch = lastTrash) {
   if (!batch) return;
-  store.restoreBatch(batch);
-  if (batch === lastTrashBatch) lastTrashBatch = null;
+  store.restoreTrashed(batch);
+  if (batch === lastTrash) lastTrash = null;
   toast('Restored from trash');
 }
 
@@ -46,21 +66,58 @@ export async function copyText(text: string, what: string) {
 
 export const copyPath = (item: Item) => copyText(store.pathOf(item), 'path');
 
-export function download(items: Item[]) {
-  toast(items.length === 1 ? `Preparing “${items[0].name}”…` : `Preparing a zip of ${plural(items.length, 'item')}…`, {
-    description: 'Downloads are not wired up in the mock.',
-  });
+export function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Downloads files one by one (from the content cache when possible) and folders as a zip (`/api/folders/:id/zip`). */
+export async function download(items: Item[]) {
+  for (const it of items) {
+    if (it.type === 'folder') {
+      const a = document.createElement('a');
+      a.href = `/api/folders/${it.id}/zip`;
+      a.download = `${it.name || 'files'}.zip`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      continue;
+    }
+    try {
+      await store.whenIdle();
+      saveBlob(
+        await loadBlob({ base: `/api/files/${it.id}` }, it.id, store.file(it.id)?.hash),
+        it.name,
+      );
+    } catch (e) {
+      toast.error(`Could not download “${it.name}”`, {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    }
+  }
 }
 
 export function setPinned(items: Item[], pinned: boolean) {
-  items.forEach((i) => store.setPinned(i, pinned));
+  for (const i of items) {
+    const r = store.setPinned(i, pinned);
+    if (!r.ok) return void toast.error(r.error);
+  }
   toast(pinned ? 'Pinned' : 'Unpinned');
 }
 
 export function moveInto(items: Item[], targetId: string, copy = false) {
   const res = copy ? store.copy(items, targetId) : store.move(items, targetId);
   if (!res.ok) toast.error(res.error);
-  else toast(`${copy ? 'Copied' : 'Moved'} ${plural(items.length, 'item')} to ${store.folder(targetId)?.name || 'My files'}`);
+  else
+    toast(
+      `${copy ? 'Copied' : 'Moved'} ${plural(items.length, 'item')} to ${store.folder(targetId)?.name || 'My files'}`,
+    );
   return res.ok;
 }
 
@@ -74,18 +131,39 @@ export function itemMenu(items: Item[]): MenuEntry[] {
     { value: 'share', label: 'Share', icon: Share, disabled: !one },
     { value: 'download', label: 'Download', icon: Download },
     { type: 'separator' },
-    ...(one ? [{ value: 'rename', label: 'Rename', icon: Pencil, shortcut: 'f2' } as MenuEntry] : []),
+    ...(one
+      ? [{ value: 'rename', label: 'Rename', icon: Pencil, shortcut: 'f2' } as MenuEntry]
+      : []),
     { value: 'move', label: 'Move to', icon: Move },
     { value: 'copy', label: 'Copy to', icon: Duplicate },
-    { value: allPinned ? 'unpin' : 'pin', label: allPinned ? 'Unpin' : 'Pin', icon: allPinned ? PinOff : Pin },
+    {
+      value: allPinned ? 'unpin' : 'pin',
+      label: allPinned ? 'Unpin' : 'Pin',
+      icon: allPinned ? PinOff : Pin,
+    },
     ...(folderOnly
-      ? [{
-          type: 'sub', label: 'Color', icon: Palette,
-          items: [{ value: 'color:', label: 'Default' }, ...folderColors.map((c) => ({ value: `color:${c}`, label: c[0].toUpperCase() + c.slice(1) }))],
-        } as MenuEntry]
+      ? [
+          {
+            type: 'sub',
+            label: 'Color',
+            icon: Palette,
+            items: [
+              { value: 'color:', label: 'Default' },
+              ...folderColors.map((c) => ({
+                value: `color:${c}`,
+                label: c[0].toUpperCase() + c.slice(1),
+              })),
+            ],
+          } as MenuEntry,
+        ]
       : []),
     { type: 'separator' },
-    ...(one ? [{ value: 'copy-path', label: 'Copy path', icon: Copy } as MenuEntry, { type: 'separator' } as MenuEntry] : []),
+    ...(one
+      ? [
+          { value: 'copy-path', label: 'Copy path', icon: Copy } as MenuEntry,
+          { type: 'separator' } as MenuEntry,
+        ]
+      : []),
     { value: 'trash', label: 'Move to trash', icon: Trash, danger: true, shortcut: 'delete' },
   ];
 }
@@ -93,44 +171,48 @@ export function itemMenu(items: Item[]): MenuEntry[] {
 export function runItemAction(value: string, items: Item[]) {
   const one = items[0];
   if (value.startsWith('color:')) {
-    for (const i of items) if (i.type === 'folder') store.setFolderMeta(i.id, { color: (value.slice(6) || null) as FolderColor | null });
+    for (const i of items)
+      if (i.type === 'folder')
+        store.setFolderMeta(i.id, { color: (value.slice(6) || null) as FolderColor | null });
     return;
   }
   switch (value) {
-    case 'open': return open(one);
-    case 'share': return ui.shareItem(one);
-    case 'download': return download(items);
-    case 'rename': return ui.rename(one);
-    case 'move': return ui.moveItems(items);
-    case 'copy': return ui.moveItems(items, true);
-    case 'pin': return setPinned(items, true);
-    case 'unpin': return setPinned(items, false);
-    case 'copy-path': return void copyPath(one);
-    case 'trash': return trashItems(items);
+    case 'open':
+      return open(one);
+    case 'share':
+      return ui.shareItem(one);
+    case 'download':
+      return void download(items);
+    case 'rename':
+      return ui.rename(one);
+    case 'move':
+      return ui.moveItems(items);
+    case 'copy':
+      return ui.moveItems(items, true);
+    case 'pin':
+      return setPinned(items, true);
+    case 'unpin':
+      return setPinned(items, false);
+    case 'copy-path':
+      return void copyPath(one);
+    case 'trash':
+      return trashItems(items);
   }
 }
 
-/** Opens the system file picker and adds the chosen files to the current folder (mock: size only). */
+/** Opens the system file picker and uploads the chosen files to the current folder. */
 export function uploadFiles() {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.multiple = true;
-  input.onchange = () => {
-    const folderId = ui.currentFolderId ?? store.rootId;
-    const picked = [...(input.files ?? [])];
-    for (const f of picked) {
-      const res = store.createFile({ folderId, name: store.uniqueName(folderId, f.name), size: f.size });
-      if (!res.ok) toast.error(res.error);
-    }
-    if (picked.length) toast(`Uploaded ${plural(picked.length, 'file')}`);
-  };
-  input.click();
+  pickAndUpload(ui.currentFolderId ?? store.rootId);
 }
 
 /** Creates an empty Markdown document in the current folder and opens it. */
 export function newDocument() {
   const folderId = ui.currentFolderId ?? store.rootId;
-  const res = store.createFile({ folderId, name: store.uniqueName(folderId, 'untitled.md'), content: '# Untitled\n' });
+  const res = store.createFile({
+    folderId,
+    name: store.uniqueName(folderId, 'untitled.md'),
+    content: '# Untitled\n',
+  });
   if (res.ok) open(res.value);
   else toast.error(res.error);
 }

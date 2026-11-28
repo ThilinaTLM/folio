@@ -30,9 +30,18 @@
 </script>
 
 <Field {label} {description} {error} {name} {disabled}>
-  <UiRadioGroup bind:value aria-labelledby={labelledby} data-orientation={orientation} data-variant={variant === 'tile' ? 'tile' : undefined}>
+  <UiRadioGroup
+    bind:value
+    aria-labelledby={labelledby}
+    data-orientation={orientation}
+    data-variant={variant === 'tile' ? 'tile' : undefined}
+  >
     {#each options as option (option.value)}
-      <label class="control-row" data-variant={variant === 'tile' ? 'tile' : undefined} data-has-description={option.description ? '' : undefined}>
+      <label
+        class="control-row"
+        data-variant={variant === 'tile' ? 'tile' : undefined}
+        data-has-description={option.description ? '' : undefined}
+      >
         <Radio value={option.value} disabled={option.disabled}><RadioIndicator /></Radio>
         <span class="control-text">
           {option.label}

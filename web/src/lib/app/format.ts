@@ -1,5 +1,5 @@
 import { kinds } from '#lib/kinds.ts';
-import type { Item } from '#lib/mock/index.ts';
+import type { Item } from '#lib/store/index.ts';
 
 const UNITS = ['B', 'KB', 'MB', 'GB'];
 
@@ -25,7 +25,11 @@ export function relativeTime(iso: string, now = Date.now()): string {
   const d = Math.round(h / 24);
   if (d === 1) return 'yesterday';
   if (d < 30) return `${d} d ago`;
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 }
 
 export function formatDateTime(iso: string): string {

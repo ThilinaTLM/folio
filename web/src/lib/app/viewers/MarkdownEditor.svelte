@@ -14,7 +14,12 @@
     onchange,
     onsave,
     readonly = false,
-  }: { value?: string; onchange?: (value: string) => void; onsave?: () => void; readonly?: boolean } = $props();
+  }: {
+    value?: string;
+    onchange?: (value: string) => void;
+    onsave?: () => void;
+    readonly?: boolean;
+  } = $props();
 
   let layout = $state('split');
 
@@ -29,11 +34,26 @@
 
 <div class="md-editor">
   <div class="bar">
-    <SegmentedControl size="sm" aria-label="Editor layout" bind:value={layout} options={[{ value: 'source', label: 'Source' }, { value: 'split', label: 'Split' }]} />
+    <SegmentedControl
+      size="sm"
+      aria-label="Editor layout"
+      bind:value={layout}
+      options={[
+        { value: 'source', label: 'Source' },
+        { value: 'split', label: 'Split' },
+      ]}
+    />
     <span class="hint">Mod+B bold · Mod+I italic · Mod+K link</span>
   </div>
   <div class="edit" data-layout={layout}>
-    <CodeEditor bind:value language="markdown" label="Markdown source" {onsave} {onchange} {readonly} />
+    <CodeEditor
+      bind:value
+      language="markdown"
+      label="Markdown source"
+      {onsave}
+      {onchange}
+      {readonly}
+    />
     {#if layout === 'split'}<div class="preview"><MarkdownViewer source={preview} /></div>{/if}
   </div>
 </div>

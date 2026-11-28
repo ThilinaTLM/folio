@@ -35,7 +35,13 @@
 </script>
 
 <div data-slot="table-wrap" data-plain={plain ? '' : undefined} style:max-height={maxHeight}>
-  <table data-slot="table" data-dense={dense ? '' : undefined} data-plain={plain ? '' : undefined} class={className} {...rest}>
+  <table
+    data-slot="table"
+    data-dense={dense ? '' : undefined}
+    data-plain={plain ? '' : undefined}
+    class={className}
+    {...rest}
+  >
     {#if caption}<caption data-slot="table-caption">{caption}</caption>{/if}
     {@render children()}
   </table>

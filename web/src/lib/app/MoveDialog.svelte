@@ -1,7 +1,7 @@
 <!-- "Move to…" / "Copy to…": pick a destination folder from a searchable list. -->
 <script lang="ts">
   import { Button, Dialog, FolderIcon, SearchInput } from '#lib/components/index.ts';
-  import { fuzzyScore, store, type Folder } from '#lib/mock/index.ts';
+  import { fuzzyScore, store, type Folder } from '#lib/store/index.ts';
   import { moveInto } from './actions.ts';
   import { ui } from './ui.svelte.ts';
 
@@ -18,10 +18,17 @@
   /** Folders the items can go into: not themselves, not inside themselves. */
   const options = $derived.by(() => {
     const moving = ui.moveTargets.filter((i) => i.type === 'folder').map((i) => i.id);
-    const all: { folder: Folder; path: string; depth: number }[] = [{ folder: store.root, path: '/', depth: 0 }];
+    const all: { folder: Folder; path: string; depth: number }[] = [
+      { folder: store.root, path: '/', depth: 0 },
+    ];
     for (const { item, path } of store.all()) {
       if (item.type !== 'folder') continue;
-      if (!ui.moveCopy && (moving.includes(item.id) || moving.some((id) => path.startsWith(store.pathOf(store.folder(id)!) + '/')))) continue;
+      if (
+        !ui.moveCopy &&
+        (moving.includes(item.id) ||
+          moving.some((id) => path.startsWith(store.pathOf(store.folder(id)!) + '/')))
+      )
+        continue;
       all.push({ folder: item, path, depth: path.split('/').length - 1 });
     }
     const q = query.trim();
@@ -37,7 +44,9 @@
 <Dialog
   bind:open={ui.moveOpen}
   title={ui.moveCopy ? 'Copy to…' : 'Move to…'}
-  description={ui.moveTargets.length === 1 ? ui.moveTargets[0]?.name : `${ui.moveTargets.length} items`}
+  description={ui.moveTargets.length === 1
+    ? ui.moveTargets[0]?.name
+    : `${ui.moveTargets.length} items`}
 >
   <SearchInput bind:value={query} placeholder="Search folders" label="Search folders" />
   <ul class="folders" role="listbox" aria-label="Destination">
@@ -62,7 +71,9 @@
   </ul>
   {#snippet footer()}
     <Button variant="ghost" onclick={() => (ui.moveOpen = false)}>Cancel</Button>
-    <Button variant="primary" disabled={!target} onclick={confirm}>{ui.moveCopy ? 'Copy here' : 'Move here'}</Button>
+    <Button variant="primary" disabled={!target} onclick={confirm}
+      >{ui.moveCopy ? 'Copy here' : 'Move here'}</Button
+    >
   {/snippet}
 </Dialog>
 

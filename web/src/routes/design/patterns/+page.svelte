@@ -16,13 +16,13 @@
   description="Agents and people both fill folders, so the empty state offers upload and a new folder."
 >
   <EmptyState
-      title="Nothing in inbox yet"
-      description="Drop files here, or upload them. Everything lands in this folder."
-    >
-      {#snippet illustration()}<FolderIcon size={72} filled={false} color="teal" />{/snippet}
-      {#snippet actions()}
-        <Button variant="primary" icon={Upload}>Upload files</Button>
-        <Button icon={FolderPlus}>New folder</Button>
-      {/snippet}
+    title="Nothing in inbox yet"
+    description="Drop files here, or upload them. Everything lands in this folder."
+  >
+    {#snippet illustration()}<FolderIcon size={72} filled={false} color="teal" />{/snippet}
+    {#snippet actions()}
+      <Button variant="primary" icon={Upload}>Upload files</Button>
+      <Button icon={FolderPlus}>New folder</Button>
+    {/snippet}
   </EmptyState>
 </Section>

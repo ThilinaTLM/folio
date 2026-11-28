@@ -2,6 +2,7 @@
   /s/<token> and /s/<token>/<path…>: the public view of a share link.
   A file share shows the file; a folder share is browsable inside the shared subtree only.
   Anything that fails (unknown, expired, revoked, trashed, outside the subtree) gets the same 404 page.
+  The model is in memory only (no IndexedDB): lib/store/public.svelte.ts.
 -->
 <script lang="ts">
   import { page } from '$app/state';
@@ -9,40 +10,64 @@
   import PublicFile from '#lib/app/share/PublicFile.svelte';
   import PublicFolder from '#lib/app/share/PublicFolder.svelte';
   import ShareNotFound from '#lib/app/share/ShareNotFound.svelte';
-  import { store, type Folder, type Item } from '#lib/mock/index.ts';
+  import { PublicModel } from '#lib/store/public.svelte.ts';
+  import type { Folder, Item } from '#lib/store/index.ts';
+
+  const token = $derived(page.params.token ?? '');
+  const model = $derived(new PublicModel(token));
+  $effect(() => {
+    void model.load();
+  });
+  // An edit link's tab refreshes when it comes back to the front.
+  $effect(() => {
+    const onShow = () =>
+      document.visibilityState === 'visible' &&
+      model.state === 'ready' &&
+      model.editable &&
+      void model.revalidate();
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  });
 
   const view = $derived.by(() => {
-    const found = store.shareByToken(page.params.token ?? '');
-    if (!found) return null;
-    const { share, target } = found;
+    const target = model.target;
+    if (model.state !== 'ready' || !model.info || !target) return null;
     const parts = (page.params.path ?? '').split('/').filter(Boolean);
     let current: Item = target;
     const trail: Folder[] = [];
     for (const part of parts) {
       if (current.type !== 'folder') return null;
-      const next: Item | undefined = store.children(current.id).find((c) => c.name === part);
+      const next: Item | undefined = model.children(current.id).find((c) => c.name === part);
       if (!next) return null;
       current = next;
       if (next.type === 'folder') trail.push(next);
     }
-    return { share, target, current, trail };
+    return { info: model.info, target, current, trail };
   });
 </script>
 
 <svelte:head>
-  <title>{view ? `${view.current.name} · folio` : 'Not found · folio'}</title>
+  <title
+    >{view
+      ? `${view.current.name} · folio`
+      : model.state === 'loading'
+        ? 'folio'
+        : 'Not found · folio'}</title
+  >
 </svelte:head>
 
-{#if !view}
+{#if model.state === 'loading'}
+  <div class="page" aria-busy="true"></div>
+{:else if !view}
   <ShareNotFound />
 {:else}
   <div class="page">
-    <PublicBar share={view.share} />
+    <PublicBar share={view.info} />
     <main>
       {#if view.current.type === 'folder' && view.target.type === 'folder'}
-        <PublicFolder root={view.target} folder={view.current} token={page.params.token ?? ''} trail={view.trail} />
+        <PublicFolder {model} root={view.target} folder={view.current} {token} trail={view.trail} />
       {:else if view.current.type === 'file'}
-        <PublicFile file={view.current} share={view.share} />
+        <PublicFile file={view.current} {model} />
       {/if}
     </main>
   </div>

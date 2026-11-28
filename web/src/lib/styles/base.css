@@ -152,3 +152,8 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* The SvelteKit body wrapper (src/app.html): no box of its own. A class, not a style attribute, so a nonce-only style-src allows it. */
+.app-root {
+  display: contents;
+}

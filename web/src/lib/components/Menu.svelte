@@ -19,11 +19,7 @@
 
 <script lang="ts">
   import { ChevronDown } from '#lib/icons/index.ts';
-  import {
-    Menu as UiMenu,
-    MenuContent,
-    MenuTrigger,
-  } from '@ui-sdk/svelte/menu';
+  import { Menu as UiMenu, MenuContent, MenuTrigger } from '@ui-sdk/svelte/menu';
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
   import MenuEntries from './MenuEntries.svelte';
@@ -61,7 +57,6 @@
     trigger?: Snippet;
     'aria-label'?: string;
   } = $props();
-
 </script>
 
 <UiMenu bind:open {onAction} {onOpenChange}>

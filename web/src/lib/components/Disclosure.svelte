@@ -5,11 +5,7 @@
 -->
 <script lang="ts">
   import { ChevronRight } from '#lib/icons/index.ts';
-  import {
-    Collapsible,
-    CollapsiblePanel,
-    CollapsibleTrigger,
-  } from '@ui-sdk/svelte/collapsible';
+  import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/svelte/collapsible';
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
 

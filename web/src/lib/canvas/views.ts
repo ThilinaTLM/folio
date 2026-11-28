@@ -3,7 +3,14 @@
  * a component from here. Add a page: write a component that renders `<Sheet title=…>` and add a case below.
  */
 import type { Component } from 'svelte';
-import { Clock, FileX, Link, Settings as SettingsIcon, ShieldCheck, Trash as Trash2 } from '#lib/icons/index.ts';
+import {
+  Clock,
+  FileX,
+  Link,
+  Settings as SettingsIcon,
+  ShieldCheck,
+  Trash as Trash2,
+} from '#lib/icons/index.ts';
 import type { IconGlyph } from '#lib/components/index.ts';
 import Admin from '#lib/app/pages/Admin.svelte';
 import NotFound from '#lib/app/pages/NotFound.svelte';
@@ -11,7 +18,7 @@ import Recent from '#lib/app/pages/Recent.svelte';
 import Settings from '#lib/app/pages/Settings.svelte';
 import Shared from '#lib/app/pages/Shared.svelte';
 import Trash from '#lib/app/pages/Trash.svelte';
-import { store, type Item } from '#lib/mock/index.ts';
+import { store, type Item } from '#lib/store/index.ts';
 import FileSheet from './FileSheet.svelte';
 import type { Target, WinState } from './wm.svelte.ts';
 
@@ -35,10 +42,12 @@ const pages: Record<string, Page> = {
   '/trash': { title: 'Trash', icon: Trash2, size: 'wide', component: Trash },
   '/admin': { title: 'Admin', icon: ShieldCheck, size: 'wide', component: Admin },
 };
-const sections = ['profile', 'password', 'tokens', 'appearance'];
+const sections = ['profile', 'password', 'appearance'];
 
 /** Resolves an app URL (`/files/a/b.md?edit`, `/settings/tokens`). `null` for URLs outside the app. */
-export function resolveView(href: string): ({ type: 'folder'; folderId: string } | ({ type: 'window' } & View)) | null {
+export function resolveView(
+  href: string,
+): ({ type: 'folder'; folderId: string } | ({ type: 'window' } & View)) | null {
   const url = new URL(href, 'http://x');
   const p = url.pathname.replace(/\/+$/, '') || '/';
 
@@ -63,13 +72,29 @@ export function resolveView(href: string): ({ type: 'folder'; folderId: string }
   if (pages[p]) return { type: 'window', key: p, ...pages[p], props: {} };
   if (p === '/settings' || p.startsWith('/settings/')) {
     const section = sections.includes(p.split('/')[2]) ? p.split('/')[2] : 'profile';
-    return { type: 'window', key: 'settings', title: 'Settings', icon: SettingsIcon, size: 'wide', component: Settings, props: { section } };
+    return {
+      type: 'window',
+      key: 'settings',
+      title: 'Settings',
+      icon: SettingsIcon,
+      size: 'wide',
+      component: Settings,
+      props: { section },
+    };
   }
   return notFound(p);
 }
 
 function notFound(path: string) {
-  return { type: 'window' as const, key: `missing:${path}`, title: 'Not found', icon: FileX, size: 'reading' as const, component: NotFound, props: { path } };
+  return {
+    type: 'window' as const,
+    key: `missing:${path}`,
+    title: 'Not found',
+    icon: FileX,
+    size: 'reading' as const,
+    component: NotFound,
+    props: { path },
+  };
 }
 
 /** The window manager's view of a URL (no components). */
@@ -77,5 +102,11 @@ export function target(href: string): Target | null {
   const v = resolveView(href);
   if (!v) return null;
   if (v.type === 'folder') return v;
-  return { type: 'window', key: v.key, size: v.size, state: v.state, folderId: v.item?.type === 'file' ? v.item.folderId : undefined };
+  return {
+    type: 'window',
+    key: v.key,
+    size: v.size,
+    state: v.state,
+    folderId: v.item?.type === 'file' ? v.item.folderId : undefined,
+  };
 }

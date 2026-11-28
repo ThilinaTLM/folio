@@ -34,7 +34,8 @@
     triggerLabel?: string;
     triggerVariant?: 'primary' | 'secondary' | 'ghost';
     /** Where focus lands on open: a CSS selector (`'#name'`), an element or a function returning one; also 'content' | 'none'. Default: the first focusable element, which is the Close button, so forms should set this to their first field. */
-    initialFocus?: string | HTMLElement | (() => HTMLElement | null | undefined) | 'content' | 'none' | 'auto';
+    initialFocus?:
+      string | HTMLElement | (() => HTMLElement | null | undefined) | 'content' | 'none' | 'auto';
     /** Body. */
     children?: Snippet;
     /** Footer actions, right-aligned. Use `<DialogClose>` or set `open = false`. */

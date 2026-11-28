@@ -14,7 +14,14 @@
  * Needs `tar` on PATH (Linux, macOS, Windows 10+).
  */
 import { spawnSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -55,12 +62,17 @@ const PRUNE = [
 ];
 
 function installed() {
-  return existsSync(stamp) && readFileSync(stamp, 'utf8').trim() === DRAWIO_VERSION && existsSync(join(dest, 'index.html'));
+  return (
+    existsSync(stamp) &&
+    readFileSync(stamp, 'utf8').trim() === DRAWIO_VERSION &&
+    existsSync(join(dest, 'index.html'))
+  );
 }
 
 async function main() {
   if (process.env.FOLIO_SKIP_DRAWIO) return console.log('[drawio] FOLIO_SKIP_DRAWIO set, skipping');
-  if (!process.argv.includes('--force') && installed()) return console.log(`[drawio] ${DRAWIO_VERSION} already in static/drawio, skipping`);
+  if (!process.argv.includes('--force') && installed())
+    return console.log(`[drawio] ${DRAWIO_VERSION} already in static/drawio, skipping`);
 
   const url = `https://codeload.github.com/jgraph/drawio/tar.gz/refs/tags/v${DRAWIO_VERSION}`;
   const work = join(tmpdir(), `folio-drawio-${process.pid}`);
@@ -74,10 +86,22 @@ async function main() {
     if (!res.ok || !res.body) throw new Error(`HTTP ${res.status} from ${url}`);
     await pipeline(Readable.fromWeb(res.body), createWriteStream(archive));
 
-    const r = spawnSync('tar', ['-xzf', archive, '-C', out, '--strip-components=4', `drawio-${DRAWIO_VERSION}/src/main/webapp`], { stdio: 'inherit' });
+    const r = spawnSync(
+      'tar',
+      [
+        '-xzf',
+        archive,
+        '-C',
+        out,
+        '--strip-components=4',
+        `drawio-${DRAWIO_VERSION}/src/main/webapp`,
+      ],
+      { stdio: 'inherit' },
+    );
     if (r.status !== 0) throw new Error('tar failed to extract the webapp folder');
     for (const p of PRUNE) rmSync(join(out, p), { recursive: true, force: true });
-    if (!existsSync(join(out, 'index.html'))) throw new Error('the archive has no webapp/index.html');
+    if (!existsSync(join(out, 'index.html')))
+      throw new Error('the archive has no webapp/index.html');
 
     rmSync(dest, { recursive: true, force: true });
     mkdirSync(dirname(dest), { recursive: true });
@@ -91,5 +115,7 @@ async function main() {
 
 main().catch((e) => {
   console.warn(`[drawio] could not fetch the draw.io assets: ${e.message}`);
-  console.warn('[drawio] the editor will show "draw.io assets missing"; run `pnpm --filter web assets` once you are online.');
+  console.warn(
+    '[drawio] the editor will show "draw.io assets missing"; run `pnpm --filter web assets` once you are online.',
+  );
 });

@@ -57,7 +57,15 @@ export function mount(el: HTMLElement, opts: IslandOptions): Island {
         viewModeEnabled: readonly,
         theme: dark ? 'dark' : 'light',
         // Nothing here talks to a server: no sign-in, no library hosting, no file picker to disk.
-        UIOptions: { canvasActions: { loadScene: false, saveToActiveFile: false, saveAsImage: true, export: false, toggleTheme: false } },
+        UIOptions: {
+          canvasActions: {
+            loadScene: false,
+            saveToActiveFile: false,
+            saveAsImage: true,
+            export: false,
+            toggleTheme: false,
+          },
+        },
         onChange: (elements: Anyish, appState: Anyish, files: Anyish) => {
           const json = serializeAsJSON(elements, appState, files, 'local');
           if (!baselined) {
@@ -79,7 +87,11 @@ export function mount(el: HTMLElement, opts: IslandOptions): Island {
     setScene(scene) {
       const s = initial(scene);
       baselined = false; // the next onChange re-baselines on the new scene
-      api?.updateScene({ elements: s.elements, appState: s.appState, captureUpdate: 'NEVER' as Anyish });
+      api?.updateScene({
+        elements: s.elements,
+        appState: s.appState,
+        captureUpdate: 'NEVER' as Anyish,
+      });
       const files = Object.values(scene.files ?? {});
       if (files.length) api?.addFiles(files as Anyish);
       api?.scrollToContent(undefined, { fitToContent: true });

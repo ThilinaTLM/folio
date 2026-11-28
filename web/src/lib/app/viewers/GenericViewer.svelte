@@ -31,7 +31,9 @@
   const MAX_TEXT = 512 * 1024; // preview at most this many characters; the rest is a download
   const sub = $derived(/\.svg$/i.test(name) ? 'none' : subtypeOf(name));
 
-  let fetched = $state<{ url: string; text: string; cut: boolean } | { url: string; error: true } | null>(null);
+  let fetched = $state<
+    { url: string; text: string; cut: boolean } | { url: string; error: true } | null
+  >(null);
   $effect(() => {
     const u = url;
     if (sub !== 'text' || text !== undefined || !u) return;
@@ -67,7 +69,9 @@
 </script>
 
 {#if sub === 'image'}
-  <div class="stage"><img src={url ?? placeholder} alt={url ? name : `Placeholder for ${name}`} /></div>
+  <div class="stage">
+    <img src={url ?? placeholder} alt={url ? name : `Placeholder for ${name}`} />
+  </div>
 {:else if sub === 'pdf'}
   {#if url}
     <iframe class="pdf" title="PDF preview of {name}" src={url}></iframe>
@@ -83,10 +87,17 @@
   <div class="stage"><audio controls preload="metadata" aria-label={name} src={url}></audio></div>
 {:else if sub === 'text' && body}
   <pre class="text">{body.text}</pre>
-  {#if body.cut}<p class="cut">Showing the first {formatSize(MAX_TEXT)}. Download the file for the rest.</p>{/if}
+  {#if body.cut}<p class="cut">
+      Showing the first {formatSize(MAX_TEXT)}. Download the file for the rest.
+    </p>{/if}
 {:else}
   <div class="download-card">
-    <EmptyState title={name} description="{formatSize(size)} · {contentType}. {sub === 'text' && url && !fetched ? 'Loading…' : 'This kind of file has no inline preview.'}">
+    <EmptyState
+      title={name}
+      description="{formatSize(size)} · {contentType}. {sub === 'text' && url && !fetched
+        ? 'Loading…'
+        : 'This kind of file has no inline preview.'}"
+    >
       {#snippet illustration()}<FileIcon kind="file" {name} size={48} />{/snippet}
       {#snippet actions()}
         {#if url}

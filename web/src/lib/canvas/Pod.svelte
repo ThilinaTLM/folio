@@ -14,7 +14,13 @@
     tone,
     label,
     children,
-  }: { shape?: 'bar' | 'panel'; orientation?: 'horizontal' | 'vertical'; tone?: 'accent'; label?: string; children: Snippet } = $props();
+  }: {
+    shape?: 'bar' | 'panel';
+    orientation?: 'horizontal' | 'vertical';
+    tone?: 'accent';
+    label?: string;
+    children: Snippet;
+  } = $props();
 </script>
 
 <div

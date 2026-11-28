@@ -13,7 +13,10 @@
   export function show(event: MouseEvent, entries: MenuEntry[], onAction: (value: string) => void) {
     event.preventDefault();
     handler = onAction;
-    const anchor = event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : (event.currentTarget as HTMLElement);
+    const anchor =
+      event.clientX || event.clientY
+        ? { x: event.clientX, y: event.clientY }
+        : (event.currentTarget as HTMLElement);
     void menu.open({ payload: entries, anchor });
   }
 </script>

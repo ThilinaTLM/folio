@@ -15,7 +15,9 @@
         <dl>
           {#each g.entries as e (e.description)}
             <dt>{e.description}</dt>
-            <dd>{#each e.keys as k, i (k)}{#if i}<span class="or">or</span>{/if}<Kbd>{k}</Kbd>{/each}</dd>
+            <dd>
+              {#each e.keys as k, i (k)}{#if i}<span class="or">or</span>{/if}<Kbd>{k}</Kbd>{/each}
+            </dd>
           {/each}
         </dl>
       </section>

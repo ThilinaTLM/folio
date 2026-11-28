@@ -203,7 +203,9 @@
   <ul class="glyphs" role="list">
     {#each uiGlyphs as glyph (glyph.name)}
       <li title={glyph.name}>
-        <span class="glyph-sizes"><Icon icon={glyph} size="sm" /><Icon icon={glyph} size="md" /></span>
+        <span class="glyph-sizes"
+          ><Icon icon={glyph} size="sm" /><Icon icon={glyph} size="md" /></span
+        >
         <code>{glyph.name}</code>
       </li>
     {/each}

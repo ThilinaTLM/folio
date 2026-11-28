@@ -3,7 +3,7 @@
   import { toast } from '@ui-sdk/svelte/toast';
   import { Button, Dialog, FolderIcon, TextField } from '#lib/components/index.ts';
   import { folderColors, type FolderColor } from '#lib/folderColors.ts';
-  import { store } from '#lib/mock/index.ts';
+  import { store } from '#lib/store/index.ts';
   import { ui } from './ui.svelte.ts';
 
   const emojis = ['📁', '💼', '🔬', '🤖', '📊', '🎨', '🛠️', '📝', '🚀', '🏠'];
@@ -29,27 +29,71 @@
 
   function submit(e: SubmitEvent) {
     e.preventDefault();
-    const res = store.createFolder({ parentId: parent!.id, name, color, icon, description });
+    // `a/b/c` makes the missing parents; the last folder gets the color, icon and description.
+    const parts = name
+      .split('/')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    let at = parent!.id;
+    if (parts.length > 1) {
+      const up = store.ensureFolders(parts.slice(0, -1).join('/'), at);
+      if (!up.ok) {
+        error = up.error;
+        return;
+      }
+      at = up.value.id;
+    }
+    const res = store.createFolder({
+      parentId: at,
+      name: parts.length > 1 ? parts.at(-1)! : name,
+      color,
+      icon,
+      description,
+    });
     if (!res.ok) {
       error = res.error;
       return;
     }
     ui.newFolderOpen = false;
-    toast(`Created “${res.value.name}”`, { action: { label: 'Open', onAction: () => goto(store.hrefOf(res.value)) } });
+    toast(`Created “${res.value.name}”`, {
+      action: { label: 'Open', onAction: () => goto(store.hrefOf(res.value)) },
+    });
   }
 </script>
 
-<Dialog bind:open={ui.newFolderOpen} title="New folder" description="In {parent ? store.pathOf(parent) : '/'}">
+<Dialog
+  bind:open={ui.newFolderOpen}
+  title="New folder"
+  description="In {parent ? store.pathOf(parent) : '/'}"
+>
   <form id="new-folder-form" onsubmit={submit}>
-    <TextField label="Name" bind:value={name} {error} placeholder="e.g. Q4 planning" autocomplete="off" />
+    <TextField
+      label="Name"
+      bind:value={name}
+      {error}
+      placeholder="e.g. Q4 planning"
+      autocomplete="off"
+    />
     <fieldset>
       <legend>Color</legend>
       <div class="swatches" role="radiogroup" aria-label="Color">
-        <button type="button" role="radio" aria-checked={!color} aria-label="Default" onclick={() => (color = undefined)}>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={!color}
+          aria-label="Default"
+          onclick={() => (color = undefined)}
+        >
           <FolderIcon size={24} />
         </button>
         {#each folderColors as c (c)}
-          <button type="button" role="radio" aria-checked={color === c} aria-label={c} onclick={() => (color = c)}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={color === c}
+            aria-label={c}
+            onclick={() => (color = c)}
+          >
             <FolderIcon size={24} color={c} />
           </button>
         {/each}
@@ -59,15 +103,27 @@
       <legend>Emoji</legend>
       <div class="swatches" role="radiogroup" aria-label="Emoji">
         {#each emojis as e (e)}
-          <button type="button" role="radio" aria-checked={icon === e} onclick={() => (icon = icon === e ? '' : e)}>{e}</button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={icon === e}
+            onclick={() => (icon = icon === e ? '' : e)}>{e}</button
+          >
         {/each}
       </div>
     </fieldset>
-    <TextField label="Description" bind:value={description} placeholder="One line, shown under the name" autocomplete="off" />
+    <TextField
+      label="Description"
+      bind:value={description}
+      placeholder="One line, shown under the name"
+      autocomplete="off"
+    />
   </form>
   {#snippet footer()}
     <Button variant="ghost" onclick={() => (ui.newFolderOpen = false)}>Cancel</Button>
-    <Button variant="primary" type="submit" form="new-folder-form" disabled={!name.trim()}>Create folder</Button>
+    <Button variant="primary" type="submit" form="new-folder-form" disabled={!name.trim()}
+      >Create folder</Button
+    >
   {/snippet}
 </Dialog>
 

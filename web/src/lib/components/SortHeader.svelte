@@ -27,8 +27,16 @@
   data-align={align}
   aria-sort={sort === 'asc' ? 'ascending' : sort === 'desc' ? 'descending' : undefined}
 >
-  <button type="button" data-slot="table-sort" data-sorted={sort ? '' : undefined} onclick={() => onsort?.()}>
+  <button
+    type="button"
+    data-slot="table-sort"
+    data-sorted={sort ? '' : undefined}
+    onclick={() => onsort?.()}
+  >
     {#if children}{@render children()}{:else}{label}{/if}
-    <Icon icon={sort === 'asc' ? ArrowUp : sort === 'desc' ? ArrowDown : ChevronsUpDown} size="sm" />
+    <Icon
+      icon={sort === 'asc' ? ArrowUp : sort === 'desc' ? ArrowDown : ChevronsUpDown}
+      size="sm"
+    />
   </button>
 </th>

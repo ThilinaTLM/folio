@@ -5,10 +5,33 @@
 -->
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { Clock, Copy, FilePlus, FolderPlus, Home, Key, Keyboard, Link, Search, Settings, ShieldCheck, SunMoon, Trash, Upload } from '#lib/icons/index.ts';
   import {
-    Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandItemIcon, CommandItemText,
-    CommandList, type CommandData, type CommandDataItem,
+    Clock,
+    Copy,
+    FilePlus,
+    FolderPlus,
+    Home,
+    Keyboard,
+    Link,
+    Search,
+    Settings,
+    ShieldCheck,
+    SunMoon,
+    Trash,
+    Upload,
+  } from '#lib/icons/index.ts';
+  import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandGroupLabel,
+    CommandInput,
+    CommandItem,
+    CommandItemIcon,
+    CommandItemText,
+    CommandList,
+    type CommandData,
+    type CommandDataItem,
   } from '@ui-sdk/svelte/command';
   import { Icon, Kbd, type IconGlyph } from '#lib/components/index.ts';
   import ItemIcon from '#lib/app/ItemIcon.svelte';
@@ -16,7 +39,7 @@
   import { contextActions } from '#lib/app/palette-actions.svelte.ts';
   import { displayKey } from '#lib/app/shortcuts.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
-  import { store, type Item } from '#lib/mock/index.ts';
+  import { store, type Item } from '#lib/store/index.ts';
   import { newDocument, toggleTheme } from './nav.ts';
 
   let { here }: { here: Item } = $props();
@@ -24,46 +47,139 @@
   let query = $state('');
   let root = $state<HTMLDivElement>();
 
-  type Act = { label: string; icon: IconGlyph; keywords?: string[]; shortcut?: string; run: () => void };
+  type Act = {
+    label: string;
+    icon: IconGlyph;
+    keywords?: string[];
+    shortcut?: string;
+    run: () => void;
+  };
   const globals: Record<string, Act> = {
-    'act:new-folder': { label: 'New folder', icon: FolderPlus, keywords: ['create', 'mkdir'], shortcut: 'n', run: () => ui.newFolder() },
-    'act:new-doc': { label: 'New document', icon: FilePlus, keywords: ['markdown', 'create', 'write'], run: newDocument },
-    'act:upload': { label: 'Upload files', icon: Upload, keywords: ['add'], shortcut: 'u', run: uploadFiles },
-    'act:files': { label: 'Go home', icon: Home, keywords: ['root', 'my files'], shortcut: 'g h', run: () => goto('/files') },
-    'act:recent': { label: 'Recent', icon: Clock, keywords: ['changed', 'latest'], shortcut: 'g r', run: () => goto('/recent') },
-    'act:shared': { label: 'Shared links', icon: Link, keywords: ['shares', 'links'], shortcut: 'g s', run: () => goto('/shared') },
-    'act:trash': { label: 'Trash', icon: Trash, keywords: ['deleted', 'restore'], shortcut: 'g t', run: () => goto('/trash') },
-    'act:settings': { label: 'Settings', icon: Settings, keywords: ['profile', 'account', 'password'], run: () => goto('/settings') },
-    'act:tokens': { label: 'API tokens', icon: Key, keywords: ['token', 'key', 'bearer', 'fol_'], run: () => goto('/settings/tokens') },
-    'act:admin': { label: 'Admin', icon: ShieldCheck, keywords: ['users', 'invites', 'storage'], run: () => goto('/admin') },
-    'act:theme': { label: 'Toggle theme', icon: SunMoon, keywords: ['dark', 'light', 'appearance'], run: toggleTheme },
-    'act:copy-path': { label: 'Copy path', icon: Copy, keywords: ['pwd'], run: () => void copyText(store.pathOf(here), 'path') },
-    'act:shortcuts': { label: 'Keyboard shortcuts', icon: Keyboard, keywords: ['help', 'keys'], shortcut: '?', run: () => (ui.shortcuts = true) },
+    'act:new-folder': {
+      label: 'New folder',
+      icon: FolderPlus,
+      keywords: ['create', 'mkdir'],
+      shortcut: 'n',
+      run: () => ui.newFolder(),
+    },
+    'act:new-doc': {
+      label: 'New document',
+      icon: FilePlus,
+      keywords: ['markdown', 'create', 'write'],
+      run: newDocument,
+    },
+    'act:upload': {
+      label: 'Upload files',
+      icon: Upload,
+      keywords: ['add'],
+      shortcut: 'u',
+      run: uploadFiles,
+    },
+    'act:files': {
+      label: 'Go home',
+      icon: Home,
+      keywords: ['root', 'my files'],
+      shortcut: 'g h',
+      run: () => goto('/files'),
+    },
+    'act:recent': {
+      label: 'Recent',
+      icon: Clock,
+      keywords: ['changed', 'latest'],
+      shortcut: 'g r',
+      run: () => goto('/recent'),
+    },
+    'act:shared': {
+      label: 'Shared links',
+      icon: Link,
+      keywords: ['shares', 'links'],
+      shortcut: 'g s',
+      run: () => goto('/shared'),
+    },
+    'act:trash': {
+      label: 'Trash',
+      icon: Trash,
+      keywords: ['deleted', 'restore'],
+      shortcut: 'g t',
+      run: () => goto('/trash'),
+    },
+    'act:settings': {
+      label: 'Settings',
+      icon: Settings,
+      keywords: ['profile', 'account', 'password'],
+      run: () => goto('/settings'),
+    },
+    'act:admin': {
+      label: 'Admin',
+      icon: ShieldCheck,
+      keywords: ['users', 'invites', 'storage'],
+      run: () => goto('/admin'),
+    },
+    'act:theme': {
+      label: 'Toggle theme',
+      icon: SunMoon,
+      keywords: ['dark', 'light', 'appearance'],
+      run: toggleTheme,
+    },
+    'act:copy-path': {
+      label: 'Copy path',
+      icon: Copy,
+      keywords: ['pwd'],
+      run: () => void copyText(store.pathOf(here), 'path'),
+    },
+    'act:shortcuts': {
+      label: 'Keyboard shortcuts',
+      icon: Keyboard,
+      keywords: ['help', 'keys'],
+      shortcut: '?',
+      run: () => (ui.shortcuts = true),
+    },
   };
 
   const contributed = $derived(contextActions());
-  const actions: Record<string, Act> = $derived({ ...globals, ...Object.fromEntries(contributed.map((a) => [a.id, a])) });
+  const actions: Record<string, Act> = $derived({
+    ...globals,
+    ...Object.fromEntries(contributed.map((a) => [a.id, a])),
+  });
   const contextIds = $derived(contributed.map((a) => a.id));
   const globalIds = $derived(Object.keys(actions).filter((id) => !contextIds.includes(id)));
-  const cmd = (id: string): CommandDataItem => ({ value: id, label: actions[id].label, keywords: actions[id].keywords });
+  const cmd = (id: string): CommandDataItem => ({
+    value: id,
+    label: actions[id].label,
+    keywords: actions[id].keywords,
+  });
 
   const items: CommandData = $derived([
     ...(contextIds.length ? [{ type: 'group', label: 'Here', items: contextIds.map(cmd) }] : []),
     {
       type: 'group',
       label: 'Files and folders',
-      items: store.all().map(({ item, path }) => ({ value: `item:${item.id}`, label: item.name, keywords: [path, item.description ?? ''].filter(Boolean) })),
+      items: store.all().map(({ item, path }) => ({
+        value: `item:${item.id}`,
+        label: item.name,
+        keywords: [path, item.description ?? ''].filter(Boolean),
+      })),
     },
     { type: 'group', label: 'Actions', items: globalIds.map(cmd) },
   ] as CommandData);
 
   const suggested: CommandData = $derived([
-    ...(contextIds.length ? [{ type: 'group', label: 'Here', items: contextIds.slice(0, 4).map(cmd) }] : []),
-    { type: 'group', label: 'Pinned', items: store.pinned().map((i) => ({ value: `item:${i.id}`, label: i.name })) },
+    ...(contextIds.length
+      ? [{ type: 'group', label: 'Here', items: contextIds.slice(0, 4).map(cmd) }]
+      : []),
+    {
+      type: 'group',
+      label: 'Pinned',
+      items: store.pinned().map((i) => ({ value: `item:${i.id}`, label: i.name })),
+    },
     {
       type: 'group',
       label: 'Recent',
-      items: store.recent(8).filter((f) => !f.pinnedAt).slice(0, 5).map((f) => ({ value: `item:${f.id}`, label: f.name })),
+      items: store
+        .recent(8)
+        .filter((f) => !f.pinnedAt)
+        .slice(0, 5)
+        .map((f) => ({ value: `item:${f.id}`, label: f.name })),
     },
   ] as CommandData);
 
@@ -127,7 +243,10 @@
       <Command {items} emptyItems={suggested} {onAction} bind:query>
         <div class="row">
           <Icon icon={Search} size="sm" />
-          <CommandInput aria-label="Go to a file or folder, or run an action" placeholder="Go to… or do…" />
+          <CommandInput
+            aria-label="Go to a file or folder, or run an action"
+            placeholder="Go to… or do…"
+          />
           <Kbd>esc</Kbd>
         </div>
         <CommandEmpty>Nothing matches “{query}”.</CommandEmpty>
@@ -137,7 +256,13 @@
       </Command>
     </div>
   {:else}
-    <button type="button" class="pod pill" onclick={() => (ui.palette = true)} aria-label="Open the command palette (in {location})" aria-keyshortcuts="Meta+K Control+K">
+    <button
+      type="button"
+      class="pod pill"
+      onclick={() => (ui.palette = true)}
+      aria-label="Open the command palette (in {location})"
+      aria-keyshortcuts="Meta+K Control+K"
+    >
       <Icon icon={Search} size="sm" />
       <ItemIcon item={here} size={20} />
       <span class="where">{location}</span>

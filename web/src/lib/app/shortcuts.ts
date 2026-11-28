@@ -68,10 +68,14 @@ function registerChord(chord: string, def: ShortcutDef): (() => void)[] {
   const [first, second] = chord.split(/\s+/);
   return [
     usePrefix(first),
-    registerShortcut(second, (e) => {
-      armed = null;
-      def.run(e);
-    }, { when: () => armed === first && (def.when?.() ?? true), description: def.description }),
+    registerShortcut(
+      second,
+      (e) => {
+        armed = null;
+        def.run(e);
+      },
+      { when: () => armed === first && (def.when?.() ?? true), description: def.description },
+    ),
   ];
 }
 
@@ -90,7 +94,11 @@ export function defineShortcut(def: ShortcutDef): () => void {
         ],
   );
   const id = Symbol(def.description);
-  catalog.set(id, { keys: def.display ?? list.map(displayKey), description: def.description, group: def.group });
+  catalog.set(id, {
+    keys: def.display ?? list.map(displayKey),
+    description: def.description,
+    group: def.group,
+  });
   return () => {
     offs.forEach((off) => off());
     catalog.delete(id);
@@ -108,7 +116,9 @@ export function shortcutGroups(): { group: string; entries: CatalogEntry[] }[] {
   const groups = new Map<string, CatalogEntry[]>();
   for (const e of catalog.values()) groups.set(e.group, [...(groups.get(e.group) ?? []), e]);
   const rank = (g: string) => ['General', 'Navigation', 'Listing'].indexOf(g) + 1 || 99;
-  return [...groups].map(([group, entries]) => ({ group, entries })).sort((a, b) => rank(a.group) - rank(b.group));
+  return [...groups]
+    .map(([group, entries]) => ({ group, entries }))
+    .sort((a, b) => rank(a.group) - rank(b.group));
 }
 
 /** Re-exported so app code keeps one import for shortcuts; primitives import from `#lib/keys.ts`. */

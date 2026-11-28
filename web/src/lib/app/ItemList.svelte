@@ -1,8 +1,6 @@
 <!-- Flat list of items with their folder path (Recent, Search results). Right-click opens the item menu. -->
 <script lang="ts">
-  import { Agent } from '#lib/icons/index.ts';
-  import { Icon } from '#lib/components/index.ts';
-  import { store, type Item } from '#lib/mock/index.ts';
+  import { store, type Item } from '#lib/store/index.ts';
   import { itemMenu, runItemAction } from './actions.ts';
   import ContextMenu from './ContextMenu.svelte';
   import { kindName, relativeTime } from './format.ts';
@@ -22,7 +20,6 @@
         <span class="path">{dir(item)}</span>
         <span class="kind">{kindName(item)}</span>
         <span class="by">
-          {#if store.isAgent(item.updatedBy)}<Icon icon={Agent} size="sm" />{/if}
           {store.actorName(item.updatedBy)}
         </span>
         <span class="when">{relativeTime(item.updatedAt)}</span>
@@ -42,7 +39,9 @@
   }
   a {
     display: grid;
-    grid-template-columns: var(--icon-md) minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns:
+      var(--icon-md) minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr)
+      minmax(0, 1fr);
     align-items: center;
     gap: var(--space-3);
     height: var(--control-md);

@@ -85,13 +85,23 @@
       const sy = from.h / r.h;
       el.animate(
         [
-          { transformOrigin: '0 0', transform: `translate(${from.x - r.x}px, ${from.y - r.y}px) scale(${sx}, ${sy})`, opacity: 0.4 },
+          {
+            transformOrigin: '0 0',
+            transform: `translate(${from.x - r.x}px, ${from.y - r.y}px) scale(${sx}, ${sy})`,
+            opacity: 0.4,
+          },
           { transformOrigin: '0 0', transform: 'none', opacity: 1 },
         ],
         { duration: 280, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
       );
     } else {
-      el.animate([{ opacity: 0, transform: 'translateY(12px) scale(0.98)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)' });
+      el.animate(
+        [
+          { opacity: 0, transform: 'translateY(12px) scale(0.98)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        { duration: 200, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)' },
+      );
     }
   });
   $effect(() => {
@@ -100,24 +110,77 @@
 
   onMount(() =>
     defineShortcuts([
-      { keys: 'escape', description: 'Close the window', group: 'Window', when: () => focused && canEscape(), run: close },
-      { keys: 'f', description: 'Maximise or restore', group: 'Window', when: () => focused && !wm.narrow, run: () => wm.toggleMax(id) },
-      { keys: 'm', description: 'Minimise to the corner tray', group: 'Window', when: () => focused, run: () => wm.minimize(id) },
-      { keys: 'alt+arrowleft', description: 'Snap to the left half', group: 'Window', when: () => focused && !wm.narrow, run: (e) => (e.preventDefault(), wm.snap(id, 'left')) },
-      { keys: 'alt+arrowright', description: 'Snap to the right half', group: 'Window', when: () => focused && !wm.narrow, run: (e) => (e.preventDefault(), wm.snap(id, 'right')) },
-      { keys: 'k', description: 'Previous', group: 'Window', when: () => focused && !!prev, run: () => prev?.go() },
-      { keys: 'j', description: 'Next', group: 'Window', when: () => focused && !!next, run: () => next?.go() },
+      {
+        keys: 'escape',
+        description: 'Close the window',
+        group: 'Window',
+        when: () => focused && canEscape(),
+        run: close,
+      },
+      {
+        keys: 'f',
+        description: 'Maximise or restore',
+        group: 'Window',
+        when: () => focused && !wm.narrow,
+        run: () => wm.toggleMax(id),
+      },
+      {
+        keys: 'm',
+        description: 'Minimise to the corner tray',
+        group: 'Window',
+        when: () => focused,
+        run: () => wm.minimize(id),
+      },
+      {
+        keys: 'alt+arrowleft',
+        description: 'Snap to the left half',
+        group: 'Window',
+        when: () => focused && !wm.narrow,
+        run: (e) => (e.preventDefault(), wm.snap(id, 'left')),
+      },
+      {
+        keys: 'alt+arrowright',
+        description: 'Snap to the right half',
+        group: 'Window',
+        when: () => focused && !wm.narrow,
+        run: (e) => (e.preventDefault(), wm.snap(id, 'right')),
+      },
+      {
+        keys: 'k',
+        description: 'Previous',
+        group: 'Window',
+        when: () => focused && !!prev,
+        run: () => prev?.go(),
+      },
+      {
+        keys: 'j',
+        description: 'Next',
+        group: 'Window',
+        when: () => focused && !!next,
+        run: () => next?.go(),
+      },
     ]),
   );
 
   // ---- moving and resizing --------------------------------------------------------------------
   type Edge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
-  let gesture: { kind: 'move' | Edge; x: number; y: number; start: Rect; pid: number; live: boolean } | null = null;
+  let gesture: {
+    kind: 'move' | Edge;
+    x: number;
+    y: number;
+    start: Rect;
+    pid: number;
+    live: boolean;
+  } | null = null;
   let moving = $state(false);
 
   function begin(e: PointerEvent, kind: 'move' | Edge) {
     if (e.button !== 0 || wm.narrow || !win) return;
-    if (kind === 'move' && (e.target as Element).closest('button, a, input, select, textarea, [role="button"]')) return;
+    if (
+      kind === 'move' &&
+      (e.target as Element).closest('button, a, input, select, textarea, [role="button"]')
+    )
+      return;
     e.preventDefault();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     gesture = { kind, x: e.clientX, y: e.clientY, start: { ...r }, pid: e.pointerId, live: false };
@@ -139,7 +202,8 @@
     const s = gesture.start;
     if (gesture.kind === 'move') {
       wm.setRect(id, { ...s, x: s.x + dx, y: s.y + dy });
-      wm.preview = e.clientX <= 8 ? 'left' : e.clientX >= wm.vw - 8 ? 'right' : e.clientY <= 8 ? 'max' : null;
+      wm.preview =
+        e.clientX <= 8 ? 'left' : e.clientX >= wm.vw - 8 ? 'right' : e.clientY <= 8 ? 'max' : null;
       return;
     }
     const k = gesture.kind;
@@ -194,7 +258,8 @@
       onpointermove={drag}
       onpointerup={end}
       onpointercancel={end}
-      ondblclick={(e) => !(e.target as Element).closest('button, a') && !wm.narrow && wm.toggleMax(id)}
+      ondblclick={(e) =>
+        !(e.target as Element).closest('button, a') && !wm.narrow && wm.toggleMax(id)}
     >
       {#if glyph}<span class="glyph">{@render glyph()}</span>{/if}
       <span class="name">
@@ -205,29 +270,73 @@
         {#if actions}{@render actions()}{/if}
         {#if prev || next}
           <span class="wnav">
-            <Tool label={prev ? prev.label : 'Nothing before this'} hint="Previous" shortcut="k" side="bottom" size="sm" disabled={!prev} onclick={() => prev?.go()}>
+            <Tool
+              label={prev ? prev.label : 'Nothing before this'}
+              hint="Previous"
+              shortcut="k"
+              side="bottom"
+              size="sm"
+              disabled={!prev}
+              onclick={() => prev?.go()}
+            >
               {#snippet glyph()}<WindowGlyph name="prev" />{/snippet}
             </Tool>
-            <Tool label={next ? next.label : 'Nothing after this'} hint="Next" shortcut="j" side="bottom" size="sm" disabled={!next} onclick={() => next?.go()}>
+            <Tool
+              label={next ? next.label : 'Nothing after this'}
+              hint="Next"
+              shortcut="j"
+              side="bottom"
+              size="sm"
+              disabled={!next}
+              onclick={() => next?.go()}
+            >
               {#snippet glyph()}<WindowGlyph name="next" />{/snippet}
             </Tool>
           </span>
         {/if}
         <span class="wctl">
           {#if full}
-            <Tool label="Go to or do" hint="The prompt, over this window" shortcut="mod+k" side="bottom" size="sm" onclick={() => (ui.palette = true)}>
+            <Tool
+              label="Go to or do"
+              hint="The prompt, over this window"
+              shortcut="mod+k"
+              side="bottom"
+              size="sm"
+              onclick={() => (ui.palette = true)}
+            >
               {#snippet glyph()}<WindowGlyph name="search" />{/snippet}
             </Tool>
           {/if}
-          <Tool label="Minimise" hint="Tuck it into the corner" shortcut="m" side="bottom" size="sm" onclick={() => wm.minimize(id)}>
+          <Tool
+            label="Minimise"
+            hint="Tuck it into the corner"
+            shortcut="m"
+            side="bottom"
+            size="sm"
+            onclick={() => wm.minimize(id)}
+          >
             {#snippet glyph()}<WindowGlyph name="min" />{/snippet}
           </Tool>
           {#if !wm.narrow}
-            <Tool label={mode === 'max' ? 'Restore' : 'Maximise'} hint="Or double-click the header; drag to an edge to snap" shortcut="f" side="bottom" size="sm" onclick={() => wm.toggleMax(id)}>
+            <Tool
+              label={mode === 'max' ? 'Restore' : 'Maximise'}
+              hint="Or double-click the header; drag to an edge to snap"
+              shortcut="f"
+              side="bottom"
+              size="sm"
+              onclick={() => wm.toggleMax(id)}
+            >
               {#snippet glyph()}<WindowGlyph name={mode === 'max' ? 'restore' : 'max'} />{/snippet}
             </Tool>
           {/if}
-          <Tool label="Close" shortcut="escape" side="bottom" size="sm" tone="danger" onclick={close}>
+          <Tool
+            label="Close"
+            shortcut="escape"
+            side="bottom"
+            size="sm"
+            tone="danger"
+            onclick={close}
+          >
             {#snippet glyph()}<WindowGlyph name="close" />{/snippet}
           </Tool>
         </span>
@@ -239,7 +348,14 @@
     {#if mode === 'normal' && !wm.narrow}
       {#each edges as edge (edge)}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
-        <div class="grip" data-edge={edge} onpointerdown={(e) => begin(e, edge)} onpointermove={drag} onpointerup={end} onpointercancel={end}></div>
+        <div
+          class="grip"
+          data-edge={edge}
+          onpointerdown={(e) => begin(e, edge)}
+          onpointermove={drag}
+          onpointerup={end}
+          onpointercancel={end}
+        ></div>
       {/each}
     {/if}
   </section>

@@ -44,7 +44,10 @@
   }
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); /* swatch tile geometry of this docs page */
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(6.5rem, 1fr)
+    ); /* swatch tile geometry of this docs page */
     gap: var(--space-2);
     padding: 0;
   }

@@ -10,14 +10,20 @@
   import { untrack } from 'svelte';
   import { fade, scale as pop } from 'svelte/transition';
   import { toast } from '@ui-sdk/svelte/toast';
-  import { Agent, Link, Pin } from '#lib/icons/index.ts';
-  import { createTooltipController, Tooltip, TooltipContent, TooltipTrigger, type TooltipContentState } from '@ui-sdk/svelte/tooltip';
+  import { Link, Pin } from '#lib/icons/index.ts';
+  import {
+    createTooltipController,
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+    type TooltipContentState,
+  } from '@ui-sdk/svelte/tooltip';
   import type { Snippet } from 'svelte';
   import { Icon } from '#lib/components/index.ts';
   import ItemIcon from '#lib/app/ItemIcon.svelte';
   import { formatSize, kindName, plural, relativeTime } from '#lib/app/format.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
-  import { store, type Folder, type Id, type Item } from '#lib/mock/index.ts';
+  import { store, type Folder, type Id, type Item } from '#lib/store/index.ts';
   import { edgePath, FOCUS_H, layoutGraph, NODE_H, NODE_W, type GraphNode } from './graph.ts';
 
   let {
@@ -53,12 +59,18 @@
     return [...l.pinned, ...l.folders, ...l.files];
   };
   const g = $derived(
-    layoutGraph({ rootId: store.rootId, children: childrenOf, ancestors: (f) => store.ancestors(f) }, focus, new Set(expanded)),
+    layoutGraph(
+      { rootId: store.rootId, children: childrenOf, ancestors: (f) => store.ancestors(f) },
+      focus,
+      new Set(expanded),
+    ),
   );
   const ghostAt = $derived.by(() => {
     const col = g.nodes.filter((n) => n.depth === g.focusDepth + 1 && n.parentId === focus.id);
     const last = col.reduce((m, n) => Math.max(m, n.y), -Infinity);
-    const maxY = g.nodes.filter((n) => n.depth > g.focusDepth).reduce((m, n) => Math.max(m, n.y), -Infinity);
+    const maxY = g.nodes
+      .filter((n) => n.depth > g.focusDepth)
+      .reduce((m, n) => Math.max(m, n.y), -Infinity);
     const y = col.length ? Math.max(last, maxY) + NODE_H + 8 : g.byId.get(focus.id)!.y;
     return { x: (g.focusDepth + 1) * (NODE_W + 80), y };
   });
@@ -174,7 +186,11 @@
         if (dy) {
           const r = el.getBoundingClientRect();
           // pinch gestures arrive as ctrl + small deltas: zoom them faster
-          zoomBy(Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
+          zoomBy(
+            Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015)),
+            e.clientX - r.left,
+            e.clientY - r.top,
+          );
         }
       }
       camera = { moved: true, scale: s };
@@ -187,7 +203,9 @@
   const isSel = (id: Id) => selected.includes(id);
   function toggleSel(n: GraphNode) {
     if (n.role !== 'child') return;
-    selected = isSel(n.item.id) ? selected.filter((x) => x !== n.item.id) : [...selected, n.item.id];
+    selected = isSel(n.item.id)
+      ? selected.filter((x) => x !== n.item.id)
+      : [...selected, n.item.id];
   }
   function toggleExpand(id: Id, open = !expanded.includes(id)) {
     expanded = open ? [...expanded, id] : expanded.filter((x) => x !== id);
@@ -202,7 +220,11 @@
   function focusNode(id: Id | null | undefined) {
     if (!id) return;
     cursor = id;
-    queueMicrotask(() => viewport?.querySelector<HTMLElement>(`[data-node="${id}"] .main`)?.focus({ preventScroll: true }));
+    queueMicrotask(() =>
+      viewport
+        ?.querySelector<HTMLElement>(`[data-node="${id}"] .main`)
+        ?.focus({ preventScroll: true }),
+    );
     const n = g.byId.get(id);
     if (n) {
       // keep the cursor on screen
@@ -222,17 +244,24 @@
   export function handleKey(e: KeyboardEvent) {
     const n = (cursor && g.byId.get(cursor)) || g.byId.get(focus.id);
     if (!n) return;
-    const kids = g.nodes.filter((m) => m.parentId === n.item.id && m.role !== 'sibling' && m.role !== 'ancestor').sort((a, b) => a.y - b.y);
+    const kids = g.nodes
+      .filter((m) => m.parentId === n.item.id && m.role !== 'sibling' && m.role !== 'ancestor')
+      .sort((a, b) => a.y - b.y);
     switch (e.key) {
       case 'ArrowRight':
         if (n.item.type !== 'folder') return;
         e.preventDefault();
-        if (n.role === 'child' && !expanded.includes(n.item.id) && store.count(n.item.id)) return toggleExpand(n.item.id, true);
-        if (n.role === 'ancestor') return focusNode(g.nodes.find((m) => m.depth === n.depth + 1 && m.role !== 'sibling')?.item.id);
+        if (n.role === 'child' && !expanded.includes(n.item.id) && store.count(n.item.id))
+          return toggleExpand(n.item.id, true);
+        if (n.role === 'ancestor')
+          return focusNode(
+            g.nodes.find((m) => m.depth === n.depth + 1 && m.role !== 'sibling')?.item.id,
+          );
         return focusNode(kids[0]?.item.id);
       case 'ArrowLeft':
         e.preventDefault();
-        if (n.role === 'child' && expanded.includes(n.item.id)) return toggleExpand(n.item.id, false);
+        if (n.role === 'child' && expanded.includes(n.item.id))
+          return toggleExpand(n.item.id, false);
         return focusNode(n.parentId);
       case 'ArrowDown':
       case 'ArrowUp': {
@@ -271,7 +300,7 @@
     if (!name || name === item.name) return;
     const res = store.rename(item, name);
     if (!res.ok) toast.error(res.error);
-    else if (item.id === focus.id) onopen(item); // the URL follows the new name
+    else if (item.id === focus.id) onopen(store.item(item.id) ?? item); // the URL follows the new name
   }
 
   const tip = createTooltipController<Id>();
@@ -280,7 +309,10 @@
     return f?.color ? `var(--color-folder-${f.color})` : 'var(--color-folder)';
   };
   const nodeH = (n: GraphNode) => (n.role === 'focus' ? FOCUS_H : NODE_H);
-  const marks = (item: Item) => ({ pinned: !!item.pinnedAt, shared: store.sharesOf(item.id).length > 0 });
+  const marks = (item: Item) => ({
+    pinned: !!item.pinnedAt,
+    shared: store.sharesOf(item.id).length > 0,
+  });
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -306,18 +338,31 @@
   {onpointerup}
   onpointercancel={onpointerup}
 >
-  <div class="world" data-glide={gliding ? '' : undefined} style:transform="translate({tx}px, {ty}px) scale({s})" ontransitionend={() => (gliding = false)}>
+  <div
+    class="world"
+    data-glide={gliding ? '' : undefined}
+    style:transform="translate({tx}px, {ty}px) scale({s})"
+    ontransitionend={() => (gliding = false)}
+  >
     <svg class="edges" aria-hidden="true">
       {#each g.edges as e (e.from + '>' + e.to)}
         {@const a = g.byId.get(e.from)}
         {@const b = g.byId.get(e.to)}
         {#if a && b}
-          <path data-role={e.role} style:d={`path("${edgePath(a, b)}")`} style:stroke={edgeColor(e.from)} in:fade={{ duration: 200 }} />
+          <path
+            data-role={e.role}
+            style:d={`path("${edgePath(a, b)}")`}
+            style:stroke={edgeColor(e.from)}
+            in:fade={{ duration: 200 }}
+          />
         {/if}
       {/each}
     </svg>
 
-    <div role="group" aria-label="Folder graph of {focus.id === store.rootId ? 'My files' : focus.name}">
+    <div
+      role="group"
+      aria-label="Folder graph of {focus.id === store.rootId ? 'My files' : focus.name}"
+    >
       {#each g.nodes as n (n.item.id)}
         {@const h = nodeH(n)}
         {@const m = marks(n.item)}
@@ -343,9 +388,14 @@
                 aria-label="New name"
                 bind:value={draftName}
                 autofocus
-                onfocus={(e) => e.currentTarget.setSelectionRange(0, draftName.lastIndexOf('.') > 0 ? draftName.lastIndexOf('.') : draftName.length)}
+                onfocus={(e) =>
+                  e.currentTarget.setSelectionRange(
+                    0,
+                    draftName.lastIndexOf('.') > 0 ? draftName.lastIndexOf('.') : draftName.length,
+                  )}
                 onblur={() => commitRename(n.item)}
-                onkeydown={(e) => e.key === 'Escape' && (e.stopPropagation(), (ui.renamingId = null))}
+                onkeydown={(e) =>
+                  e.key === 'Escape' && (e.stopPropagation(), (ui.renamingId = null))}
               />
             </form>
           {:else}
@@ -360,12 +410,21 @@
                   aria-current={n.role === 'focus' ? 'page' : undefined}
                   aria-pressed={n.role === 'child' ? isSel(n.item.id) : undefined}
                   onclick={(e) => activate(n, e)}
-                  onfocus={() => (cursor = n.item.id)}
+                  onfocus={() => ((cursor = n.item.id), store.prefetch(n.item))}
+                  onmouseenter={() => store.prefetch(n.item)}
                 >
                   <ItemIcon item={n.item} size={20} />
                   <span class="name">{n.item.id === store.rootId ? 'My files' : n.item.name}</span>
-                  {#if m.pinned && n.role !== 'ancestor'}<Icon icon={Pin} size="sm" class="mark" />{/if}
-                  {#if m.shared && n.role !== 'ancestor'}<Icon icon={Link} size="sm" class="mark" />{/if}
+                  {#if m.pinned && n.role !== 'ancestor'}<Icon
+                      icon={Pin}
+                      size="sm"
+                      class="mark"
+                    />{/if}
+                  {#if m.shared && n.role !== 'ancestor'}<Icon
+                      icon={Link}
+                      size="sm"
+                      class="mark"
+                    />{/if}
                 </button>
               {/snippet}
             </TooltipTrigger>
@@ -377,15 +436,17 @@
               tabindex="-1"
               aria-label="{expanded.includes(n.item.id) ? 'Collapse' : 'Peek into'} {n.item.name}"
               aria-expanded={expanded.includes(n.item.id)}
-              onclick={() => toggleExpand(n.item.id)}
-            >{count}</button>
+              onclick={() => toggleExpand(n.item.id)}>{count}</button
+            >
           {/if}
         </div>
       {/each}
     </div>
 
     {#if ghost}
-      <div class="ghost" style:translate="{ghostAt.x - NODE_W / 2}px {ghostAt.y - NODE_H / 2}px">{@render ghost()}</div>
+      <div class="ghost" style:translate="{ghostAt.x - NODE_W / 2}px {ghostAt.y - NODE_H / 2}px">
+        {@render ghost()}
+      </div>
     {/if}
   </div>
 </div>
@@ -395,17 +456,26 @@
     {#snippet children(state: TooltipContentState<Id>)}
       {@const item = state.payload ? store.item(state.payload) : undefined}
       {#if item}
-        <span class="tip-head"><span class="tip-title">{item.id === store.rootId ? 'My files' : item.name}</span></span>
+        <span class="tip-head"
+          ><span class="tip-title">{item.id === store.rootId ? 'My files' : item.name}</span></span
+        >
         <span class="tip-meta">
-          <span>{item.type === 'folder' ? plural(store.count(item.id), 'item') : `${kindName(item)} · ${formatSize(item.size)}`}</span>
+          <span
+            >{item.type === 'folder'
+              ? plural(store.count(item.id), 'item')
+              : `${kindName(item)} · ${formatSize(item.size)}`}</span
+          >
           <span class="tip-meta">
-            {#if store.isAgent(item.updatedBy)}<Icon icon={Agent} size="sm" label="agent" />{/if}
             {store.actorName(item.updatedBy)} · {relativeTime(item.updatedAt)}
           </span>
         </span>
         {#if item.description}<span class="tip-hint">{item.description}</span>{/if}
         {#if store.sharesOf(item.id).length}
-          <span class="tip-meta"><Icon icon={Link} size="sm" />{plural(store.sharesOf(item.id).length, 'link')} · {store.sharesOf(item.id)[0].permission}</span>
+          <span class="tip-meta"
+            ><Icon icon={Link} size="sm" />{plural(store.sharesOf(item.id).length, 'link')} · {store.sharesOf(
+              item.id,
+            )[0].permission}</span
+          >
         {/if}
       {/if}
     {/snippet}

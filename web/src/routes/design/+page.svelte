@@ -15,7 +15,8 @@
     '/design/canvas':
       'The canvas kit: islands, pods, tools with rich tooltips, trail, places and sheets.',
     '/design/kinds': 'The seven file kinds and nine folder colors: icons, colors and extensions.',
-    '/design/patterns': 'Screen mocks that compose components, from the empty folder to the canvas.',
+    '/design/patterns':
+      'Screen mocks that compose components, from the empty folder to the canvas.',
   };
 </script>
 

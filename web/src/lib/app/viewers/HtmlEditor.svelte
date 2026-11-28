@@ -14,7 +14,13 @@
     onchange,
     onsave,
     readonly = false,
-  }: { value?: string; title?: string; onchange?: (value: string) => void; onsave?: () => void; readonly?: boolean } = $props();
+  }: {
+    value?: string;
+    title?: string;
+    onchange?: (value: string) => void;
+    onsave?: () => void;
+    readonly?: boolean;
+  } = $props();
 
   let layout = $state('split');
   let preview = $state(untrack(() => value));
@@ -27,7 +33,15 @@
 
 <div class="html-editor">
   <div class="bar">
-    <SegmentedControl size="sm" aria-label="Editor layout" bind:value={layout} options={[{ value: 'source', label: 'Source' }, { value: 'split', label: 'Split' }]} />
+    <SegmentedControl
+      size="sm"
+      aria-label="Editor layout"
+      bind:value={layout}
+      options={[
+        { value: 'source', label: 'Source' },
+        { value: 'split', label: 'Split' },
+      ]}
+    />
     <span class="hint">HTML is saved as-is. Scripts only run inside the sandbox.</span>
   </div>
   <div class="edit" data-layout={layout}>

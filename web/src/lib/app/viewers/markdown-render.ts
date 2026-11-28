@@ -22,14 +22,46 @@ import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
 import { isDark } from './theme.ts';
 
-const languages: Record<string, unknown> = { bash, css, diff, go, javascript, json, markdown: markdownLang, python, rust, sql, typescript, xml, yaml };
+const languages: Record<string, unknown> = {
+  bash,
+  css,
+  diff,
+  go,
+  javascript,
+  json,
+  markdown: markdownLang,
+  python,
+  rust,
+  sql,
+  typescript,
+  xml,
+  yaml,
+};
 for (const [name, def] of Object.entries(languages)) hljs.registerLanguage(name, def as never);
 const aliases: Record<string, string> = {
-  sh: 'bash', shell: 'bash', zsh: 'bash', js: 'javascript', jsx: 'javascript', mjs: 'javascript', ts: 'typescript', tsx: 'typescript',
-  py: 'python', rs: 'rust', html: 'xml', svg: 'xml', yml: 'yaml', md: 'markdown', jsonc: 'json', patch: 'diff',
+  sh: 'bash',
+  shell: 'bash',
+  zsh: 'bash',
+  js: 'javascript',
+  jsx: 'javascript',
+  mjs: 'javascript',
+  ts: 'typescript',
+  tsx: 'typescript',
+  py: 'python',
+  rs: 'rust',
+  html: 'xml',
+  svg: 'xml',
+  yml: 'yaml',
+  md: 'markdown',
+  jsonc: 'json',
+  patch: 'diff',
 };
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const esc = (s: string) =>
+  s.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
 
 const mathBlock = {
   name: 'mathBlock',
@@ -39,7 +71,8 @@ const mathBlock = {
     const m = /^\$\$[ \t]*\n?([\s\S]+?)\n?[ \t]*\$\$[ \t]*(?:\n|$)/.exec(src);
     if (m) return { type: 'mathBlock', raw: m[0], text: m[1].trim() };
   },
-  renderer: (t: Tokens.Generic) => `<div class="math-block" data-math="block" data-tex="${esc(t.text)}">${esc(t.text)}</div>\n`,
+  renderer: (t: Tokens.Generic) =>
+    `<div class="math-block" data-math="block" data-tex="${esc(t.text)}">${esc(t.text)}</div>\n`,
 };
 const mathInline = {
   name: 'mathInline',
@@ -50,7 +83,8 @@ const mathInline = {
     const m = /^\$(?!\s)((?:\\.|[^$\\\n])+?)(?<!\s)\$(?!\d)/.exec(src);
     if (m) return { type: 'mathInline', raw: m[0], text: m[1] };
   },
-  renderer: (t: Tokens.Generic) => `<span class="math-inline" data-math="inline" data-tex="${esc(t.text)}">${esc(t.text)}</span>`,
+  renderer: (t: Tokens.Generic) =>
+    `<span class="math-inline" data-math="inline" data-tex="${esc(t.text)}">${esc(t.text)}</span>`,
 };
 
 const md = new Marked({
@@ -59,7 +93,8 @@ const md = new Marked({
   renderer: {
     code({ text, lang }: Tokens.Code) {
       const l = (lang ?? '').trim().split(/\s+/)[0].toLowerCase();
-      if (l === 'mermaid') return `<div class="mermaid-box" data-mermaid><pre>${esc(text)}</pre></div>\n`;
+      if (l === 'mermaid')
+        return `<div class="mermaid-box" data-mermaid><pre>${esc(text)}</pre></div>\n`;
       const name = aliases[l] ?? l;
       if (name && hljs.getLanguage(name)) {
         return `<pre><code class="hljs language-${esc(name)}">${hljs.highlight(text, { language: name, ignoreIllegals: true }).value}</code></pre>\n`;
@@ -94,7 +129,12 @@ async function loadMermaid() {
   if (!mermaidReady || mermaidDark !== dark) {
     mermaidDark = dark;
     mermaidReady = import('mermaid').then(({ default: mermaid }) => {
-      mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'neutral', fontFamily: 'inherit' });
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: dark ? 'dark' : 'neutral',
+        fontFamily: 'inherit',
+      });
       return mermaid;
     });
   }
@@ -103,14 +143,20 @@ async function loadMermaid() {
 let seq = 0;
 
 /** Replaces math and mermaid placeholders inside `root`. Safe to call again after the HTML changes. */
-export async function enhance(root: HTMLElement, isStale: () => boolean = () => false): Promise<void> {
+export async function enhance(
+  root: HTMLElement,
+  isStale: () => boolean = () => false,
+): Promise<void> {
   const maths = [...root.querySelectorAll<HTMLElement>('[data-math]')];
   const diagrams = [...root.querySelectorAll<HTMLElement>('[data-mermaid]')];
   const jobs: Promise<void>[] = [];
   if (maths.length) {
     jobs.push(
       (async () => {
-        const [{ default: katex }] = await Promise.all([import('katex'), import('katex/dist/katex.min.css')]);
+        const [{ default: katex }] = await Promise.all([
+          import('katex'),
+          import('katex/dist/katex.min.css'),
+        ]);
         if (isStale()) return;
         for (const el of maths) {
           const out = katex.renderToString(el.dataset.tex ?? '', {
@@ -119,7 +165,10 @@ export async function enhance(root: HTMLElement, isStale: () => boolean = () => 
             displayMode: el.dataset.math === 'block',
             output: 'htmlAndMathml',
           });
-          el.innerHTML = DOMPurify.sanitize(out, { USE_PROFILES: { html: true, svg: true, mathMl: true }, ADD_ATTR: ['encoding'] });
+          el.innerHTML = DOMPurify.sanitize(out, {
+            USE_PROFILES: { html: true, svg: true, mathMl: true },
+            ADD_ATTR: ['encoding'],
+          });
           el.removeAttribute('data-math');
           el.setAttribute('data-math-done', '');
         }
@@ -145,7 +194,10 @@ export async function enhance(root: HTMLElement, isStale: () => boolean = () => 
           el.setAttribute('data-mermaid-done', '');
         } catch (e) {
           document.getElementById(`d${id}`)?.remove();
-          el.setAttribute('data-mermaid-error', e instanceof Error ? e.message.split('\n')[0] : 'Invalid diagram');
+          el.setAttribute(
+            'data-mermaid-error',
+            e instanceof Error ? e.message.split('\n')[0] : 'Invalid diagram',
+          );
         }
       })(),
     );

@@ -11,7 +11,7 @@
  *
  * Coordinates are node centres in world pixels.
  */
-import type { Folder, Id, Item } from '#lib/mock/index.ts';
+import type { Folder, Id, Item } from '#lib/store/index.ts';
 
 export type NodeRole = 'ancestor' | 'sibling' | 'focus' | 'child';
 
@@ -57,7 +57,10 @@ export function layoutGraph(src: GraphSource, focus: Folder, expanded: ReadonlyS
   const seen = new Set<Id>([focus.id]);
   function place(item: Item, d: number, parentId: Id): number {
     seen.add(item.id);
-    const kids = item.type === 'folder' && expanded.has(item.id) ? src.children(item.id).filter((k) => !seen.has(k.id)) : [];
+    const kids =
+      item.type === 'folder' && expanded.has(item.id)
+        ? src.children(item.id).filter((k) => !seen.has(k.id))
+        : [];
     let y: number;
     if (kids.length) {
       if (cursor > 0) cursor += GROUP_GAP;
@@ -75,11 +78,25 @@ export function layoutGraph(src: GraphSource, focus: Folder, expanded: ReadonlyS
   const kids = src.children(focus.id);
   const ys = kids.map((k) => place(k, depth + 1, focus.id));
   const fy = ys.length ? (ys[0] + ys[ys.length - 1]) / 2 : 0;
-  nodes.push({ item: focus, role: 'focus', depth, x: xAt(depth), y: fy, parentId: chain.at(-2)?.id ?? null });
+  nodes.push({
+    item: focus,
+    role: 'focus',
+    depth,
+    x: xAt(depth),
+    y: fy,
+    parentId: chain.at(-2)?.id ?? null,
+  });
 
   // Ancestors on one line with the focus.
   chain.slice(0, -1).forEach((a, i) => {
-    nodes.push({ item: a, role: 'ancestor', depth: i, x: xAt(i), y: fy, parentId: chain[i - 1]?.id ?? null });
+    nodes.push({
+      item: a,
+      role: 'ancestor',
+      depth: i,
+      x: xAt(i),
+      y: fy,
+      parentId: chain[i - 1]?.id ?? null,
+    });
     edges.push({ from: a.id, to: chain[i + 1].id, role: 'ancestor' });
   });
 
@@ -92,11 +109,25 @@ export function layoutGraph(src: GraphSource, focus: Folder, expanded: ReadonlyS
     const below = folders.slice(at + 1, at + 1 + SIBLINGS);
     const clear = FOCUS_H / 2 + ROW / 2 + GROUP_GAP;
     above.forEach((s, i) => {
-      nodes.push({ item: s, role: 'sibling', depth, x: xAt(depth), y: fy - clear - i * ROW, parentId: parent.id });
+      nodes.push({
+        item: s,
+        role: 'sibling',
+        depth,
+        x: xAt(depth),
+        y: fy - clear - i * ROW,
+        parentId: parent.id,
+      });
       edges.push({ from: parent.id, to: s.id, role: 'sibling' });
     });
     below.forEach((s, i) => {
-      nodes.push({ item: s, role: 'sibling', depth, x: xAt(depth), y: fy + clear + i * ROW, parentId: parent.id });
+      nodes.push({
+        item: s,
+        role: 'sibling',
+        depth,
+        x: xAt(depth),
+        y: fy + clear + i * ROW,
+        parentId: parent.id,
+      });
       edges.push({ from: parent.id, to: s.id, role: 'sibling' });
     });
   }

@@ -1,18 +1,31 @@
 <!-- A shared folder: breadcrumbs inside the share, grid or list, limited to the shared subtree. -->
 <script lang="ts">
-  import { Grid, List } from '#lib/icons/index.ts';
+  import { Grid, List, Trash, FolderPlus, FilePlus, Upload } from '#lib/icons/index.ts';
+  import { toast } from '@ui-sdk/svelte/toast';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
-  import { Breadcrumbs, EmptyState, SegmentedControl } from '#lib/components/index.ts';
+  import {
+    Breadcrumbs,
+    Button,
+    ConfirmDialog,
+    Dialog,
+    EmptyState,
+    IconButton,
+    SegmentedControl,
+    TextField,
+  } from '#lib/components/index.ts';
   import FileIcon from '#lib/components/FileIcon.svelte';
   import FolderIcon from '#lib/components/FolderIcon.svelte';
-  import { store, type Folder, type Item } from '#lib/mock/index.ts';
+  import type { Folder, Item } from '#lib/store/index.ts';
+  import type { PublicModel } from '#lib/store/public.svelte.ts';
 
   let {
+    model,
     root,
     folder,
     token,
     trail,
   }: {
+    model: PublicModel;
     /** The shared folder. */
     root: Folder;
     /** The folder shown now (root or a descendant). */
@@ -24,29 +37,92 @@
 
   let view = $state<'grid' | 'list'>('grid');
 
-  const listing = $derived(store.list(folder.id));
+  const listing = $derived(model.list(folder.id));
   const items = $derived<Item[]>([...listing.folders, ...listing.files]);
   const crumbs = $derived([
     { label: root.name, href: `/s/${token}` },
-    ...trail.map((f, i) => ({ label: f.name, href: `/s/${token}/${trail.slice(0, i + 1).map((x) => encodeURIComponent(x.name)).join('/')}` })),
+    ...trail.map((f, i) => ({
+      label: f.name,
+      href: `/s/${token}/${trail
+        .slice(0, i + 1)
+        .map((x) => encodeURIComponent(x.name))
+        .join('/')}`,
+    })),
   ]);
-  const base = $derived(`/s/${token}${trail.map((f) => '/' + encodeURIComponent(f.name)).join('')}`);
+  const base = $derived(
+    `/s/${token}${trail.map((f) => '/' + encodeURIComponent(f.name)).join('')}`,
+  );
   const href = (item: Item) => `${base}/${encodeURIComponent(item.name)}`;
+
+  // ---- edit links: create folders and files, upload, delete (deleted items go to the owner's trash) ----
+  const editable = $derived(model.editable);
+  let newFolderOpen = $state(false);
+  let folderName = $state('');
+  let folderError = $state('');
+  let removing = $state<Item | null>(null);
+  let removeOpen = $state(false);
+
+  function createFolder(e: SubmitEvent) {
+    e.preventDefault();
+    const r = model.createFolder(folder.id, folderName);
+    if (!r.ok) {
+      folderError = r.error;
+      return;
+    }
+    newFolderOpen = false;
+    folderName = '';
+    folderError = '';
+  }
+  function newDocument() {
+    const r = model.createFromTemplate(folder.id, model.uniqueName(folder.id, 'untitled.md'));
+    if (!r.ok) toast.error(r.error);
+  }
+  function upload() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.onchange = () => {
+      for (const f of input.files ?? []) {
+        const r = model.upload(folder.id, f);
+        if (!r.ok) toast.error(`Could not upload “${f.name}”`, { description: r.error });
+      }
+    };
+    input.click();
+  }
+  function remove() {
+    if (removing) {
+      const r = model.remove(removing);
+      if (!r.ok) toast.error(r.error);
+    }
+    removing = null;
+  }
 </script>
 
 <div class="folder">
   <header>
     <Breadcrumbs items={crumbs} label="Location in this share" />
-    <SegmentedControl
-      size="sm"
-      aria-label="View"
-      value={view}
-      onValueChange={(v) => v && (view = v as 'grid' | 'list')}
-      options={[
-        { value: 'grid', icon: Grid },
-        { value: 'list', icon: List },
-      ]}
-    />
+    <div class="tools">
+      {#if editable}
+        <Button
+          size="sm"
+          icon={FolderPlus}
+          onclick={() => ((folderName = ''), (folderError = ''), (newFolderOpen = true))}
+          >New folder</Button
+        >
+        <Button size="sm" icon={FilePlus} onclick={newDocument}>New document</Button>
+        <Button size="sm" icon={Upload} onclick={upload}>Upload</Button>
+      {/if}
+      <SegmentedControl
+        size="sm"
+        aria-label="View"
+        value={view}
+        onValueChange={(v) => v && (view = v as 'grid' | 'list')}
+        options={[
+          { value: 'grid', icon: Grid },
+          { value: 'list', icon: List },
+        ]}
+      />
+    </div>
   </header>
 
   {#if folder.description && folder.id === root.id}
@@ -62,13 +138,26 @@
           <a href={href(item)}>
             <span class="art">
               {#if item.type === 'folder'}
-                <FolderIcon size={48} color={item.color} emoji={item.icon} filled={store.count(item.id) > 0} />
+                <FolderIcon
+                  size={48}
+                  color={item.color}
+                  emoji={item.icon}
+                  filled={model.count(item.id) > 0}
+                />
               {:else}
                 <FileIcon size={48} kind={item.kind} name={item.name} />
               {/if}
             </span>
             <span class="name">{item.name}</span>
           </a>
+          {#if editable}<span class="del"
+              ><IconButton
+                size="sm"
+                icon={Trash}
+                label="Delete {item.name}"
+                onclick={() => ((removing = item), (removeOpen = true))}
+              /></span
+            >{/if}
         </li>
       {/each}
     </ul>
@@ -78,7 +167,12 @@
         <li>
           <a href={href(item)}>
             {#if item.type === 'folder'}
-              <FolderIcon size={20} color={item.color} emoji={item.icon} filled={store.count(item.id) > 0} />
+              <FolderIcon
+                size={20}
+                color={item.color}
+                emoji={item.icon}
+                filled={model.count(item.id) > 0}
+              />
             {:else}
               <FileIcon size={20} kind={item.kind} name={item.name} />
             {/if}
@@ -86,13 +180,62 @@
             <span class="meta">{item.type === 'file' ? formatSize(item.size) : ''}</span>
             <span class="meta">{relativeTime(item.updatedAt)}</span>
           </a>
+          {#if editable}<IconButton
+              size="sm"
+              icon={Trash}
+              label="Delete {item.name}"
+              onclick={() => ((removing = item), (removeOpen = true))}
+            />{/if}
         </li>
       {/each}
     </ul>
   {/if}
 </div>
 
+<Dialog bind:open={newFolderOpen} title="New folder" size="sm">
+  <form id="public-new-folder" onsubmit={createFolder}>
+    <TextField label="Name" bind:value={folderName} error={folderError} autocomplete="off" />
+  </form>
+  {#snippet footer()}
+    <Button onclick={() => (newFolderOpen = false)}>Cancel</Button>
+    <Button variant="primary" type="submit" form="public-new-folder" disabled={!folderName.trim()}
+      >Create</Button
+    >
+  {/snippet}
+</Dialog>
+<ConfirmDialog
+  bind:open={removeOpen}
+  tone="danger"
+  title="Delete “{removing?.name ?? ''}”?"
+  description="It moves to the owner's trash, where they can restore it."
+  confirmLabel="Delete"
+  onconfirm={remove}
+/>
+
 <style>
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .rows li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .rows li a {
+    flex: 1;
+    min-width: 0;
+  }
+  .grid li {
+    position: relative;
+  }
+  .grid .del {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-2);
+  }
   .folder {
     display: flex;
     flex-direction: column;

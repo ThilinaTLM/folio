@@ -1,5 +1,5 @@
 /** Share link helpers shared by the dialog, the /shared page and the public view. */
-import { store, type Item, type Share, type SharePermission } from '#lib/mock/index.ts';
+import { store, type Item, type Share, type SharePermission } from '#lib/store/index.ts';
 
 export const HOUR = 3600_000;
 export const DAY = 24 * HOUR;
@@ -23,9 +23,9 @@ export function shareStatus(s: Share, now = Date.now()): ShareStatus {
   return 'active';
 }
 
-/** The public URL. In the mock the token is kept on the share; the real API shows it only once. */
-export function shareUrl(s: Share): string {
-  return `${location.origin}/s/${s.token ?? s.tokenPrefix}`;
+/** The public URL of a token. The API shows a token only once, when the link is created. */
+export function shareUrl(token: string): string {
+  return `${location.origin}/s/${token}`;
 }
 
 /** `in 6 d`, `in 5 h`, `3 d ago`, `Never`. */

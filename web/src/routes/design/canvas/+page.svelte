@@ -1,5 +1,18 @@
 <script lang="ts">
-  import { Bell, Close, Copy, FileText, FolderPlus, Maximize, More, MoreVertical, Pin, Share, Trash, Upload } from '#lib/icons/index.ts';
+  import {
+    Bell,
+    Close,
+    Copy,
+    FileText,
+    FolderPlus,
+    Maximize,
+    More,
+    MoreVertical,
+    Pin,
+    Share,
+    Trash,
+    Upload,
+  } from '#lib/icons/index.ts';
   import '#lib/styles/canvas.css';
   import { Panel, Places, Pod, Tool, WindowGlyph } from '#lib/canvas/index.ts';
   import { FolderIcon, Icon, type MenuEntry } from '#lib/components/index.ts';
@@ -41,15 +54,29 @@
     <div class="prose">
       <p>
         <code>tl</code> places, <code>tc</code> the prompt, <code>tr</code> account and link status,
-        <code>bl</code> notes, <code>br</code> the dock: a column of tools in the corner, with zoom and
-        minimised windows beside it. Several islands in one slot stack by <code>order</code>, nearest the
-        edge first (in <code>br</code> they stand in a row, bottom-aligned).
+        <code>bl</code> notes, <code>br</code> the dock: a column of tools in the corner, with zoom
+        and minimised windows beside it. Several islands in one slot stack by <code>order</code>,
+        nearest the edge first (in <code>br</code> they stand in a row, bottom-aligned).
       </p>
       <ul>
-        <li><strong>Only when needed.</strong> Wrap the island in <code>{'{#if}'}</code>: it animates in from its edge and leaves when the condition ends (selection bar, unsaved changes).</li>
-        <li><strong>steady.</strong> Stays visible while the stage is hushed. For the prompt and unsaved changes.</li>
-        <li><strong>Hush on scroll.</strong> <code>stage.hush()</code> fades islands while the user reads; any pointer movement brings them back.</li>
-        <li>An open sheet makes the folder’s own islands step aside; a full-viewport sheet also hides <code>tl</code> and <code>tr</code>.</li>
+        <li>
+          <strong>Only when needed.</strong> Wrap the island in <code>{'{#if}'}</code>: it animates
+          in from its edge and leaves when the condition ends (selection bar, unsaved changes).
+        </li>
+        <li>
+          <strong>steady.</strong> Stays visible while the stage is hushed. For the prompt and unsaved
+          changes.
+        </li>
+        <li>
+          <strong>Hush on scroll.</strong> <code>stage.hush()</code> fades islands while the user reads;
+          any pointer movement brings them back.
+        </li>
+        <li>
+          An open sheet makes the folder’s own islands step aside; a full-viewport sheet also hides <code
+            >tl</code
+          >
+          and <code>tr</code>.
+        </li>
       </ul>
     </div>
   </div>
@@ -64,7 +91,8 @@
 <!-- once, in routes/(app)/+layout.svelte: renders every slot -->
 <Stage />`)}
   <p class="note">
-    Stage and Island use fixed positioning and register global state, so they are not mounted on this page.
+    Stage and Island use fixed positioning and register global state, so they are not mounted on
+    this page.
   </p>
 </Section>
 
@@ -93,7 +121,14 @@
           <Tool icon={Upload} label="Upload" shortcut="u" side="left" />
           <span class="sep"></span>
           <Tool icon={Share} label="Share" tone="accent" side="left" />
-          <Tool icon={MoreVertical} label="More" {menu} onAction={(v) => (lastAction = v)} side="left" menuAlign="end" />
+          <Tool
+            icon={MoreVertical}
+            label="More"
+            {menu}
+            onAction={(v) => (lastAction = v)}
+            side="left"
+            menuAlign="end"
+          />
         </Pod>
       </div>
       {@render code(`<Pod orientation="vertical" label="Dock">
@@ -133,7 +168,10 @@
       <div class="stage">
         <Panel title="README" onclose={() => {}}>
           {#snippet glyph()}<Icon icon={FileText} size="sm" />{/snippet}
-          <p class="panel-text">A titled floating card for a note, a peek or a small form. Taller content scrolls inside.</p>
+          <p class="panel-text">
+            A titled floating card for a note, a peek or a small form. Taller content scrolls
+            inside.
+          </p>
         </Panel>
       </div>
       {@render code(`<Panel title="README" onclose={…}>…</Panel>
@@ -153,7 +191,15 @@
       <span>plain</span>
     </div>
     <div class="tool-cell">
-      <Pod><Tool icon={Maximize} label="Full viewport" hint="Use the whole window" shortcut="f" pressed /></Pod>
+      <Pod
+        ><Tool
+          icon={Maximize}
+          label="Full viewport"
+          hint="Use the whole window"
+          shortcut="f"
+          pressed
+        /></Pod
+      >
       <span>pressed</span>
     </div>
     <div class="tool-cell">
@@ -198,8 +244,16 @@
 <Tool label="acme" href="/files/acme">{#snippet glyph()}<FolderIcon … />{/snippet}</Tool>
 <Tool … side="bottom" />                                          <!-- tooltip side: top (default), bottom, left, right -->`)}
   <ul class="rules">
-    <li>Always give a <code>label</code>: it is the accessible name and the tooltip title. <code>hint</code> is one short line; <code>shortcut</code> renders as keys.</li>
-    <li>Set <code>side</code> away from the screen edge: <code>bottom</code> for top islands, <code>top</code> for the bottom-left ones, <code>left</code> in the dock.</li>
+    <li>
+      Always give a <code>label</code>: it is the accessible name and the tooltip title.
+      <code>hint</code>
+      is one short line; <code>shortcut</code> renders as keys.
+    </li>
+    <li>
+      Set <code>side</code> away from the screen edge: <code>bottom</code> for top islands,
+      <code>top</code>
+      for the bottom-left ones, <code>left</code> in the dock.
+    </li>
     <li>One accent tool per screen.</li>
   </ul>
 </Section>
@@ -212,7 +266,9 @@
   <div class="grid">
     <div class="cell">
       <div class="stage"><Places /></div>
-      <p class="note">Home, Recent, Shared links and Trash (with its count). The current place is pressed.</p>
+      <p class="note">
+        Home, Recent, Shared links and Trash (with its count). The current place is pressed.
+      </p>
       {@render code(`<Island at="tl" id="places"><Places /></Island>`)}
     </div>
   </div>
@@ -247,22 +303,44 @@
   description="A pop-up window over the dimmed graph for anything that is not the graph: a file, settings, trash, a form builder."
 >
   <p class="note">
-    Static mock of the header row, built from the same Tools. A real Sheet is fixed to the viewport and
-    registers Esc, f, j and k, so it is not mounted here.
+    Static mock of the header row, built from the same Tools. A real Sheet is fixed to the viewport
+    and registers Esc, f, j and k, so it is not mounted here.
   </p>
   <div class="mock-sheet">
     <header class="mock-head">
       <span class="mock-glyph"><Icon icon={FileText} size="sm" /></span>
-      <span class="mock-name"><h4>q3-review.md</h4><span class="mock-meta">Saved</span></span>
+      <span class="mock-name"
+        ><h4>q3-review.md</h4>
+        <span class="mock-meta">Saved</span></span
+      >
       <span class="mock-tools">
         <span class="wnav">
-          <Tool label="Previous file" hint="Previous" shortcut="k" side="bottom" size="sm">{#snippet glyph()}<WindowGlyph name="prev" />{/snippet}</Tool>
-          <Tool label="Next file" hint="Next" shortcut="j" side="bottom" size="sm">{#snippet glyph()}<WindowGlyph name="next" />{/snippet}</Tool>
+          <Tool label="Previous file" hint="Previous" shortcut="k" side="bottom" size="sm"
+            >{#snippet glyph()}<WindowGlyph name="prev" />{/snippet}</Tool
+          >
+          <Tool label="Next file" hint="Next" shortcut="j" side="bottom" size="sm"
+            >{#snippet glyph()}<WindowGlyph name="next" />{/snippet}</Tool
+          >
         </span>
         <span class="wctl">
-          <Tool label="Minimise" hint="Tuck it into the corner" shortcut="m" side="bottom" size="sm">{#snippet glyph()}<WindowGlyph name="min" />{/snippet}</Tool>
-          <Tool label="Maximise" hint="Or drag to an edge to snap" shortcut="f" side="bottom" size="sm">{#snippet glyph()}<WindowGlyph name="max" />{/snippet}</Tool>
-          <Tool label="Close" hint="Back to the folder" shortcut="escape" side="bottom" size="sm" tone="danger">{#snippet glyph()}<WindowGlyph name="close" />{/snippet}</Tool>
+          <Tool label="Minimise" hint="Tuck it into the corner" shortcut="m" side="bottom" size="sm"
+            >{#snippet glyph()}<WindowGlyph name="min" />{/snippet}</Tool
+          >
+          <Tool
+            label="Maximise"
+            hint="Or drag to an edge to snap"
+            shortcut="f"
+            side="bottom"
+            size="sm">{#snippet glyph()}<WindowGlyph name="max" />{/snippet}</Tool
+          >
+          <Tool
+            label="Close"
+            hint="Back to the folder"
+            shortcut="escape"
+            side="bottom"
+            size="sm"
+            tone="danger">{#snippet glyph()}<WindowGlyph name="close" />{/snippet}</Tool
+          >
         </span>
       </span>
     </header>
@@ -280,9 +358,20 @@
   …content…
 </Sheet>`)}
   <ul class="rules">
-    <li>Header: glyph · title · meta (save state) · actions · previous/next (j / k) · minimise (m) · maximise (f) · close (Esc). No breadcrumb.</li>
-    <li>Window controls use <code>WindowGlyph</code>, not the UI glyphs: one 16 px grid, one optical size, a 2 px round stroke. They sit as round paper buttons on a soft tray; close tints danger.</li>
-    <li>A Sheet is a window's chrome: drag the header to move, edges to resize, to a screen edge to snap; minimise tucks it into the tray (bottom right). <code>size</code> (<code>reading</code> or <code>wide</code>) sets the body padding; <code>useWindow()</code> tells content whether its window is focused.</li>
+    <li>
+      Header: glyph · title · meta (save state) · actions · previous/next (j / k) · minimise (m) ·
+      maximise (f) · close (Esc). No breadcrumb.
+    </li>
+    <li>
+      Window controls use <code>WindowGlyph</code>, not the UI glyphs: one 16 px grid, one optical
+      size, a 2 px round stroke. They sit as round paper buttons on a soft tray; close tints danger.
+    </li>
+    <li>
+      A Sheet is a window's chrome: drag the header to move, edges to resize, to a screen edge to
+      snap; minimise tucks it into the tray (bottom right). <code>size</code> (<code>reading</code>
+      or <code>wide</code>) sets the body padding; <code>useWindow()</code> tells content whether its
+      window is focused.
+    </li>
     <li>Full-viewport state is remembered; the sheet header then takes the top row.</li>
   </ul>
 </Section>
@@ -366,10 +455,20 @@
     align-self: end;
     grid-row: 2;
   }
-  .slot[data-at='tl'], .slot[data-at='bl'] { grid-column: 1; }
-  .slot[data-at='tc'] { grid-column: 2; }
-  .slot[data-at='tr'], .slot[data-at='br'] { grid-column: 3; }
-  .slot[data-at^='t'] { grid-row: 1; }
+  .slot[data-at='tl'],
+  .slot[data-at='bl'] {
+    grid-column: 1;
+  }
+  .slot[data-at='tc'] {
+    grid-column: 2;
+  }
+  .slot[data-at='tr'],
+  .slot[data-at='br'] {
+    grid-column: 3;
+  }
+  .slot[data-at^='t'] {
+    grid-row: 1;
+  }
   .graph-hint {
     position: absolute;
     inset: 0;
@@ -400,7 +499,8 @@
     min-height: 7rem;
     padding: var(--space-6) var(--space-4);
     background:
-      radial-gradient(circle at 1px 1px, var(--color-border) 1px, transparent 0) 0 0 / var(--space-5) var(--space-5),
+      radial-gradient(circle at 1px 1px, var(--color-border) 1px, transparent 0) 0 0 /
+        var(--space-5) var(--space-5),
       var(--color-bg-subtle);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);

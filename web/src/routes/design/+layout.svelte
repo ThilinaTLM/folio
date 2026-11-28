@@ -1,6 +1,12 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import { ColorSchemeSwitch, LogoMark, SectionLabel, SectionNav, Wordmark } from '#lib/components/index.ts';
+  import {
+    ColorSchemeSwitch,
+    LogoMark,
+    SectionLabel,
+    SectionNav,
+    Wordmark,
+  } from '#lib/components/index.ts';
   import { designNav } from '#lib/design/nav.ts';
 
   let { children } = $props();
@@ -8,7 +14,9 @@
 </script>
 
 <header class="design-header">
-  <a class="brand" href="/design" aria-label="folio design system"><LogoMark size={28} /><Wordmark /></a>
+  <a class="brand" href="/design" aria-label="folio design system"
+    ><LogoMark size={28} /><Wordmark /></a
+  >
   <a class="to-app" href="/files">Open the app →</a>
   <span class="spacer"></span>
   <ColorSchemeSwitch />
@@ -18,7 +26,7 @@
   <aside class="sidebar">
     <div class="sidebar-inner">
       <SectionLabel as="div">Design system</SectionLabel>
-      <SectionNav aria-label="Design system" items={designNav} current={current} />
+      <SectionNav aria-label="Design system" items={designNav} {current} />
     </div>
   </aside>
   <main class="content">

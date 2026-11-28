@@ -4,29 +4,33 @@
   import { Badge } from '#lib/components/index.ts';
   import ColorSchemeSwitch from '#lib/components/ColorSchemeSwitch.svelte';
   import Wordmark from '#lib/components/Wordmark.svelte';
-  import type { Share } from '#lib/mock/index.ts';
-  import { store } from '#lib/mock/index.ts';
+  import type { PublicInfo } from '#lib/store/public.svelte.ts';
   import { DAY, expiryLabel } from './share.ts';
 
-  let { share }: { share: Share } = $props();
+  let { share }: { share: PublicInfo } = $props();
 
   const icons = { view: Eye, edit: Pencil } as const;
   const tone = { view: 'neutral', edit: 'accent' } as const;
-  const soon = $derived(!!share.expiresAt && new Date(share.expiresAt).getTime() - Date.now() < DAY);
-  const owner = $derived(store.user(share.createdBy)?.name ?? 'Someone');
+  const soon = $derived(
+    !!share.expiresAt && new Date(share.expiresAt).getTime() - Date.now() < DAY,
+  );
 </script>
 
 <header>
   <div class="left">
     <Wordmark />
-    <span class="by">Shared by <strong>{owner}</strong></span>
+    <span class="by"
+      >{#if share.label}<strong>{share.label}</strong>{:else}Shared with you{/if}</span
+    >
   </div>
   <div class="right">
     <Badge tone={tone[share.permission]} icon={icons[share.permission]}>
       {share.permission === 'view' ? 'View only' : 'Can edit'}
     </Badge>
     {#if share.expiresAt}
-      <Badge tone={soon ? 'warning' : 'neutral'} icon={Clock}>Expires {expiryLabel(share.expiresAt)}</Badge>
+      <Badge tone={soon ? 'warning' : 'neutral'} icon={Clock}
+        >Expires {expiryLabel(share.expiresAt)}</Badge
+      >
     {/if}
     <ColorSchemeSwitch />
   </div>

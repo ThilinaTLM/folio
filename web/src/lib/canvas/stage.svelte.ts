@@ -52,4 +52,5 @@ class Stage {
 export const stage = new Stage();
 
 /** Tooltips open away from the edge their island sits on (the bottom-right dock is a column: to the left). */
-export const tipSide = (slot: Slot): 'top' | 'bottom' | 'left' => (slot === 'br' ? 'left' : slot[0] === 'b' ? 'top' : 'bottom');
+export const tipSide = (slot: Slot): 'top' | 'bottom' | 'left' =>
+  slot === 'br' ? 'left' : slot[0] === 'b' ? 'top' : 'bottom';

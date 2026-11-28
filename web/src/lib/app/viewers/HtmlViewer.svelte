@@ -26,15 +26,27 @@
         { value: 'mobile', label: 'Mobile', icon: Phone },
       ]}
     />
-    <span class="note"><Icon icon={ShieldCheck} size="sm" /> Sandboxed: scripts run, but without access to your session</span>
+    <span class="note"
+      ><Icon icon={ShieldCheck} size="sm" /> Sandboxed: scripts run, but without access to your session</span
+    >
   </div>
   <div class="stage">
     <div class="frame" data-device={device} style:width={widths[device]}>
       <!-- never allow-same-origin: the page runs in an opaque origin -->
       {#if src}
-        <iframe {title} {src} sandbox="allow-scripts allow-forms allow-popups allow-modals" referrerpolicy="no-referrer"></iframe>
+        <iframe
+          {title}
+          {src}
+          sandbox="allow-scripts allow-forms allow-popups allow-modals"
+          referrerpolicy="no-referrer"
+        ></iframe>
       {:else}
-        <iframe {title} srcdoc={source} sandbox="allow-scripts allow-forms allow-popups allow-modals" referrerpolicy="no-referrer"></iframe>
+        <iframe
+          {title}
+          srcdoc={source}
+          sandbox="allow-scripts allow-forms allow-popups allow-modals"
+          referrerpolicy="no-referrer"
+        ></iframe>
       {/if}
     </div>
   </div>

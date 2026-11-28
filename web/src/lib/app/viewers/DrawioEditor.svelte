@@ -34,11 +34,20 @@
   let ready = $state(false);
   let known = ''; // the XML the frame currently shows
 
-  const BLANK = '<mxfile><diagram name="Page-1"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>';
+  const BLANK =
+    '<mxfile><diagram name="Page-1"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>';
 
   // Fixed for the lifetime of the frame: switching view <-> edit remounts it (see {#key} below).
   const src = $derived.by(() => {
-    const p = new URLSearchParams({ embed: '1', proto: 'json', spin: '1', lang: 'en', offline: '1', stealth: '1', configure: '1' });
+    const p = new URLSearchParams({
+      embed: '1',
+      proto: 'json',
+      spin: '1',
+      lang: 'en',
+      offline: '1',
+      stealth: '1',
+      configure: '1',
+    });
     if (isDark()) p.set('dark', '1');
     if (editing) {
       p.set('ui', 'kennedy');
@@ -55,7 +64,11 @@
   onMount(() => {
     // The SPA fallback answers 200 with index.html for unknown paths, so look at what came back.
     fetch(`${base}js/bootstrap.js`, { method: 'HEAD' })
-      .then((r) => (assets = r.ok && /javascript/.test(r.headers.get('content-type') ?? '') ? 'ok' : 'missing'))
+      .then(
+        (r) =>
+          (assets =
+            r.ok && /javascript/.test(r.headers.get('content-type') ?? '') ? 'ok' : 'missing'),
+      )
       .catch(() => (assets = 'missing'));
   });
 
@@ -64,11 +77,22 @@
   }
   function load() {
     known = value;
-    post({ action: 'load', xml: value.trim() ? value : BLANK, autosave: editing ? 1 : 0, modified: 'unsavedChanges' });
+    post({
+      action: 'load',
+      xml: value.trim() ? value : BLANK,
+      autosave: editing ? 1 : 0,
+      modified: 'unsavedChanges',
+    });
   }
 
   function onmessage(e: MessageEvent) {
-    if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin || typeof e.data !== 'string') return;
+    if (
+      !frame ||
+      e.source !== frame.contentWindow ||
+      e.origin !== location.origin ||
+      typeof e.data !== 'string'
+    )
+      return;
     let msg: { event?: string; xml?: string; exit?: boolean };
     try {
       msg = JSON.parse(e.data);
@@ -77,7 +101,22 @@
     }
     switch (msg.event) {
       case 'configure':
-        post({ action: 'configure', config: { defaultFonts: ['Helvetica', 'Verdana', 'Times New Roman', 'Garamond', 'Comic Sans MS', 'Courier New', 'Georgia', 'Lucida Console'], css: '' } });
+        post({
+          action: 'configure',
+          config: {
+            defaultFonts: [
+              'Helvetica',
+              'Verdana',
+              'Times New Roman',
+              'Garamond',
+              'Comic Sans MS',
+              'Courier New',
+              'Georgia',
+              'Lucida Console',
+            ],
+            css: '',
+          },
+        });
         break;
       case 'init':
         ready = true;
@@ -112,17 +151,27 @@
   });
 </script>
 
-<svelte:window onmessage={onmessage} />
+<svelte:window {onmessage} />
 
 {#if assets === 'missing'}
   <div class="missing" role="status">
     <p class="head"><Icon icon={Warning} /> <strong>draw.io assets missing</strong></p>
     <p>
-      This server has no copy of the draw.io editor. Run <code>pnpm --filter web assets</code> (it downloads the pinned release into
+      This server has no copy of the draw.io editor. Run <code>pnpm --filter web assets</code> (it
+      downloads the pinned release into
       <code>web/static/drawio</code>) and rebuild. The diagram is still here as XML:
     </p>
     {#if editing}
-      <div class="xml"><CodeEditor bind:value language="text" label="draw.io XML" {onsave} {onchange} autofocus={false} /></div>
+      <div class="xml">
+        <CodeEditor
+          bind:value
+          language="text"
+          label="draw.io XML"
+          {onsave}
+          {onchange}
+          autofocus={false}
+        />
+      </div>
     {:else}
       <pre class="raw">{value || 'Empty diagram'}</pre>
     {/if}
@@ -131,7 +180,8 @@
   <div class="frame">
     {#key editing}
       {#if assets === 'ok'}
-        <iframe bind:this={frame} title={editing ? 'draw.io editor' : 'draw.io diagram'} {src}></iframe>
+        <iframe bind:this={frame} title={editing ? 'draw.io editor' : 'draw.io diagram'} {src}
+        ></iframe>
       {/if}
     {/key}
     {#if assets === 'checking' || !ready}<div class="over"><Spinner /> Loading draw.io…</div>{/if}

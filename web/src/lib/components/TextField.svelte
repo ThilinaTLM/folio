@@ -24,7 +24,10 @@
     name,
     class: className,
     ...rest
-  }: Omit<NoNull<HTMLInputAttributes>, 'value' | 'defaultValue' | 'size' | 'children' | 'class' | 'name'> & {
+  }: Omit<
+    NoNull<HTMLInputAttributes>,
+    'value' | 'defaultValue' | 'size' | 'children' | 'class' | 'name'
+  > & {
     label?: string;
     description?: string;
     error?: string;
@@ -48,7 +51,16 @@
 </script>
 
 {#if multiline}
-  <Textarea {label} {description} {error} {name} class={className} bind:value bind:ref={ref as unknown as HTMLTextAreaElement | null} {...rest as object} />
+  <Textarea
+    {label}
+    {description}
+    {error}
+    {name}
+    class={className}
+    bind:value
+    bind:ref={ref as unknown as HTMLTextAreaElement | null}
+    {...rest as object}
+  />
 {:else}
   <Field {label} {description} {error} {name} disabled={rest.disabled}>
     <InputGroup data-size={size} class={className}>

@@ -33,7 +33,10 @@
       <div class="row">
         <div class="text">
           <h3>New windows</h3>
-          <p>Open them floating over the folder, or maximised. Press F in any window to switch, or drag it to an edge to snap.</p>
+          <p>
+            Open them floating over the folder, or maximised. Press F in any window to switch, or
+            drag it to an edge to snap.
+          </p>
         </div>
         <SegmentedControl
           aria-label="How new windows open"

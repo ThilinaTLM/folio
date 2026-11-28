@@ -40,5 +40,5 @@
   aria-label={label}
   role={label ? 'img' : undefined}
   class={className}
-  {...rest}
->{@html icon.body}</svg>
+  {...rest}>{@html icon.body}</svg
+>

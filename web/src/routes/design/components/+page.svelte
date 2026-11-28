@@ -1,7 +1,80 @@
 <script lang="ts">
-  import { ArrowRight, Bold, Check, Code, Copy, CornerUpRight, Download, Eye, Grid, Info, Italic, Link, List as List_, Mail, Pencil, Plus, Search, Settings, Share, Star, Trash } from '#lib/icons/index.ts';
+  import {
+    ArrowRight,
+    Bold,
+    Check,
+    Code,
+    Copy,
+    CornerUpRight,
+    Download,
+    Eye,
+    Grid,
+    Info,
+    Italic,
+    Link,
+    List as List_,
+    Mail,
+    Pencil,
+    Plus,
+    Search,
+    Settings,
+    Share,
+    Star,
+    Trash,
+  } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
-  import { Avatar, AvatarGroup, Badge, Banner, Breadcrumbs, Button, ButtonGroup, Card, Checkbox, ColorSchemeSwitch, Combobox, ConfirmDialog, ContextMenu, CopyField, Dialog, Disclosure, Drawer, EmptyState, FileIcon, FolderIcon, FolderTree, Icon, IconButton, Kbd, List, ListItem, LogoMark, Menu, type MenuEntry, Popover, Progress, RadioGroup, SearchInput, SectionLabel, SectionNav, SegmentedControl, Select, Separator, Skeleton, Slider, SortHeader, Spinner, Switch, Table, Tabs, Tag, TextField, Textarea, Tooltip, Wordmark } from '#lib/components/index.ts';
+  import {
+    Avatar,
+    AvatarGroup,
+    Badge,
+    Banner,
+    Breadcrumbs,
+    Button,
+    ButtonGroup,
+    Card,
+    Checkbox,
+    ColorSchemeSwitch,
+    Combobox,
+    ConfirmDialog,
+    ContextMenu,
+    CopyField,
+    Dialog,
+    Disclosure,
+    Drawer,
+    EmptyState,
+    FileIcon,
+    FolderIcon,
+    FolderTree,
+    Icon,
+    IconButton,
+    Kbd,
+    List,
+    ListItem,
+    LogoMark,
+    Menu,
+    type MenuEntry,
+    Popover,
+    Progress,
+    RadioGroup,
+    SearchInput,
+    SectionLabel,
+    SectionNav,
+    SegmentedControl,
+    Select,
+    Separator,
+    Skeleton,
+    Slider,
+    SortHeader,
+    Spinner,
+    Switch,
+    Table,
+    Tabs,
+    Tag,
+    TextField,
+    Textarea,
+    Tooltip,
+    Wordmark,
+  } from '#lib/components/index.ts';
   import CodeEditor from '#lib/app/viewers/CodeEditor.svelte';
   import ComponentDoc from '#lib/design/ComponentDoc.svelte';
   import PageHeader from '#lib/design/PageHeader.svelte';
@@ -111,7 +184,9 @@
   let ctxOpen = $state(false);
   let tileChoice = $state<string | null>('weekly');
   let tileChecked = $state<boolean | 'indeterminate'>(true);
-  let yamlSample = $state('title: Team survey\nquestions:\n  - id: name\n    type: short_text\n    label: Your name\n  - id: mood\n    type bad line\n');
+  let yamlSample = $state(
+    'title: Team survey\nquestions:\n  - id: name\n    type: short_text\n    label: Your name\n  - id: mood\n    type bad line\n',
+  );
   let docPath = $state('/design/components');
   let sortKey = $state<'name' | 'size'>('name');
   let sortDir = $state<'asc' | 'desc'>('asc');
@@ -123,7 +198,11 @@
     { id: 'notes', name: 'Meeting notes', owner: 'tlm', size: 31 },
   ];
   const sortedRows = $derived(
-    [...rows].sort((a, b) => (sortKey === 'size' ? a.size - b.size : a.name.localeCompare(b.name)) * (sortDir === 'asc' ? 1 : -1)),
+    [...rows].sort(
+      (a, b) =>
+        (sortKey === 'size' ? a.size - b.size : a.name.localeCompare(b.name)) *
+        (sortDir === 'asc' ? 1 : -1),
+    ),
   );
   function sortBy(key: 'name' | 'size') {
     if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
@@ -287,11 +366,7 @@
         description="Markdown, one line."
         placeholder="What's in this folder?"
       />
-      <Textarea
-        label="Note"
-        value="Looks great."
-        error="Notes can't be edited after 5 minutes."
-      />
+      <Textarea label="Note" value="Looks great." error="Notes can't be edited after 5 minutes." />
     </div>
   </ComponentDoc>
 
@@ -301,7 +376,13 @@
     imports="import CodeEditor from '#lib/app/viewers/CodeEditor.svelte'"
   >
     <div class="editor-demo">
-      <CodeEditor bind:value={yamlSample} language="yaml" label="YAML example" errorLines={[7]} autofocus={false} />
+      <CodeEditor
+        bind:value={yamlSample}
+        language="yaml"
+        label="YAML example"
+        errorLines={[7]}
+        autofocus={false}
+      />
     </div>
   </ComponentDoc>
 
@@ -324,12 +405,7 @@
   >
     <div class="grid">
       <Select label="Permission" options={roles} placeholder="Choose a permission" />
-      <Select
-        label="With value"
-        options={roles}
-        value="editor"
-        description="Owner is disabled."
-      />
+      <Select label="With value" options={roles} value="editor" description="Owner is disabled." />
       <Select label="Error" options={roles} error="Pick a permission." />
       <Select label="Disabled" options={roles} value="viewer" disabled />
     </div>
@@ -436,7 +512,9 @@
         <Checkbox variant="tile" checked={false}>Add me to the newsletter</Checkbox>
       </div>
     </div>
-    <p class="hint" id="tile-q">Radio tiles name their group with aria-labelledby when there is no label.</p>
+    <p class="hint" id="tile-q">
+      Radio tiles name their group with aria-labelledby when there is no label.
+    </p>
   </ComponentDoc>
 
   <ComponentDoc
@@ -503,7 +581,12 @@
       />
     </div>
     <div class="row">
-      <ContextMenu items={fileMenu} bind:open={ctxOpen} onAction={(value) => toast(`Chose: ${value}`)} class="ctx-area">
+      <ContextMenu
+        items={fileMenu}
+        bind:open={ctxOpen}
+        onAction={(value) => toast(`Chose: ${value}`)}
+        class="ctx-area"
+      >
         Right-click, long-press, or focus and press Shift+F10
       </ContextMenu>
     </div>
@@ -578,7 +661,13 @@
           >
         {/snippet}
       </Dialog>
-      <Dialog title="Reading width" description="size=&quot;lg&quot; uses --width-reading." size="lg" triggerLabel="Large dialog" triggerVariant="secondary">
+      <Dialog
+        title="Reading width"
+        description="size=&quot;lg&quot; uses --width-reading."
+        size="lg"
+        triggerLabel="Large dialog"
+        triggerVariant="secondary"
+      >
         <p class="hint">For dialogs with lists or two columns, like sharing and moving files.</p>
       </Dialog>
     </div>
@@ -627,7 +716,12 @@
           <dd class="mono">/projects/acme/q3-review.md</dd>
         </dl>
       </Drawer>
-      <Drawer size="reading" title="Wide drawer" description="size=&quot;reading&quot;" triggerLabel="Open wide drawer">
+      <Drawer
+        size="reading"
+        title="Wide drawer"
+        description="size=&quot;reading&quot;"
+        triggerLabel="Open wide drawer"
+      >
         <p class="hint">Room for long text or two columns side by side.</p>
       </Drawer>
     </div>
@@ -721,8 +815,10 @@
     <div class="row">
       <Button onclick={() => toast('Saved', { description: 'q3-review.md' })}>Default</Button>
       <Button
-        onclick={() => toast('Moved to trash', { action: { label: 'Undo', onAction: () => toast.success('Restored') } })}
-        >With action</Button
+        onclick={() =>
+          toast('Moved to trash', {
+            action: { label: 'Undo', onAction: () => toast.success('Restored') },
+          })}>With action</Button
       >
       <Button icon={Check} onclick={() => toast.success('Link copied')}>Success</Button>
       <Button onclick={() => toast.info('3 new files')}>Info</Button>
@@ -841,7 +937,10 @@
   >
     <div class="row">
       <LogoMark size={28} /><Wordmark />
-      <FileIcon kind="markdown" size={32} /><FileIcon kind="sheet" size={32} /><FolderIcon color="pink" size={32} />
+      <FileIcon kind="markdown" size={32} /><FileIcon kind="sheet" size={32} /><FolderIcon
+        color="pink"
+        size={32}
+      />
     </div>
     <div class="row">
       <ColorSchemeSwitch />
@@ -926,17 +1025,33 @@
       <Table caption="Credentials" maxHeight="14rem">
         <thead>
           <tr>
-            <SortHeader label="Name" sort={sortKey === 'name' ? sortDir : null} onsort={() => sortBy('name')} />
+            <SortHeader
+              label="Name"
+              sort={sortKey === 'name' ? sortDir : null}
+              onsort={() => sortBy('name')}
+            />
             <th scope="col">Owner</th>
-            <SortHeader label="Size (KB)" align="end" sort={sortKey === 'size' ? sortDir : null} onsort={() => sortBy('size')} />
+            <SortHeader
+              label="Size (KB)"
+              align="end"
+              sort={sortKey === 'size' ? sortDir : null}
+              onsort={() => sortBy('size')}
+            />
             <th scope="col" data-mono>Id</th>
           </tr>
         </thead>
         <tbody>
           {#each sortedRows as r (r.id)}
-            <tr data-interactive data-selected={pickedRow === r.id ? '' : undefined} onclick={() => (pickedRow = r.id)}>
+            <tr
+              data-interactive
+              data-selected={pickedRow === r.id ? '' : undefined}
+              onclick={() => (pickedRow = r.id)}
+            >
               <td>{r.name}</td>
-              <td>{#if r.owner.startsWith('agent')}<Badge agent>{r.owner}</Badge>{:else}{r.owner}{/if}</td>
+              <td
+                >{#if r.owner.startsWith('agent')}<Badge agent>{r.owner}</Badge
+                  >{:else}{r.owner}{/if}</td
+              >
               <td data-numeric>{r.size}</td>
               <td data-mono>{r.id}</td>
             </tr>

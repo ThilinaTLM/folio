@@ -9,7 +9,12 @@ export interface Strength {
 export const MIN_LENGTH = 10;
 
 export function passwordStrength(pw: string): Strength {
-  if (!pw) return { score: 0, label: '', hint: `Use at least ${MIN_LENGTH} characters. A few random words work well.` };
+  if (!pw)
+    return {
+      score: 0,
+      label: '',
+      hint: `Use at least ${MIN_LENGTH} characters. A few random words work well.`,
+    };
   let score = 0;
   if (pw.length >= MIN_LENGTH) score++;
   if (pw.length >= 14) score++;

@@ -1,26 +1,52 @@
 <!-- Shared with links: every share link of the signed-in user, with filters and quick actions. -->
 <script lang="ts">
   import { Sheet } from '#lib/canvas/index.ts';
-  import { Copy, Link, Sliders, Trash } from '#lib/icons/index.ts';
+  import { onMount } from 'svelte';
+  import { Link, Sliders, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
-  import { copyText } from '#lib/app/actions.ts';
   import { relativeTime } from '#lib/app/format.ts';
   import ItemIcon from '#lib/app/ItemIcon.svelte';
-  import { expiryLabel, permissionTone, shareStatus, shareUrl } from '#lib/app/share/share.ts';
+  import { expiryLabel, permissionTone, shareStatus } from '#lib/app/share/share.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
-  import { Badge, ConfirmDialog, EmptyState, Icon, IconButton, SegmentedControl, Table } from '#lib/components/index.ts';
-  import { store, type Share } from '#lib/mock/index.ts';
+  import {
+    Badge,
+    ConfirmDialog,
+    EmptyState,
+    Icon,
+    IconButton,
+    SegmentedControl,
+    Table,
+  } from '#lib/components/index.ts';
+  import { store, type Share } from '#lib/store/index.ts';
 
   type Filter = 'all' | 'soon' | 'ended';
   let filter = $state<Filter>('all');
   let revoking = $state<Share | null>(null);
   let revokeOpen = $state(false);
 
+  /** Every share, including revoked and expired ones (the tree only has the active markers). */
+  let all = $state<Share[]>([]);
+  let loaded = $state(false);
+  let loadError = $state('');
+  async function load() {
+    try {
+      all = await store.shares.list();
+      loadError = '';
+    } catch (e) {
+      loadError = e instanceof Error ? e.message : 'Could not load the links';
+    }
+    loaded = true;
+  }
+  onMount(() => void load());
+  // Links edited in the share dialog show up here when it closes.
+  $effect(() => {
+    if (!ui.shareOpen) void load();
+  });
+
   const rows = $derived(
-    store
-      .allShares()
+    all
       .map((share) => ({ share, item: store.item(share.targetId), status: shareStatus(share) }))
-      .filter((r) => r.item && !r.item.deletedAt)
+      .filter((r) => r.item)
       .sort((a, b) => (a.share.createdAt < b.share.createdAt ? 1 : -1)),
   );
   const live = $derived(rows.filter((r) => r.status === 'active' || r.status === 'expiring'));
@@ -30,18 +56,30 @@
     ended: rows.filter((r) => r.status === 'expired' || r.status === 'revoked').length,
   });
   const shown = $derived(
-    filter === 'all' ? live : filter === 'soon' ? rows.filter((r) => r.status === 'expiring') : rows.filter((r) => r.status === 'expired' || r.status === 'revoked'),
+    filter === 'all'
+      ? live
+      : filter === 'soon'
+        ? rows.filter((r) => r.status === 'expiring')
+        : rows.filter((r) => r.status === 'expired' || r.status === 'revoked'),
   );
 
   function askRevoke(s: Share) {
     revoking = s;
     revokeOpen = true;
   }
-  function revoke() {
+  async function revoke() {
     if (!revoking) return;
-    store.revokeShare(revoking.id);
-    toast('Link revoked');
+    const s = revoking;
     revoking = null;
+    try {
+      await store.shares.revoke(s.id);
+      toast('Link revoked');
+      await load();
+    } catch (e) {
+      toast.error('Could not revoke the link', {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    }
   }
 </script>
 
@@ -51,21 +89,20 @@
   {#snippet glyph()}<Icon icon={Link} size="sm" />{/snippet}
   {#snippet actions()}
     <SegmentedControl
-    size="sm"
-    aria-label="Filter links"
-    value={filter}
-    onValueChange={(v) => v && (filter = v as Filter)}
-    options={[
-      { value: 'all', label: `All (${counts.all})` },
-      { value: 'soon', label: `Expiring soon (${counts.soon})` },
-      { value: 'ended', label: `Expired & revoked (${counts.ended})` },
-    ]}
-  />
+      size="sm"
+      aria-label="Filter links"
+      value={filter}
+      onValueChange={(v) => v && (filter = v as Filter)}
+      options={[
+        { value: 'all', label: `All (${counts.all})` },
+        { value: 'soon', label: `Expiring soon (${counts.soon})` },
+        { value: 'ended', label: `Expired & revoked (${counts.ended})` },
+      ]}
+    />
   {/snippet}
-<div class="page">
-
-  {#if shown.length}
-    <Table aria-label="Share links">
+  <div class="page">
+    {#if shown.length}
+      <Table aria-label="Share links">
         <thead>
           <tr>
             <th scope="col">Shared item</th>
@@ -99,16 +136,27 @@
                   {:else if status === 'expiring'}
                     <Badge tone="warning" dot>{expiryLabel(share.expiresAt)}</Badge>
                   {:else}
-                    <span class="muted">{share.expiresAt ? expiryLabel(share.expiresAt) : 'Never'}</span>
+                    <span class="muted"
+                      >{share.expiresAt ? expiryLabel(share.expiresAt) : 'Never'}</span
+                    >
                   {/if}
                 </td>
                 <td data-muted>{relativeTime(share.createdAt)}</td>
                 <td data-align="end">
                   <span class="actions">
                     {#if status === 'active' || status === 'expiring'}
-                      <IconButton size="sm" icon={Copy} label="Copy link" onclick={() => copyText(shareUrl(share), 'link')} />
-                      <IconButton size="sm" icon={Sliders} label="Edit links of {item.name}" onclick={() => ui.shareItem(item)} />
-                      <IconButton size="sm" icon={Trash} label="Revoke link" onclick={() => askRevoke(share)} />
+                      <IconButton
+                        size="sm"
+                        icon={Sliders}
+                        label="Edit links of {item.name}"
+                        onclick={() => ui.shareItem(item)}
+                      />
+                      <IconButton
+                        size="sm"
+                        icon={Trash}
+                        label="Revoke link"
+                        onclick={() => askRevoke(share)}
+                      />
                     {/if}
                   </span>
                 </td>
@@ -116,20 +164,29 @@
             {/if}
           {/each}
         </tbody>
-    </Table>
-  {:else if filter === 'all'}
-    <EmptyState title="No shared links" description="Share a file or folder to get a link anyone can open. No account needed.">
-      {#snippet illustration()}<Icon icon={Link} size="md" />{/snippet}
-    </EmptyState>
-  {:else}
-    <EmptyState
-      title={filter === 'soon' ? 'Nothing expires soon' : 'No expired or revoked links'}
-      description={filter === 'soon' ? 'Links that expire within a day show up here.' : 'Ended links are listed here for reference.'}
-      icon={Link}
-    />
-  {/if}
-</div>
-
+      </Table>
+    {:else if !loaded || loadError}
+      <EmptyState
+        title={loadError ? 'Could not load the links' : 'Loading…'}
+        description={loadError}
+      />
+    {:else if filter === 'all'}
+      <EmptyState
+        title="No shared links"
+        description="Share a file or folder to get a link anyone can open. No account needed."
+      >
+        {#snippet illustration()}<Icon icon={Link} size="md" />{/snippet}
+      </EmptyState>
+    {:else}
+      <EmptyState
+        title={filter === 'soon' ? 'Nothing expires soon' : 'No expired or revoked links'}
+        description={filter === 'soon'
+          ? 'Links that expire within a day show up here.'
+          : 'Ended links are listed here for reference.'}
+        icon={Link}
+      />
+    {/if}
+  </div>
 </Sheet>
 <ConfirmDialog
   bind:open={revokeOpen}

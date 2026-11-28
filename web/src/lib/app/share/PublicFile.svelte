@@ -5,26 +5,53 @@
 <script lang="ts">
   import { BookOpen, Download, Pencil, Save } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
-  import { download } from '#lib/app/actions.ts';
+  import { saveBlob } from '#lib/app/actions.ts';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
-  import CodeEditor from '#lib/app/viewers/CodeEditor.svelte';
-  import DiagramViewer from '#lib/app/viewers/DiagramViewer.svelte';
+  import DrawioEditor from '#lib/app/viewers/DrawioEditor.svelte';
+  import ExcalidrawEditor from '#lib/app/viewers/ExcalidrawEditor.svelte';
   import GenericViewer from '#lib/app/viewers/GenericViewer.svelte';
+  import HtmlEditor from '#lib/app/viewers/HtmlEditor.svelte';
   import HtmlViewer from '#lib/app/viewers/HtmlViewer.svelte';
+  import MarkdownEditor from '#lib/app/viewers/MarkdownEditor.svelte';
   import MarkdownViewer from '#lib/app/viewers/MarkdownViewer.svelte';
   import SheetViewer from '#lib/app/viewers/SheetViewer.svelte';
   import { Button, SegmentedControl } from '#lib/components/index.ts';
   import FileIcon from '#lib/components/FileIcon.svelte';
-  import { store, type FileItem, type Share } from '#lib/mock/index.ts';
+  import type { FileItem } from '#lib/store/index.ts';
+  import { loadBlob } from '#lib/store/content.ts';
+  import { useRawUrl, useText } from '#lib/store/content.svelte.ts';
+  import type { PublicModel } from '#lib/store/public.svelte.ts';
+  import { BUNDLE_CONTENT_TYPE } from '@folio/shared';
 
-  let { file, share }: { file: FileItem; share: Share } = $props();
+  let { file, model }: { file: FileItem; model: PublicModel } = $props();
 
-  const text = $derived(store.content(file.id));
-  const canEdit = $derived(share.permission === 'edit' && (file.kind === 'markdown' || file.kind === 'sheet' || file.kind === 'html'));
+  const bundle = $derived(file.contentType === BUNDLE_CONTENT_TYPE);
+  const content = useText(
+    () => (file.kind === 'file' || bundle ? undefined : file),
+    (id) => model.source(id),
+    async () => {},
+  );
+  const raw = useRawUrl(
+    () => file,
+    (id) => model.rawUrl(id),
+    () => file.kind === 'html' || file.kind === 'file',
+  );
+  const text = $derived(content.text);
+  /** Only edit links edit, and only once the content is here (a save can never replace a file with an empty draft). */
+  const canEdit = $derived(model.editable && file.kind !== 'file' && !bundle && text !== undefined);
+
+  async function download() {
+    try {
+      saveBlob(await loadBlob(model.source(file.id), file.id, file.hash), file.name);
+    } catch (e) {
+      toast.error(`Could not download “${file.name}”`, {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    }
+  }
 
   // ---- editing (edit links) ---------------------------------------------------------------
   let editing = $state(false);
-  let layout = $state('split');
   let draft = $state('');
   let saving = $state(false);
   const dirty = $derived(editing && draft !== (text ?? ''));
@@ -35,13 +62,20 @@
     if (v === 'edit') draft = text ?? '';
     editing = v === 'edit';
   }
+  /** A failed save keeps the editor as it is: the text stays and "Retry" saves again. */
+  let saveError = $state('');
   async function save() {
     if (!dirty || saving) return;
     saving = true;
-    await new Promise((r) => setTimeout(r, 400)); // the mock has no network; this shows the state
-    store.setContent(file.id, draft);
-    saving = false;
-    toast('Saved');
+    saveError = '';
+    try {
+      await model.saveContent(file, draft);
+      toast('Saved');
+    } catch (e) {
+      saveError = e instanceof Error ? e.message : 'Could not save';
+    } finally {
+      saving = false;
+    }
   }
 
   // The same component is reused when moving between files of a folder share.
@@ -71,22 +105,17 @@
         />
       {/if}
       {#if editing}
-        <Button variant="primary" icon={Save} loading={saving} disabled={!dirty} onclick={save}>Save</Button>
+        <Button variant="primary" icon={Save} loading={saving} disabled={!dirty} onclick={save}
+          >{saveError ? 'Save failed, retry' : 'Save'}</Button
+        >
       {/if}
-      <Button icon={Download} onclick={() => download([file])}>Download</Button>
+      <Button icon={Download} onclick={download}>Download</Button>
     </div>
   </header>
 
   {#if file.kind === 'markdown'}
     {#if editing}
-      <div class="modebar">
-        <SegmentedControl size="sm" aria-label="Editor layout" bind:value={layout} options={[{ value: 'source', label: 'Source' }, { value: 'split', label: 'Split' }]} />
-        <span class="hint">Save to keep your changes.</span>
-      </div>
-      <div class="edit" data-layout={layout}>
-        <CodeEditor bind:value={draft} language="markdown" label="Markdown source" onsave={save} />
-        {#if layout === 'split'}<MarkdownViewer source={draft} />{/if}
-      </div>
+      <MarkdownEditor bind:value={draft} onsave={save} />
     {:else}
       <MarkdownViewer source={text ?? ''} />
     {/if}
@@ -94,21 +123,30 @@
     <SheetViewer bind:value={() => source, (v) => editing && (draft = v)} editable={editing} />
   {:else if file.kind === 'html'}
     {#if editing}
-      <div class="modebar">
-        <SegmentedControl size="sm" aria-label="Editor layout" bind:value={layout} options={[{ value: 'source', label: 'Source' }, { value: 'split', label: 'Split' }]} />
-        <span class="hint">HTML is saved as-is. Scripts only run inside the sandbox.</span>
-      </div>
-      <div class="edit" data-layout={layout}>
-        <CodeEditor bind:value={draft} language="html" label="HTML source" onsave={save} />
-        {#if layout === 'split'}<HtmlViewer source={draft} title="Live preview of {file.name}" />{/if}
-      </div>
+      <HtmlEditor bind:value={draft} title="Live preview of {file.name}" onsave={save} />
     {:else}
-      <HtmlViewer source={text ?? ''} title={file.name} />
+      <HtmlViewer src={raw.url} title={file.name} />
     {/if}
-  {:else if file.kind === 'excalidraw' || file.kind === 'drawio'}
-    <DiagramViewer {file} />
+  {:else if file.kind === 'excalidraw'}
+    {#key file.id}
+      <ExcalidrawEditor bind:value={() => source, (v) => editing && (draft = v)} {editing} />
+    {/key}
+  {:else if file.kind === 'drawio'}
+    {#key file.id}
+      <DrawioEditor
+        bind:value={() => source, (v) => editing && (draft = v)}
+        {editing}
+        onsave={save}
+      />
+    {/key}
   {:else}
-    <GenericViewer {file} />
+    <GenericViewer
+      name={file.name}
+      size={file.size}
+      contentType={file.contentType}
+      url={raw.url}
+      ondownload={download}
+    />
   {/if}
 </section>
 
@@ -145,31 +183,5 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-  }
-  .modebar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-  }
-  .hint {
-    font: var(--type-caption);
-    color: var(--color-fg-subtle);
-  }
-  .edit {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-  }
-  .edit[data-layout='split'] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .edit > :global(*) {
-    min-width: 0;
-  }
-  @media (max-width: 900px) {
-    .edit[data-layout='split'] {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 </style>

@@ -48,7 +48,10 @@
       })
       .catch(() => (status = 'failed'));
     const mo = new MutationObserver(() => island?.setOptions({ dark: isDark() }));
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
+    mo.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['style', 'class', 'data-theme'],
+    });
     return () => {
       dead = true;
       mo.disconnect();
@@ -80,7 +83,11 @@
   </div>
 {:else}
   <div class="frame" data-editing={editing ? '' : undefined}>
-    <div class="host" bind:this={host} aria-label={editing ? 'Excalidraw editor' : 'Excalidraw drawing'}></div>
+    <div
+      class="host"
+      bind:this={host}
+      aria-label={editing ? 'Excalidraw editor' : 'Excalidraw drawing'}
+    ></div>
     {#if status === 'loading'}<div class="over"><Spinner /> Loading Excalidraw…</div>{/if}
     {#if status === 'failed'}<div class="over" role="alert">Excalidraw failed to load.</div>{/if}
   </div>

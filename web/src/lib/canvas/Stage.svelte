@@ -11,8 +11,13 @@
   /** A maximised window owns the viewport: islands step aside; ⌘K still brings the prompt up over it. */
   const away = (slot: Slot) => wm.fullscreen && !(slot === 'tc' && ui.palette);
 
-  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const enter = (slot: Slot) => ({ y: reduced ? 0 : slot[0] === 't' ? -12 : 12, duration: reduced ? 0 : 180, easing: cubicOut });
+  const reduced =
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const enter = (slot: Slot) => ({
+    y: reduced ? 0 : slot[0] === 't' ? -12 : 12,
+    duration: reduced ? 0 : 180,
+    easing: cubicOut,
+  });
   /** br stands in a row: a leaving dock would push the arriving one aside, so it goes at once. */
   const leave = (slot: Slot) => (slot === 'br' ? { duration: 0 } : enter(slot));
 </script>
@@ -22,7 +27,13 @@
 {#each slots as slot (slot)}
   <div class="slot" data-at={slot} data-away={away(slot) ? '' : undefined}>
     {#each stage.at(slot) as entry (entry.key)}
-      <div class="island" data-island={entry.id} data-quiet={stage.quiet && !entry.steady ? '' : undefined} in:fly={enter(slot)} out:fly={leave(slot)}>
+      <div
+        class="island"
+        data-island={entry.id}
+        data-quiet={stage.quiet && !entry.steady ? '' : undefined}
+        in:fly={enter(slot)}
+        out:fly={leave(slot)}
+      >
         {@render entry.render()}
       </div>
     {/each}

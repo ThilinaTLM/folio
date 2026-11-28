@@ -5,8 +5,17 @@ const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(n
 export function displayKey(keys: string): string {
   const mac = isMac();
   const names: Record<string, string> = {
-    mod: mac ? '⌘' : 'Ctrl', shift: mac ? '⇧' : 'Shift', alt: mac ? '⌥' : 'Alt', arrowup: '↑', arrowdown: '↓',
-    arrowleft: '←', arrowright: '→', escape: 'Esc', delete: 'Del', backspace: mac ? '⌫' : 'Backspace', enter: '↵',
+    mod: mac ? '⌘' : 'Ctrl',
+    shift: mac ? '⇧' : 'Shift',
+    alt: mac ? '⌥' : 'Alt',
+    arrowup: '↑',
+    arrowdown: '↓',
+    arrowleft: '←',
+    arrowright: '→',
+    escape: 'Esc',
+    delete: 'Del',
+    backspace: mac ? '⌫' : 'Backspace',
+    enter: '↵',
   };
   return keys
     .split(' ')
@@ -17,6 +26,8 @@ export function displayKey(keys: string): string {
 function displayCombo(keys: string, mac: boolean, names: Record<string, string>): string {
   return keys
     .split('+')
-    .map((k) => names[k.toLowerCase()] ?? (k.length === 1 || /^f\d+$/i.test(k) ? k.toUpperCase() : k))
+    .map(
+      (k) => names[k.toLowerCase()] ?? (k.length === 1 || /^f\d+$/i.test(k) ? k.toUpperCase() : k),
+    )
     .join(mac ? '' : '+');
 }

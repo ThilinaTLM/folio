@@ -1,54 +1,85 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { Sheet } from '#lib/canvas/index.ts';
-  import { Agent, More, ShieldCheck, ShieldOff, Trash, UserPlus } from '#lib/icons/index.ts';
+  import { More, ShieldCheck, Trash, UserPlus } from '#lib/icons/index.ts';
   import { goto } from '$app/navigation';
   import { toast } from '@ui-sdk/svelte/toast';
   import {
-    Avatar, Badge, Banner, Button, ConfirmDialog, CopyField, Dialog, EmptyState, Icon, Menu, Select, Table, TextField, Textarea,
+    Avatar,
+    Badge,
+    Banner,
+    Button,
+    ConfirmDialog,
+    CopyField,
+    Dialog,
+    EmptyState,
+    Icon,
+    Menu,
+    Select,
+    Table,
+    TextField,
+    Textarea,
     type MenuEntry,
   } from '#lib/components/index.ts';
-  import {
-    createInvite, inviteState, removeUser, revokeInvite, setRole,
-  } from '#lib/app/account/account.svelte.ts';
-  import { formatDateTime, relativeTime } from '#lib/app/format.ts';
-  import { store } from '#lib/mock/index.ts';
+  import { inviteState } from '#lib/app/account/account.svelte.ts';
+  import { formatDateTime, formatSize, relativeTime } from '#lib/app/format.ts';
+  import { adminUsers, createInvite, removeUser, revokeInvite } from '#lib/store/endpoints.ts';
+  import { store, type AdminUser, type Invite } from '#lib/store/index.ts';
 
   const me = $derived(store.me);
-  const users = $derived(store.users);
+  let users = $state<AdminUser[]>([]);
+  let inviteList = $state<Invite[]>([]);
+  let loaded = $state(false);
+  let loadError = $state('');
   const invites = $derived(
-    [...store.invites].sort((a, b) => Number(!!a.acceptedAt) - Number(!!b.acceptedAt)),
+    [...inviteList].sort((a, b) => Number(!!a.acceptedAt) - Number(!!b.acceptedAt)),
   );
   const pendingCount = $derived(invites.filter((i) => inviteState(i) === 'pending').length);
 
-  // ---- users
-  /** Mock: the latest edit by the user or use of one of their tokens. */
-  function lastActive(id: string): string | undefined {
-    const times = [
-      ...store.all().filter((e) => e.item.updatedBy === id).map((e) => e.item.updatedAt),
-      ...store.apiTokens.filter((t) => t.userId === id && t.lastUsedAt).map((t) => t.lastUsedAt!),
-    ];
-    return times.sort().at(-1);
+  async function load() {
+    try {
+      const d = await adminUsers();
+      users = d.users;
+      inviteList = d.invites;
+      loadError = '';
+    } catch (e) {
+      loadError = e instanceof Error ? e.message : 'Could not load users';
+    }
+    loaded = true;
   }
+  onMount(() => {
+    if (store.me?.role === 'admin') void load();
+  });
+
+  /** Names of the people who sent invites (only users we can see). */
+  const nameOf = (id: string) => users.find((u) => u.id === id)?.name ?? 'An admin';
+
+  // ---- users
   let removing = $state<string | null>(null);
   let removeOpen = $state(false);
-  const removeTarget = $derived(store.users.find((u) => u.id === removing));
+  const removeTarget = $derived(users.find((u) => u.id === removing));
 
-  function userMenu(u: (typeof store.users)[number]): MenuEntry[] {
-    return [
-      u.role === 'admin'
-        ? { value: 'member', label: 'Make member', icon: ShieldOff }
-        : { value: 'admin', label: 'Make admin', icon: ShieldCheck },
-      { type: 'separator' },
-      { value: 'remove', label: 'Remove user', icon: Trash, danger: true },
-    ];
-  }
+  const userMenu: MenuEntry[] = [
+    { value: 'remove', label: 'Remove user', icon: Trash, danger: true },
+  ];
   function onUserAction(id: string, action: string) {
     if (action === 'remove') {
       removing = id;
       removeOpen = true;
-    } else {
-      setRole(id, action as 'admin' | 'member');
-      toast(`${store.users.find((u) => u.id === id)?.name} is now ${action === 'admin' ? 'an admin' : 'a member'}`);
+    }
+  }
+  async function doRemoveUser() {
+    const id = removing;
+    removing = null;
+    if (!id) return;
+    try {
+      await removeUser(id);
+      toast('User removed');
+      await load();
+    } catch (e) {
+      toast.error('Could not remove the user', {
+        description: e instanceof Error ? e.message : undefined,
+      });
     }
   }
 
@@ -59,6 +90,7 @@
   let expiry = $state<string | null>('7');
   let emailError = $state<string>();
   let link = $state<string | null>(null);
+  let busy = $state(false);
   let revokingInvite = $state<string | null>(null);
   let revokeOpen = $state(false);
 
@@ -77,17 +109,40 @@
     link = null;
     inviting = true;
   }
-  function submitInvite(e: SubmitEvent) {
+  async function submitInvite(e: SubmitEvent) {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       emailError = 'Enter a valid email address.';
       return;
     }
-    if (store.users.some((u) => u.email === email.trim())) {
+    if (users.some((u) => u.email.toLowerCase() === email.trim().toLowerCase())) {
       emailError = 'That person already has an account.';
       return;
     }
-    link = createInvite(email, note, expiry ?? '7').link;
+    busy = true;
+    try {
+      const r = await createInvite(email.trim(), note.trim() || null, Number(expiry ?? '7'));
+      link = r.acceptUrl;
+      await load();
+    } catch (err) {
+      emailError = err instanceof Error ? err.message : 'Could not create the invite.';
+    } finally {
+      busy = false;
+    }
+  }
+  async function doRevokeInvite() {
+    const id = revokingInvite;
+    revokingInvite = null;
+    if (!id) return;
+    try {
+      await revokeInvite(id);
+      toast('Invite revoked');
+      await load();
+    } catch (e) {
+      toast.error('Could not revoke the invite', {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    }
   }
 
   const stateTone = { pending: 'info', accepted: 'success', expired: 'neutral' } as const;
@@ -97,159 +152,219 @@
 
 <Sheet title="Admin" size="wide">
   {#snippet glyph()}<Icon icon={ShieldCheck} size="sm" />{/snippet}
-{#if me.role !== 'admin'}
-  <div class="page">
-    <EmptyState title="Admins only" description="Ask an admin if you need someone invited or a role changed.">
-      {#snippet actions()}<Button onclick={() => goto('/files')}>Back to my files</Button>{/snippet}
-    </EmptyState>
-  </div>
-{:else}
-  <div class="page">
-    <div class="sections">
-
-    <section aria-labelledby="users-h">
-      <header>
-        <div>
-          <h2 id="users-h">Users</h2>
-          <p>People and agent identities on this instance. Removing a person deletes their files.</p>
-        </div>
-      </header>
-      <Table aria-label="Users">
-        <thead>
-          <tr><th>Name</th><th>Role</th><th>Created</th><th>Last active</th><th></th></tr>
-        </thead>
-        <tbody>
-          {#each users as u (u.id)}
-            {@const active = lastActive(u.id)}
-            <tr>
-              <td>
-                <div class="who">
-                  <Avatar name={u.name} size="sm" />
-                  <span>
-                    <span class="name">{u.name}
-                      {#if u.id === me.id}<Badge>You</Badge>{/if}
-                      {#if u.kind === 'agent'}<Badge icon={Agent}>Agent</Badge>{/if}
-                    </span>
-                    <small>{u.email}</small>
-                  </span>
-                </div>
-              </td>
-              <td><Badge tone={u.role === 'admin' ? 'accent' : 'neutral'}>{u.role === 'admin' ? 'Admin' : 'Member'}</Badge></td>
-              <td data-muted title={formatDateTime(u.createdAt)}>{relativeTime(u.createdAt)}</td>
-              <td data-muted>{u.id === me.id ? 'Now' : active ? relativeTime(active) : 'Never'}</td>
-              <td data-align="end">
-                {#if u.id !== me.id}
-                  <Menu variant="ghost" size="sm" iconOnly icon={More} align="end" aria-label="Actions for {u.name}" items={userMenu(u)} onAction={(a) => onUserAction(u.id, a)} />
-                {/if}
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </Table>
-    </section>
-
-    <section aria-labelledby="invites-h">
-      <header>
-        <div>
-          <h2 id="invites-h">Invites</h2>
-          <p>Folio is invite-only. {pendingCount} pending.</p>
-        </div>
-        <Button variant="primary" icon={UserPlus} onclick={openInvite}>Invite someone</Button>
-      </header>
-      {#if invites.length}
-        <Table aria-label="Invites">
-          <thead>
-            <tr><th>Email</th><th>Status</th><th>Invited by</th><th>Expires</th><th></th></tr>
-          </thead>
-          <tbody>
-            {#each invites as inv (inv.id)}
-              {@const st = inviteState(inv)}
-              <tr>
-                <td>
-                  <div class="who">
-                    <span>
-                      <span class="name">{inv.email}</span>
-                      {#if inv.note}<small>{inv.note}</small>{/if}
-                    </span>
-                  </div>
-                </td>
-                <td><Badge tone={stateTone[st]} dot>{st === 'pending' ? 'Pending' : st === 'accepted' ? 'Accepted' : 'Expired'}</Badge></td>
-                <td data-muted>{store.actorName(inv.createdBy)}</td>
-                <td data-muted>
-                  {#if st === 'accepted'}Accepted {relativeTime(inv.acceptedAt!)}
-                  {:else if st === 'expired'}{relativeTime(inv.expiresAt)}
-                  {:else}in {Math.max(1, Math.round((new Date(inv.expiresAt).getTime() - Date.now()) / 86_400_000))} d{/if}
-                </td>
-                <td data-align="end">
-                  {#if st !== 'accepted'}
-                    <Button size="sm" variant="ghost" icon={Trash} aria-label="Revoke invite for {inv.email}" onclick={() => { revokingInvite = inv.id; revokeOpen = true; }}>
-                      {st === 'pending' ? 'Revoke' : 'Delete'}
-                    </Button>
-                  {/if}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </Table>
-      {:else}
-        <EmptyState title="No invites yet" description="Invite a teammate by email. You get a link to send them.">
-          {#snippet illustration()}<Icon icon={UserPlus} size="md" />{/snippet}
-        </EmptyState>
-      {/if}
-    </section>
+  {#if me?.role !== 'admin'}
+    <div class="page">
+      <EmptyState
+        title="Admins only"
+        description="Ask an admin if you need someone invited or a role changed."
+      >
+        {#snippet actions()}<Button onclick={() => goto('/files')}>Back to my files</Button
+          >{/snippet}
+      </EmptyState>
     </div>
-  </div>
+  {:else}
+    <div class="page">
+      <div class="sections">
+        {#if !loaded || loadError}
+          <EmptyState
+            title={loadError ? 'Could not load users' : 'Loading…'}
+            description={loadError}
+          />
+        {/if}
+        <section aria-labelledby="users-h">
+          <header>
+            <div>
+              <h2 id="users-h">Users</h2>
+              <p>People on this instance. Removing a person deletes their files.</p>
+            </div>
+          </header>
+          <Table aria-label="Users">
+            <thead>
+              <tr><th>Name</th><th>Role</th><th>Created</th><th>Storage</th><th></th></tr>
+            </thead>
+            <tbody>
+              {#each users as u (u.id)}
+                <tr>
+                  <td>
+                    <div class="who">
+                      <Avatar name={u.name} size="sm" />
+                      <span>
+                        <span class="name"
+                          >{u.name}
+                          {#if u.id === me?.id}<Badge>You</Badge>{/if}
+                        </span>
+                        <small>{u.email}</small>
+                      </span>
+                    </div>
+                  </td>
+                  <td
+                    ><Badge tone={u.role === 'admin' ? 'accent' : 'neutral'}
+                      >{u.role === 'admin' ? 'Admin' : 'Member'}</Badge
+                    ></td
+                  >
+                  <td data-muted title={formatDateTime(u.createdAt)}>{relativeTime(u.createdAt)}</td
+                  >
+                  <td data-muted
+                    >{formatSize(u.usedBytes)} · {u.fileCount}
+                    {u.fileCount === 1 ? 'file' : 'files'}</td
+                  >
+                  <td data-align="end">
+                    {#if u.id !== me?.id}
+                      <Menu
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        icon={More}
+                        align="end"
+                        aria-label="Actions for {u.name}"
+                        items={userMenu}
+                        onAction={(a) => onUserAction(u.id, a)}
+                      />
+                    {/if}
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </Table>
+        </section>
 
-  <Dialog bind:open={inviting} title={link ? 'Invite created' : 'Invite someone'} description={link ? undefined : 'They get a link to choose a name and password. Folio does not send email in this mock, so share the link yourself.'}>
-    {#if link}
-      <div class="stack">
-        <Banner tone="warning" title="Copy the link now">It is shown only once. If you lose it, revoke the invite and create a new one.</Banner>
-        <CopyField text={link} tone="warning" aria-label="Invite link" />
+        <section aria-labelledby="invites-h">
+          <header>
+            <div>
+              <h2 id="invites-h">Invites</h2>
+              <p>Folio is invite-only. {pendingCount} pending.</p>
+            </div>
+            <Button variant="primary" icon={UserPlus} onclick={openInvite}>Invite someone</Button>
+          </header>
+          {#if invites.length}
+            <Table aria-label="Invites">
+              <thead>
+                <tr><th>Email</th><th>Status</th><th>Invited by</th><th>Expires</th><th></th></tr>
+              </thead>
+              <tbody>
+                {#each invites as inv (inv.id)}
+                  {@const st = inviteState(inv)}
+                  <tr>
+                    <td>
+                      <div class="who">
+                        <span>
+                          <span class="name">{inv.email}</span>
+                          {#if inv.note}<small>{inv.note}</small>{/if}
+                        </span>
+                      </div>
+                    </td>
+                    <td
+                      ><Badge tone={stateTone[st]} dot
+                        >{st === 'pending'
+                          ? 'Pending'
+                          : st === 'accepted'
+                            ? 'Accepted'
+                            : 'Expired'}</Badge
+                      ></td
+                    >
+                    <td data-muted>{nameOf(inv.createdBy)}</td>
+                    <td data-muted>
+                      {#if st === 'accepted'}Accepted {relativeTime(inv.acceptedAt!)}
+                      {:else if st === 'expired'}{relativeTime(inv.expiresAt)}
+                      {:else}in {Math.max(
+                          1,
+                          Math.round((new Date(inv.expiresAt).getTime() - Date.now()) / 86_400_000),
+                        )} d{/if}
+                    </td>
+                    <td data-align="end">
+                      {#if st !== 'accepted'}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          icon={Trash}
+                          aria-label="Revoke invite for {inv.email}"
+                          onclick={() => {
+                            revokingInvite = inv.id;
+                            revokeOpen = true;
+                          }}
+                        >
+                          {st === 'pending' ? 'Revoke' : 'Delete'}
+                        </Button>
+                      {/if}
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </Table>
+          {:else}
+            <EmptyState
+              title="No invites yet"
+              description="Invite a teammate by email. You get a link to send them."
+            >
+              {#snippet illustration()}<Icon icon={UserPlus} size="md" />{/snippet}
+            </EmptyState>
+          {/if}
+        </section>
       </div>
-    {:else}
-      <form id="invite-form" class="stack" onsubmit={submitInvite}>
-        <TextField label="Email" type="email" bind:value={email} error={emailError} placeholder="name@example.com" autocomplete="off" />
-        <Textarea label="Note (optional)" bind:value={note} rows={2} placeholder="Only you see this: team, role, why" />
-        <Select label="Link expires after" options={inviteExpiry} bind:value={expiry} />
-      </form>
-    {/if}
-    {#snippet footer()}
-      {#if link}
-        <Button variant="primary" onclick={() => (inviting = false)}>Done</Button>
-      {:else}
-        <Button onclick={() => (inviting = false)}>Cancel</Button>
-        <Button variant="primary" type="submit" form="invite-form">Create invite</Button>
-      {/if}
-    {/snippet}
-  </Dialog>
+    </div>
 
-  <ConfirmDialog
-    bind:open={removeOpen}
-    title="Remove {removeTarget?.name ?? 'user'}?"
-    description={removeTarget?.kind === 'agent'
-      ? 'Its API tokens stop working immediately.'
-      : 'They lose access right away and their files are deleted. This cannot be undone.'}
-    confirmLabel="Remove user"
-    tone="danger"
-    onconfirm={() => {
-      if (removing) removeUser(removing);
-      toast('User removed');
-      removing = null;
-    }}
-  />
-  <ConfirmDialog
-    bind:open={revokeOpen}
-    title="Revoke this invite?"
-    description="The link stops working. You can invite them again later."
-    confirmLabel="Revoke invite"
-    tone="danger"
-    onconfirm={() => {
-      if (revokingInvite) revokeInvite(revokingInvite);
-      toast('Invite revoked');
-      revokingInvite = null;
-    }}
-  />
-{/if}
+    <Dialog
+      bind:open={inviting}
+      title={link ? 'Invite created' : 'Invite someone'}
+      description={link
+        ? undefined
+        : 'They get a link to choose a name and password. Folio does not send email, so share the link yourself.'}
+    >
+      {#if link}
+        <div class="stack">
+          <Banner tone="warning" title="Copy the link now"
+            >It is shown only once. If you lose it, revoke the invite and create a new one.</Banner
+          >
+          <CopyField text={link} tone="warning" aria-label="Invite link" />
+        </div>
+      {:else}
+        <form id="invite-form" class="stack" onsubmit={submitInvite}>
+          <TextField
+            label="Email"
+            type="email"
+            bind:value={email}
+            error={emailError}
+            placeholder="name@example.com"
+            autocomplete="off"
+          />
+          <Textarea
+            label="Note (optional)"
+            bind:value={note}
+            rows={2}
+            placeholder="Only you see this: team, role, why"
+          />
+          <Select label="Link expires after" options={inviteExpiry} bind:value={expiry} />
+        </form>
+      {/if}
+      {#snippet footer()}
+        {#if link}
+          <Button variant="primary" onclick={() => (inviting = false)}>Done</Button>
+        {:else}
+          <Button onclick={() => (inviting = false)}>Cancel</Button>
+          <Button variant="primary" type="submit" form="invite-form" loading={busy}
+            >Create invite</Button
+          >
+        {/if}
+      {/snippet}
+    </Dialog>
+
+    <ConfirmDialog
+      bind:open={removeOpen}
+      title="Remove {removeTarget?.name ?? 'user'}?"
+      description="They lose access right away and their files are deleted. This cannot be undone."
+      confirmLabel="Remove user"
+      tone="danger"
+      onconfirm={doRemoveUser}
+    />
+    <ConfirmDialog
+      bind:open={revokeOpen}
+      title="Revoke this invite?"
+      description="The link stops working. You can invite them again later."
+      confirmLabel="Revoke invite"
+      tone="danger"
+      onconfirm={doRevokeInvite}
+    />
+  {/if}
 </Sheet>
 
 <style>

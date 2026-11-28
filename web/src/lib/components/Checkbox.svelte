@@ -23,7 +23,11 @@
   } = $props();
 </script>
 
-<label class="control-row" data-variant={variant === 'tile' ? 'tile' : undefined} data-has-description={description ? '' : undefined}>
+<label
+  class="control-row"
+  data-variant={variant === 'tile' ? 'tile' : undefined}
+  data-has-description={description ? '' : undefined}
+>
   <UiCheckbox bind:checked {disabled} {name}>
     <CheckboxIndicator>
       <Icon icon={checked === 'indeterminate' ? Minus : Check} size="sm" stroke-width="3" />

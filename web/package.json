@@ -8,7 +8,7 @@
     "predev": "pnpm run assets",
     "dev": "vite dev",
     "prebuild": "pnpm run assets",
-    "build": "vite build",
+    "build": "vite build && node scripts/csp-nonce.mjs",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "lint": "prettier --check .",

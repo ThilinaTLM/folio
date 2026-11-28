@@ -3,13 +3,33 @@
   Simple path: press "Create link" (view, 7 days, copied to the clipboard). Everything else is visible but optional.
 -->
 <script lang="ts">
-  import { Copy, Link, Trash } from '#lib/icons/index.ts';
+  import { untrack } from 'svelte';
+  import { Link, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
-  import { Badge, Button, ConfirmDialog, Dialog, Field, Icon, IconButton, SegmentedControl, TextField } from '#lib/components/index.ts';
-  import { store, type Share, type SharePermission } from '#lib/mock/index.ts';
-  import { copyText } from './actions.ts';
+  import {
+    Badge,
+    Banner,
+    Button,
+    ConfirmDialog,
+    CopyField,
+    Dialog,
+    Field,
+    Icon,
+    IconButton,
+    Menu,
+    SegmentedControl,
+    TextField,
+  } from '#lib/components/index.ts';
+  import { store, type Share, type SharePermission } from '#lib/store/index.ts';
   import { relativeTime } from './format.ts';
-  import { DAY, expiryLabel, permissionTone, permissions, shareStatus, shareUrl } from './share/share.ts';
+  import {
+    DAY,
+    expiryLabel,
+    permissionTone,
+    permissions,
+    shareStatus,
+    shareUrl,
+  } from './share/share.ts';
   import { ui } from './ui.svelte.ts';
 
   const expiries = [
@@ -26,48 +46,129 @@
   let label = $state('');
   let revoking = $state<Share | null>(null);
   let revokeOpen = $state(false);
+  let busy = $state(false);
+  /** This target's links, from the API (opened with the dialog). */
+  let list = $state<Share[] | null>(null);
+  let loadError = $state('');
+  /** The link just created: the only time its token is available. */
+  let fresh = $state<{ id: string; url: string } | null>(null);
+  /** `reuse` found a link that already matches: the token cannot be shown again. */
+  let existing = $state<Share | null>(null);
 
   const target = $derived(ui.shareTarget);
-  const shares = $derived(target ? store.sharesOf(target.id) : []);
+  const shares = $derived(list ?? []);
   const inherited = $derived(
-    target ? store.ancestors(target).filter((f) => f.id !== target.id && store.sharesOf(f.id).length) : [],
+    target
+      ? store.ancestors(target).filter((f) => f.id !== target.id && store.sharesOf(f.id).length)
+      : [],
   );
 
   /** ISO timestamp for the chosen expiry; custom dates end at the end of that day. */
   const expiresAt = $derived.by(() => {
     if (expiry === 'never') return undefined;
-    if (expiry === 'custom') return customDate ? new Date(`${customDate}T23:59:59`).toISOString() : undefined;
+    if (expiry === 'custom')
+      return customDate ? new Date(`${customDate}T23:59:59`).toISOString() : undefined;
     return new Date(Date.now() + Number(expiry) * DAY).toISOString();
   });
-  const customInvalid = $derived(expiry === 'custom' && (!customDate || new Date(`${customDate}T23:59:59`).getTime() <= Date.now()));
+  const customInvalid = $derived(
+    expiry === 'custom' &&
+      (!customDate || new Date(`${customDate}T23:59:59`).getTime() <= Date.now()),
+  );
 
-  // Start every opening from the defaults.
+  async function refresh() {
+    if (!target) return;
+    const id = target.id;
+    try {
+      const l = (await store.shares.list(id)).filter((s) => !s.revokedAt);
+      if (ui.shareTarget?.id === id) list = l;
+      loadError = '';
+    } catch (e) {
+      loadError = e instanceof Error ? e.message : 'Could not load the links';
+    }
+  }
+
+  // Start every opening from the defaults and read the links.
   $effect(() => {
     if (ui.shareOpen) {
       permission = 'view';
       expiry = '7';
       customDate = '';
       label = '';
+      fresh = null;
+      existing = null;
+      list = null;
+      untrack(() => void refresh());
     }
   });
 
-  async function create() {
-    if (!target || customInvalid) return;
-    const res = store.createShare({ targetId: target.id, permission, label: label.trim() || undefined, expiresAt });
-    if (!res) return;
-    label = '';
-    await copyText(shareUrl(res.share), 'link');
+  async function create(reuse = true) {
+    if (!target || customInvalid || busy) return;
+    busy = true;
+    try {
+      const res = await store.shares.create({
+        targetId: target.id,
+        permission,
+        label: label.trim() || undefined,
+        expiresAt,
+        reuse,
+      });
+      if (res.token === null) {
+        existing = res.share;
+        fresh = null;
+      } else {
+        existing = null;
+        const url = shareUrl(res.token);
+        fresh = { id: res.share.id, url };
+        label = '';
+        void navigator.clipboard
+          ?.writeText(url)
+          .then(() => toast('Link copied'))
+          .catch(() => {});
+      }
+      await refresh();
+    } catch (e) {
+      toast.error('Could not create the link', {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    } finally {
+      busy = false;
+    }
   }
+
+  async function update(
+    s: Share,
+    patch: { permission?: SharePermission; expiresAt?: string | null },
+  ) {
+    try {
+      await store.shares.update(s.id, patch);
+      await refresh();
+    } catch (e) {
+      toast.error('Could not update the link', {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    }
+  }
+  const expiryPatch = (v: string) =>
+    v === 'never' ? null : new Date(Date.now() + Number(v) * DAY).toISOString();
 
   function askRevoke(s: Share) {
     revoking = s;
     revokeOpen = true;
   }
-  function revoke() {
-    if (!revoking) return;
-    store.revokeShare(revoking.id);
-    toast('Link revoked');
+  async function revoke() {
+    const s = revoking;
+    if (!s) return;
     revoking = null;
+    try {
+      await store.shares.revoke(s.id);
+      if (fresh?.id === s.id) fresh = null;
+      toast('Link revoked');
+      await refresh();
+    } catch (e) {
+      toast.error('Could not revoke the link', {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    }
   }
 </script>
 
@@ -107,9 +208,33 @@
       </Field>
       <TextField label="Label (optional)" placeholder="e.g. For the board" bind:value={label} />
       <div class="actions">
-        <Button variant="primary" icon={Link} disabled={customInvalid} onclick={create}>Create link</Button>
+        <Button
+          variant="primary"
+          icon={Link}
+          disabled={customInvalid}
+          loading={busy}
+          onclick={() => create(true)}>Create link</Button
+        >
       </div>
     </section>
+
+    {#if fresh}
+      <section aria-label="New link">
+        <p class="hint">
+          Copy this link now. For safety it is shown only once; afterwards only its first characters
+          are kept.
+        </p>
+        <CopyField text={fresh.url} label="Copy link" tone="warning" aria-label="New share link" />
+      </section>
+    {:else if existing}
+      <Banner tone="info" title="A link like this already exists">
+        “{existing.label ?? `Link ${existing.tokenPrefix}…`}” has the same target and permission.
+        Its token was shown when it was created and cannot be shown again.
+        <Button size="sm" variant="secondary" loading={busy} onclick={() => create(false)}
+          >Create a new link anyway</Button
+        >
+      </Banner>
+    {/if}
 
     {#if inherited.length}
       <p class="hint">Also reachable through a link on “{inherited.at(-1)?.name}”.</p>
@@ -117,6 +242,9 @@
 
     <section aria-label="Existing links">
       <h3>Links ({shares.length})</h3>
+      {#if loadError}<p class="hint">{loadError}</p>{:else if list === null}<p class="hint">
+          Loading…
+        </p>{/if}
       <ul class="links">
         {#each shares as s (s.id)}
           {@const status = shareStatus(s)}
@@ -125,14 +253,42 @@
             <div class="what">
               <span class="name">{s.label ?? `Link ${s.tokenPrefix}…`}</span>
               <span class="meta">
-                Created {relativeTime(s.createdAt)}{s.lastUsedAt ? ` · used ${relativeTime(s.lastUsedAt)}` : ' · never used'}
+                Created {relativeTime(s.createdAt)}{s.lastUsedAt
+                  ? ` · used ${relativeTime(s.lastUsedAt)}`
+                  : ' · never used'}
               </span>
             </div>
-            <Badge tone={permissionTone[s.permission]}>{s.permission}</Badge>
-            <Badge tone={status === 'expired' ? 'danger' : status === 'expiring' ? 'warning' : 'neutral'} dot={status !== 'active'}>
-              {s.expiresAt ? (status === 'expired' ? 'Expired' : `Expires ${expiryLabel(s.expiresAt)}`) : 'No expiry'}
+            <SegmentedControl
+              size="sm"
+              aria-label="Permission of this link"
+              value={s.permission}
+              onValueChange={(v) =>
+                v && v !== s.permission && update(s, { permission: v as SharePermission })}
+              options={permissions.map((p) => ({ value: p.value, label: p.label }))}
+            />
+            <Badge
+              tone={status === 'expired' ? 'danger' : status === 'expiring' ? 'warning' : 'neutral'}
+              dot={status !== 'active'}
+            >
+              {s.expiresAt
+                ? status === 'expired'
+                  ? 'Expired'
+                  : `Expires ${expiryLabel(s.expiresAt)}`
+                : 'No expiry'}
             </Badge>
-            <IconButton size="sm" icon={Copy} label="Copy link" onclick={() => copyText(shareUrl(s), 'link')} />
+            <Menu
+              variant="ghost"
+              size="sm"
+              label="Expiry"
+              aria-label="Change expiry of this link"
+              items={[
+                { value: 'never', label: 'Never expires' },
+                { value: '1', label: '1 day from now' },
+                { value: '7', label: '7 days from now' },
+                { value: '30', label: '30 days from now' },
+              ]}
+              onAction={(v) => update(s, { expiresAt: expiryPatch(v) })}
+            />
             <IconButton size="sm" icon={Trash} label="Revoke link" onclick={() => askRevoke(s)} />
           </li>
         {:else}

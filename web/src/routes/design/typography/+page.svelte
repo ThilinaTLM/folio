@@ -76,7 +76,9 @@
   description="One modifier, --weight-strong (600), placed after a font shorthand. It marks section labels, table headers, question labels and strong text; nothing else gets a custom weight."
 >
   <div class="weights">
-    <p class="w-sample" style:font="var(--type-ui)">Quarterly plan: regular (the style's own weight)</p>
+    <p class="w-sample" style:font="var(--type-ui)">
+      Quarterly plan: regular (the style's own weight)
+    </p>
     <p class="w-sample" style:font="var(--type-ui)" style:font-weight="var(--weight-strong)">
       Quarterly plan: <code>font: var(--type-ui); font-weight: var(--weight-strong);</code>
     </p>

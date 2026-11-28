@@ -63,8 +63,10 @@
 </script>
 
 {#snippet face()}
-  {#if glyph}{@render glyph()}{:else if icon}<Icon {icon} size={size} />{/if}
-  {#if badge === true}<span class="badge" data-dot></span>{:else if badge}<span class="badge">{badge}</span>{/if}
+  {#if glyph}{@render glyph()}{:else if icon}<Icon {icon} {size} />{/if}
+  {#if badge === true}<span class="badge" data-dot></span>{:else if badge}<span class="badge"
+      >{badge}</span
+    >{/if}
 {/snippet}
 
 <Tooltip delay={250} {shortcut}>
@@ -73,7 +75,9 @@
       {#if menu}
         <Menu {onAction}>
           <MenuTrigger {...props} {...attrs} {disabled}>{@render face()}</MenuTrigger>
-          <MenuContent align={menuAlign} {side} sideOffset={10}><MenuEntries items={menu} /></MenuContent>
+          <MenuContent align={menuAlign} {side} sideOffset={10}
+            ><MenuEntries items={menu} /></MenuContent
+          >
         </Menu>
       {:else if href}
         <a {...props} {...attrs} {href}>{@render face()}</a>
@@ -83,7 +87,9 @@
     {/snippet}
   </TooltipTrigger>
   <TooltipContent {side} sideOffset={10} collisionPadding={12} data-rich="">
-    <span class="tip-head"><span class="tip-title">{label}</span>{#if shortcut}<TooltipShortcut />{/if}</span>
+    <span class="tip-head"
+      ><span class="tip-title">{label}</span>{#if shortcut}<TooltipShortcut />{/if}</span
+    >
     {#if hint}<span class="tip-hint">{hint}</span>{/if}
   </TooltipContent>
 </Tooltip>

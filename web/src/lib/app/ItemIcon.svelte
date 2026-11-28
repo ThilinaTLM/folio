@@ -1,6 +1,6 @@
 <script lang="ts">
   import { FileIcon, FolderIcon } from '#lib/components/index.ts';
-  import { store, type Item } from '#lib/mock/index.ts';
+  import { store, type Item } from '#lib/store/index.ts';
 
   let { item, size = 20 }: { item: Item; size?: 16 | 20 | 24 | 32 | 48 } = $props();
 </script>

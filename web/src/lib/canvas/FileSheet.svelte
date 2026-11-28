@@ -9,19 +9,31 @@
   import { goto } from '$app/navigation';
   import { toast } from '@ui-sdk/svelte/toast';
   import { Check, Dot, Download, More, Pencil, Save, Share, Undo } from '#lib/icons/index.ts';
-  import { Button, ConfirmDialog, Dialog, FileIcon, Icon, TextField, type MenuEntry } from '#lib/components/index.ts';
+  import {
+    Button,
+    ConfirmDialog,
+    Dialog,
+    FileIcon,
+    Icon,
+    TextField,
+    type MenuEntry,
+  } from '#lib/components/index.ts';
   import { download, itemMenu, runItemAction, trashItems } from '#lib/app/actions.ts';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
   import { registerActions } from '#lib/app/palette-actions.svelte.ts';
   import { defineShortcuts } from '#lib/app/shortcuts.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
-  import CodeEditor from '#lib/app/viewers/CodeEditor.svelte';
-  import DiagramViewer from '#lib/app/viewers/DiagramViewer.svelte';
+  import DrawioEditor from '#lib/app/viewers/DrawioEditor.svelte';
+  import ExcalidrawEditor from '#lib/app/viewers/ExcalidrawEditor.svelte';
   import GenericViewer from '#lib/app/viewers/GenericViewer.svelte';
+  import HtmlEditor from '#lib/app/viewers/HtmlEditor.svelte';
   import HtmlViewer from '#lib/app/viewers/HtmlViewer.svelte';
+  import MarkdownEditor from '#lib/app/viewers/MarkdownEditor.svelte';
   import MarkdownViewer from '#lib/app/viewers/MarkdownViewer.svelte';
   import SheetViewer from '#lib/app/viewers/SheetViewer.svelte';
-  import { store, type FileItem } from '#lib/mock/index.ts';
+  import { store, type FileItem } from '#lib/store/index.ts';
+  import { useRawUrl, useText } from '#lib/store/content.svelte.ts';
+  import { BUNDLE_CONTENT_TYPE } from '@folio/shared';
   import Island from './Island.svelte';
   import Pod from './Pod.svelte';
   import Sheet, { useWindow } from './Sheet.svelte';
@@ -37,8 +49,18 @@
   const focused = () => win?.focused ?? true;
   const maximized = () => win?.maximized ?? false;
 
-  const text = $derived(store.content(file.id));
-  const canEdit = $derived(file.kind === 'markdown' || file.kind === 'sheet' || file.kind === 'html');
+  // Content loads on open (cache, then a conditional request); files with an inline viewer use a signed URL instead.
+  /** A bundle's content is its manifest: it is viewed through the signed URL and has no text editor. */
+  const bundle = $derived(file.contentType === BUNDLE_CONTENT_TYPE);
+  const content = useText(() => (file.kind === 'file' || bundle ? undefined : file));
+  const raw = useRawUrl(
+    () => file,
+    undefined,
+    () => file.kind === 'html' || file.kind === 'file',
+  );
+  const text = $derived(content.text);
+  /** Editing waits for the content, so a save can never replace a file with an empty draft. */
+  const canEdit = $derived(file.kind !== 'file' && !bundle && text !== undefined);
   const parent = $derived(store.folder(file.folderId) ?? store.root);
   /** Files of the same folder, in its order, for previous / next. */
   const siblings = $derived.by(() => {
@@ -59,7 +81,13 @@
   let leaveAsk = $state(false);
   const dirty = $derived(editing && draft !== baseText);
   /** Wide kinds use the whole canvas; documents keep a reading measure. */
-  const wide = $derived(editing || file.kind === 'sheet' || file.kind === 'excalidraw' || file.kind === 'drawio' || file.kind === 'html');
+  const wide = $derived(
+    editing ||
+      file.kind === 'sheet' ||
+      file.kind === 'excalidraw' ||
+      file.kind === 'drawio' ||
+      file.kind === 'html',
+  );
 
   function begin() {
     baseText = text ?? '';
@@ -72,20 +100,31 @@
     if (dirty) leaveAsk = true;
     else editing = false;
   }
+  /** A failed save keeps the editor as it is: the text stays and the state says "retry". */
+  let saveError = $state('');
+  let progress = $state(0);
   async function save() {
     if (!dirty || saving) return;
     saving = true;
-    await new Promise((r) => setTimeout(r, 300));
-    store.setContent(file.id, draft);
-    baseText = draft;
-    saving = false;
-    toast('Saved');
+    saveError = '';
+    progress = 0;
+    const sent = draft;
+    try {
+      await store.saveContent(file, sent, (l, t) => (progress = t ? l / t : 0));
+      baseText = sent;
+      toast('Saved');
+    } catch (e) {
+      saveError = e instanceof Error ? e.message : 'Could not save';
+    } finally {
+      saving = false;
+    }
   }
 
   $effect(() => {
     void file.id;
     untrack(() => {
       editing = false;
+      saveError = '';
       if (edit && canEdit) begin();
     });
   });
@@ -95,10 +134,14 @@
 
   // ---- menus ------------------------------------------------------------------------------------
   const menu = $derived.by<MenuEntry[]>(() => {
-    const kept = itemMenu([file]).filter((e) => !('value' in e) || !['open', 'share', 'download'].includes(e.value));
+    const kept = itemMenu([file]).filter(
+      (e) => !('value' in e) || !['open', 'share', 'download'].includes(e.value),
+    );
     // dropping entries can leave a separator at either end or two in a row
     const isSep = (e?: MenuEntry) => !!e && !('value' in e);
-    return kept.filter((e, i) => !isSep(e) || (i > 0 && i < kept.length - 1 && !isSep(kept[i - 1])));
+    return kept.filter(
+      (e, i) => !isSep(e) || (i > 0 && i < kept.length - 1 && !isSep(kept[i - 1])),
+    );
   });
   function onMenu(v: string) {
     if (v === 'trash') {
@@ -122,11 +165,12 @@
     const res = store.rename(file, newName.trim());
     if (!res.ok) return void toast.error(res.error);
     renameOpen = false;
-    void goto(store.hrefOf(file), { replaceState: true });
+    void goto(store.hrefOf(store.file(file.id) ?? file), { replace: true });
   }
 
   /** Window keys only act on the focused window. */
-  const onlyFocused = (defs: ShortcutDef[]) => defs.map((d) => ({ ...d, when: () => focused() && (d.when?.() ?? true) }));
+  const onlyFocused = (defs: ShortcutDef[]) =>
+    defs.map((d) => ({ ...d, when: () => focused() && (d.when?.() ?? true) }));
 
   function close() {
     if (dirty) leaveAsk = true;
@@ -135,23 +179,60 @@
 
   const status = $derived(
     saving
-      ? { tone: 'info', label: 'Saving…' }
-      : dirty
-        ? { tone: 'warning', label: 'Unsaved changes' }
-        : { tone: 'success', label: editing ? 'No changes yet' : 'Saved' },
+      ? {
+          tone: 'info',
+          label:
+            progress > 0 && progress < 1 ? `Saving… ${Math.round(progress * 100)}%` : 'Saving…',
+        }
+      : saveError
+        ? { tone: 'danger', label: 'Save failed' }
+        : dirty
+          ? { tone: 'warning', label: 'Unsaved changes' }
+          : { tone: 'success', label: editing ? 'No changes yet' : 'Saved' },
   );
 
   onMount(() =>
-    defineShortcuts(onlyFocused([
-      { keys: 'e', description: 'Edit or stop editing', group: 'File', when: () => canEdit, run: toggleEdit },
-      { keys: 'mod+s', description: 'Save', group: 'File', allowInInput: true, when: () => editing, run: (e) => (e.preventDefault(), save()) },
-    ])),
+    defineShortcuts(
+      onlyFocused([
+        {
+          keys: 'e',
+          description: 'Edit or stop editing',
+          group: 'File',
+          when: () => canEdit,
+          run: toggleEdit,
+        },
+        {
+          keys: 'mod+s',
+          description: 'Save',
+          group: 'File',
+          allowInInput: true,
+          when: () => editing,
+          run: (e) => (e.preventDefault(), save()),
+        },
+      ]),
+    ),
   );
   onMount(() =>
-    registerActions(() => !focused() ? [] : [
-      { id: 'file:edit', label: editing ? 'Stop editing' : 'Edit this file', icon: Pencil, shortcut: 'e', run: toggleEdit, when: () => canEdit },
-      { id: 'file:share', label: 'Share this file', icon: Share, run: () => ui.shareItem(file) },
-    ]),
+    registerActions(() =>
+      !focused()
+        ? []
+        : [
+            {
+              id: 'file:edit',
+              label: editing ? 'Stop editing' : 'Edit this file',
+              icon: Pencil,
+              shortcut: 'e',
+              run: toggleEdit,
+              when: () => canEdit,
+            },
+            {
+              id: 'file:share',
+              label: 'Share this file',
+              icon: Share,
+              run: () => ui.shareItem(file),
+            },
+          ],
+    ),
   );
 </script>
 
@@ -172,10 +253,7 @@
   {/snippet}
   {#if file.kind === 'markdown'}
     {#if editing}
-      <div class="edit">
-        <CodeEditor bind:value={draft} language="markdown" label="Markdown source" onsave={save} />
-        <div class="preview"><MarkdownViewer source={draft} /></div>
-      </div>
+      <MarkdownEditor bind:value={draft} onsave={save} />
     {:else}
       <MarkdownViewer source={text ?? ''} />
     {/if}
@@ -186,48 +264,109 @@
     />
   {:else if file.kind === 'html'}
     {#if editing}
-      <div class="edit">
-        <CodeEditor bind:value={draft} language="html" label="HTML source" onsave={save} />
-        <div class="preview"><HtmlViewer source={draft} title="Live preview of {file.name}" /></div>
-      </div>
+      <HtmlEditor bind:value={draft} title="Live preview of {file.name}" onsave={save} />
     {:else}
-      <HtmlViewer source={text ?? ''} title={file.name} />
+      <HtmlViewer src={raw.url} title={file.name} />
     {/if}
-  {:else if file.kind === 'excalidraw' || file.kind === 'drawio'}
-    <DiagramViewer {file} />
+  {:else if file.kind === 'excalidraw'}
+    {#key file.id}
+      <ExcalidrawEditor
+        bind:value={() => (editing ? draft : (text ?? '')), (v) => editing && (draft = v)}
+        {editing}
+      />
+    {/key}
+  {:else if file.kind === 'drawio'}
+    {#key file.id}
+      <DrawioEditor
+        bind:value={() => (editing ? draft : (text ?? '')), (v) => editing && (draft = v)}
+        {editing}
+        onsave={save}
+      />
+    {/key}
   {:else}
-    <GenericViewer {file} />
+    <GenericViewer
+      name={file.name}
+      size={file.size}
+      contentType={file.contentType}
+      url={raw.url}
+      ondownload={() => download([file])}
+    />
   {/if}
 </Sheet>
 
 {#snippet fileTools(size: 'sm' | 'md', side: 'left' | 'bottom')}
   {#if editing}
-    <Tool icon={Save} label="Save" hint={dirty ? undefined : 'Nothing to save yet'} shortcut="mod+s" tone="accent" disabled={!dirty || saving} onclick={save} {size} {side} />
-    <Tool icon={Undo} label="Stop editing" hint={dirty ? 'Your unsaved changes are dropped' : undefined} shortcut="e" onclick={toggleEdit} {size} {side} />
+    <Tool
+      icon={Save}
+      label="Save"
+      hint={dirty ? undefined : 'Nothing to save yet'}
+      shortcut="mod+s"
+      tone="accent"
+      disabled={!dirty || saving}
+      onclick={save}
+      {size}
+      {side}
+    />
+    <Tool
+      icon={Undo}
+      label="Stop editing"
+      hint={dirty ? 'Your unsaved changes are dropped' : undefined}
+      shortcut="e"
+      onclick={toggleEdit}
+      {size}
+      {side}
+    />
     <span class="sep"></span>
   {:else if canEdit}
     <Tool icon={Pencil} label="Edit" shortcut="e" onclick={toggleEdit} {size} {side} />
   {/if}
-  <Tool icon={Download} label="Download" hint={formatSize(file.size)} onclick={() => download([file])} {size} {side} />
+  <Tool
+    icon={Download}
+    label="Download"
+    hint={formatSize(file.size)}
+    onclick={() => download([file])}
+    {size}
+    {side}
+  />
   {#if !editing}
     <span class="sep"></span>
-    <Tool icon={Share} label="Share" hint="Create a link anyone can open" tone="accent" onclick={() => ui.shareItem(file)} {size} {side} />
+    <Tool
+      icon={Share}
+      label="Share"
+      hint="Create a link anyone can open"
+      tone="accent"
+      onclick={() => ui.shareItem(file)}
+      {size}
+      {side}
+    />
   {/if}
-  <Tool icon={More} label="More" menu={menu} onAction={onMenu} menuAlign="end" {size} {side} />
+  <Tool icon={More} label="More" {menu} onAction={onMenu} menuAlign="end" {size} {side} />
 {/snippet}
 
 {#snippet saveState()}
-  <span class="status" data-tone={status.tone} title="{status.label} · updated {relativeTime(file.updatedAt)} by {store.actorName(file.updatedBy)}">
-    {#if status.tone === 'success'}<Icon icon={Check} style="width: 14px; height: 14px" />{:else}<Icon icon={Dot} style="width: 14px; height: 14px" />{/if}
+  <span
+    class="status"
+    data-tone={status.tone}
+    title="{status.label} · updated {relativeTime(file.updatedAt)} by {store.actorName(
+      file.updatedBy,
+    )}"
+  >
+    {#if status.tone === 'success'}<Icon
+        icon={Check}
+        style="width: 14px; height: 14px"
+      />{:else}<Icon icon={Dot} style="width: 14px; height: 14px" />{/if}
     {status.label}
+    {#if saveError}<button type="button" class="retry" onclick={save} title={saveError}
+        >Retry</button
+      >{/if}
   </span>
 {/snippet}
 
 <!-- The dock (bottom right); a maximised window shows these tools in its header. -->
 {#if focused() && !maximized()}
-<Island at="br" id="dock" steady={dirty}>
-  <Pod orientation="vertical" label="File">{@render fileTools('md', 'left')}</Pod>
-</Island>
+  <Island at="br" id="dock" steady={dirty}>
+    <Pod orientation="vertical" label="File">{@render fileTools('md', 'left')}</Pod>
+  </Island>
 {/if}
 
 <Dialog bind:open={renameOpen} title="Rename" size="sm">
@@ -236,7 +375,12 @@
   </form>
   {#snippet footer()}
     <Button onclick={() => (renameOpen = false)}>Cancel</Button>
-    <Button variant="primary" type="submit" form="canvas-rename" disabled={!newName.trim() || newName === file.name}>Rename</Button>
+    <Button
+      variant="primary"
+      type="submit"
+      form="canvas-rename"
+      disabled={!newName.trim() || newName === file.name}>Rename</Button
+    >
   {/snippet}
 </Dialog>
 <ConfirmDialog
@@ -246,16 +390,13 @@
   confirmLabel="Discard changes"
   cancelLabel="Keep editing"
   tone="danger"
-  onconfirm={() => { leaveAsk = false; editing = false; }}
+  onconfirm={() => {
+    leaveAsk = false;
+    editing = false;
+  }}
 />
 
 <style>
-  .edit {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--space-6);
-    min-height: 60vh;
-  }
   .status {
     display: inline-flex;
     align-items: center;
@@ -271,6 +412,18 @@
   .status[data-tone='warning'] {
     color: var(--color-warning);
   }
+  .status[data-tone='danger'] {
+    color: var(--color-danger);
+  }
+  .retry {
+    padding: 0 var(--space-1);
+    font: inherit;
+    color: var(--color-accent);
+    background: none;
+    border: 0;
+    text-decoration: underline;
+    cursor: pointer;
+  }
   .status[data-tone='info'] {
     color: var(--color-info);
   }
@@ -280,10 +433,5 @@
     height: var(--icon-sm);
     margin-inline: var(--space-1);
     background: var(--color-border);
-  }
-  @media (max-width: 900px) {
-    .edit {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 </style>

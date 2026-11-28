@@ -58,7 +58,9 @@ class WindowManager {
   /** Snap target shown while dragging. */
   preview = $state<WinState | null>(null);
   /** New windows open maximised (Settings → Appearance). */
-  openMaximized = $state(typeof localStorage !== 'undefined' && localStorage.getItem(MAX_KEY) === '1');
+  openMaximized = $state(
+    typeof localStorage !== 'undefined' && localStorage.getItem(MAX_KEY) === '1',
+  );
 
   #z = 1;
   #seq = 0;
@@ -88,12 +90,17 @@ class WindowManager {
     this.#folderHref = folderHref;
     if (typeof localStorage === 'undefined') return;
     try {
-      const saved = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as { folderId: string | null; windows: Win[] } | null;
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as {
+        folderId: string | null;
+        windows: Win[];
+      } | null;
       if (!saved) return;
       this.folderId = saved.folderId;
       this.windows = saved.windows
         .map((w) => ({ w, t: resolve(w.href) }))
-        .filter((x): x is { w: Win; t: Extract<Target, { type: 'window' }> } => x.t?.type === 'window')
+        .filter(
+          (x): x is { w: Win; t: Extract<Target, { type: 'window' }> } => x.t?.type === 'window',
+        )
         .map(({ w, t }) => ({ ...w, key: t.key, origin: null }));
       this.#z = Math.max(1, ...this.windows.map((w) => w.z)) + 1;
       this.#seq = this.windows.length;
@@ -178,7 +185,7 @@ class WindowManager {
     if (other) this.windows = this.windows.filter((x) => x.id !== other.id);
     w.key = t.key;
     w.href = href;
-    void goto(href, { replaceState: true });
+    void goto(href, { replace: true });
     this.save();
   }
   snap(id: string, state: WinState) {
@@ -214,7 +221,12 @@ class WindowManager {
 
   /** The rectangle a window is drawn in, given its state. */
   frame(w: Win): Rect {
-    const area = { x: EDGE.side, y: EDGE.top, w: this.vw - EDGE.side - EDGE.right, h: this.vh - EDGE.top - EDGE.bottom };
+    const area = {
+      x: EDGE.side,
+      y: EDGE.top,
+      w: this.vw - EDGE.side - EDGE.right,
+      h: this.vh - EDGE.top - EDGE.bottom,
+    };
     if (this.narrow) return { x: 8, y: area.y, w: this.vw - 16, h: area.h };
     const half = (area.w - EDGE.gap) / 2;
     switch (w.state) {
@@ -253,7 +265,7 @@ class WindowManager {
   #follow() {
     const href = this.top?.href ?? this.#folderHref(this.folderId);
     if (typeof location !== 'undefined' && location.pathname + location.search !== href) {
-      void goto(href, { replaceState: true });
+      void goto(href, { replace: true });
     }
     this.save();
   }
@@ -262,10 +274,18 @@ class WindowManager {
     const areaW = this.vw - EDGE.side - EDGE.right;
     const areaH = this.vh - EDGE.top - EDGE.bottom;
     const w = Math.min(areaW, size === 'wide' ? Math.max(720, Math.round(areaW * 0.78)) : 820);
-    const h = Math.min(areaH, size === 'wide' ? Math.round(areaH * 0.92) : Math.round(areaH * 0.92));
+    const h = Math.min(
+      areaH,
+      size === 'wide' ? Math.round(areaH * 0.92) : Math.round(areaH * 0.92),
+    );
     const n = this.visible.filter((x) => x.state === 'normal').length;
     const step = 28 * (n % 6);
-    return this.clamp({ x: Math.round(EDGE.side + (areaW - w) / 2) + step, y: EDGE.top + step, w, h: h - step });
+    return this.clamp({
+      x: Math.round(EDGE.side + (areaW - w) / 2) + step,
+      y: EDGE.top + step,
+      w,
+      h: h - step,
+    });
   }
 }
 
