@@ -2,7 +2,7 @@
   A folder on the canvas: the graph, plus islands that appear only when they apply:
     br  the dock, a column in the corner: create, share, more; with a selection it turns into the selection's
         tools. Zoom and recentre sit beside it (after you pan or zoom)
-    bl  README note (when the folder has one) and agent activity (an agent changed something today)
+    bl  README toggle and note (when the folder has one)
     tr  link status (when the folder is shared)
 -->
 <script lang="ts">
@@ -10,7 +10,6 @@
   import { goto } from '$app/navigation';
   import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
   import BookOpen from '@lucide/svelte/icons/book-open';
-  import Bot from '@lucide/svelte/icons/bot';
   import Copy from '@lucide/svelte/icons/copy';
   import Download from '@lucide/svelte/icons/download';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
@@ -29,7 +28,6 @@
   import type { MenuEntry } from '#lib/components/index.ts';
   import Markdown from '#lib/app/Markdown.svelte';
   import { download, itemMenu, runItemAction, setPinned, trashItems, uploadFiles } from '#lib/app/actions.ts';
-  import { relativeTime } from '#lib/app/format.ts';
   import { registerActions } from '#lib/app/palette-actions.svelte.ts';
   import { defineShortcuts, type ShortcutDef } from '#lib/app/shortcuts.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
@@ -54,14 +52,6 @@
   const shares = $derived(store.sharesOf(folder.id));
   const readme = $derived(store.children(folder.id).find((c) => c.type === 'file' && c.name.toLowerCase() === 'readme.md'));
   const readmeText = $derived(readme ? store.content(readme.id) : undefined);
-  /** The latest change an agent made in this folder in the last day. */
-  const agentChange = $derived.by(() => {
-    const day = Date.now() - 864e5;
-    return store
-      .children(folder.id)
-      .filter((c) => store.isAgent(c.updatedBy) && Date.parse(c.updatedAt) > day)
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  });
 
   $effect(() => {
     if (active) ui.currentFolderId = folder.id;
@@ -165,7 +155,7 @@
   </Island>
 {/if}
 
-<!-- bottom left: README note and agent activity -->
+<!-- bottom left: the README toggle and note -->
 {#if readmeText && readmeOpen}
   <Island at="bl" id="readme" order={1}>
     <Pod shape="panel" label="README">
@@ -175,21 +165,10 @@
     </Pod>
   </Island>
 {/if}
-{#if readmeText || agentChange}
+{#if readmeText}
   <Island at="bl" id="notes">
     <Pod label="Notes">
-      {#if readmeText}
-        <Tool icon={BookOpen} label="README" hint={readmeOpen ? 'Hide the folder notes' : 'What this folder is for'} shortcut="r" pressed={readmeOpen} onclick={() => (readmeOpen = !readmeOpen)} />
-      {/if}
-      {#if agentChange}
-        <Tool
-          icon={Bot}
-          label="{store.actorName(agentChange.updatedBy)} was here"
-          hint="Changed {agentChange.name} {relativeTime(agentChange.updatedAt)}"
-          badge
-          onclick={() => openItem(agentChange)}
-        />
-      {/if}
+      <Tool icon={BookOpen} label="README" hint={readmeOpen ? 'Hide the folder notes' : 'What this folder is for'} shortcut="r" pressed={readmeOpen} onclick={() => (readmeOpen = !readmeOpen)} />
     </Pod>
   </Island>
 {/if}

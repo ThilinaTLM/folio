@@ -24,7 +24,7 @@ and act. The canvas gives the whole window to content and brings controls in onl
    | tl | places (home, Recent, Shared, Trash) | places |
    | tc | prompt | prompt |
    | tr | account, link status (if shared) | account, link status |
-   | bl | README toggle and note, agent activity (an agent changed something today) | |
+   | bl | README toggle and note | |
    | br | **the dock**, a vertical column in the corner (new, upload, share, more); **becomes the selection's tools** when something is selected. Beside it: zoom and recentre (after the view was moved), minimised windows | the dock (edit, download, share, more; save and stop editing while editing); minimised windows beside it |
 
    The dock is a column so the bottom of the screen stays free for content; windows keep clear of it (the window
