@@ -49,7 +49,8 @@ pnpm dev
 
 `pnpm dev` applies the local migrations, then starts `wrangler dev` (<http://localhost:8787>) and Vite
 (<http://localhost:5173>) together. Vite proxies `/api` and `/raw` to the Worker. Open the app on 5173 and sign in with
-`admin@folio.local` / `folio-dev-password` (created on the first login attempt).
+`admin@folio.local` / `folio-dev-password` (created on the first login attempt). Optionally run `pnpm seed` in another terminal while it runs to fill the account
+with sample files (idempotent; `FOLIO_URL`, `FOLIO_EMAIL`, `FOLIO_PASSWORD` override the defaults).
 
 - Local D1 and R2 live in `server/.wrangler/state/` (gitignored). Delete the directory to start from scratch.
 - `server/.dev.vars` overrides `vars` in `wrangler.jsonc`: `APP_ORIGIN=http://localhost:5173`,
@@ -65,6 +66,7 @@ pnpm dev
 | Command | What it does |
 |---|---|
 | `pnpm dev` | local migrate, then Worker and web dev server together |
+| `pnpm seed` | fill a running local Worker with sample content |
 | `pnpm build` | build the SPA, then a dry-run bundle of the Worker (`wrangler deploy --dry-run`) |
 | `pnpm test` | shared unit tests and the server tests (Vitest in a real local workerd, with D1 and R2) |
 | `pnpm check` | type checks (`shared`, `server`, `web`) |

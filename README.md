@@ -36,7 +36,10 @@ Open **5173** and sign in with `admin@folio.local` / `folio-dev-password` (the f
 after editing `.dev.vars`. Local D1/R2 state lives in `server/.wrangler/state/`; delete it to start over.
 
 The first `pnpm dev` or `pnpm build` downloads the pinned draw.io webapp (needs network and `tar`); a failure only
-disables the draw.io editor. Set `FOLIO_SKIP_DRAWIO=1` to skip it. There is no seed script.
+disables the draw.io editor. Set `FOLIO_SKIP_DRAWIO=1` to skip it.
+
+With the Worker running, `pnpm seed` fills your local account with a sample tree (a file of every kind, an HTML bundle,
+media). It is idempotent and reads `FOLIO_URL`, `FOLIO_EMAIL` and `FOLIO_PASSWORD` (defaults: the dev login).
 
 ## Repository layout
 
@@ -58,6 +61,7 @@ Run from the repo root.
 | `pnpm test`                                  | `shared`, `server` and `web` tests                                   |
 | `pnpm check`                                 | type checks for `shared`, `server`, `web`                            |
 | `pnpm lint` / `pnpm format`                  | Prettier check (plus web lint) / Prettier write                      |
+| `pnpm seed`                                  | fill a running local Worker with sample content                      |
 | `pnpm db:generate`                           | generate a Drizzle migration after editing `server/src/db/schema.ts` |
 | `pnpm migrate:local` / `pnpm migrate:remote` | apply D1 migrations locally / to production                          |
 | `pnpm deploy`                                | build, migrate remote, `wrangler deploy`                             |

@@ -79,13 +79,14 @@ The folder graph is the home screen. Sheets (windows) are chosen by URL in `lib/
 `/shared`, `/trash`, `/settings`, `/admin`, a file path…) and every URL lands on `routes/(app)/[...rest]`. Viewers and
 editors in `lib/app/viewers`: Markdown (CodeMirror + preview), CSV grid, HTML (sandboxed iframe, source editor),
 Excalidraw (React island, lazy), draw.io (self-hosted webapp in an iframe). Shortcuts are registered in one place
-(`lib/app/shortcuts.ts`). See [`web/src/lib/app/README.md`](../web/src/lib/app/README.md) and
+(`lib/app/shortcuts.ts`). The app runs under a strict, nonce-only CSP; the measures it needs (no inline styles from
+markup, KaTeX/Mermaid output set through CSSOM) are in the app README. See [`web/src/lib/app/README.md`](../web/src/lib/app/README.md) and
 [AGENTS.md](../AGENTS.md).
 
 ## Differences from the proposals
 
 - The repo has no `docs/brand/` directory.
-- No seed script exists; local data comes from the bootstrap admin and manual uploads.
+- `pnpm seed` (`web/scripts/seed.mjs`) fills a local Worker with sample content through the API.
 - Added after the proposals: permanent delete of a single trashed item, `GET /api/auth/invite/:token`, and changing a
   user's role with the `last_admin` guard.
 - draw.io assets are downloaded at build time (`web/scripts/fetch-drawio-assets.mjs`) rather than committed.

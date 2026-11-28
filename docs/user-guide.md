@@ -85,7 +85,7 @@ Press `?` for the full list in the app. Shortcuts pause while you type in a fiel
 
 ## Admin
 
-Admins see **Admin** in the prompt (`/admin`).
+**Admin** (admins only) is reachable from the prompt.
 
 - **Invite someone:** enter their email, an optional note and how long the link lasts (default 7 days). Copy the link
   right away; it is not shown again. Send it to them yourself. Inviting an address again replaces its earlier pending
