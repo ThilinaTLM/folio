@@ -11,13 +11,95 @@
       'Every primitive and semantic color token, in light and dark, with contrast ratios.',
     '/design/typography': 'Font families and the type scale.',
     '/design/spacing': 'Space scale, radius, elevation and motion.',
-    '/design/components': 'Styled ui-sdk components with all of their states.',
+    '/design/components': 'Every primitive the app uses, with the variants in use and where.',
     '/design/canvas':
       'The canvas kit: islands, pods, tools with rich tooltips, trail, places and sheets.',
     '/design/kinds': 'The seven file kinds and nine folder colors: icons, colors and extensions.',
     '/design/patterns':
       'Screen mocks that compose components, from the empty folder to the canvas.',
   };
+
+  /** Every UI pattern the app ships, and where its gallery entry lives. Keep in sync when adding or removing one. */
+  const inventory = [
+    {
+      group: 'Tokens',
+      href: '/design/color',
+      items: [
+        'Color (surfaces, text, borders, accent, status, file kinds, folders)',
+        'Type styles',
+        'Space',
+        'Radius',
+        'Elevation',
+        'Motion',
+        'Layering',
+        'Sizing',
+        'Layout widths',
+      ],
+    },
+    {
+      group: 'Primitives',
+      href: '/design/components',
+      items: [
+        'Button',
+        'IconButton',
+        'TextField',
+        'SearchInput',
+        'SegmentedControl',
+        'CodeEditor',
+        'Menu',
+        'Toast',
+        'SectionNav',
+        'Breadcrumbs',
+        'Banner',
+        'Spinner',
+        'Progress',
+        'Badge',
+        'Table',
+        'Avatar',
+        'Kbd',
+        'CopyField',
+        'Card',
+        'EmptyState',
+      ],
+    },
+    {
+      group: 'Canvas kit',
+      href: '/design/canvas',
+      items: [
+        'Stage + Island',
+        'Pod',
+        'Tool',
+        'ActionGrid',
+        'Flyout',
+        'Confirm',
+        'InlineName',
+        'Chips',
+        'Tray',
+        'Places',
+        'Graph',
+        'Sheet (window)',
+        'Windows dock (app only)',
+        'Prompt palette (app only)',
+      ],
+    },
+    {
+      group: 'Icons and brand',
+      href: '/design/kinds',
+      items: [
+        'Icon (lib/icons)',
+        'FileIcon',
+        'FolderIcon',
+        'LogoMark',
+        'Wordmark',
+        'ColorSchemeSwitch',
+      ],
+    },
+    {
+      group: 'Content',
+      href: '/design/typography',
+      items: ['Prose (rendered Markdown)'],
+    },
+  ];
 </script>
 
 <PageHeader
@@ -88,6 +170,24 @@
   </p>
 </Section>
 
+<Section
+  title="Inventory"
+  description="Every UI pattern the app uses today. Nothing unused stays in the kit: if it is not here, it is not in src/lib."
+>
+  <dl class="inventory">
+    {#each inventory as g (g.group)}
+      <div>
+        <dt><a href={g.href}>{g.group}</a> <small>{g.items.length}</small></dt>
+        <dd>
+          <ul role="list">
+            {#each g.items as item (item)}<li>{item}</li>{/each}
+          </ul>
+        </dd>
+      </div>
+    {/each}
+  </dl>
+</Section>
+
 <Section title="Pages">
   <ul class="cards" role="list">
     {#each pages as item (item.href)}
@@ -147,6 +247,45 @@
     background: none;
   }
   .note {
+    color: var(--color-fg-muted);
+  }
+  .inventory {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--width-tile), 1fr));
+    gap: var(--space-4);
+    margin: 0;
+  }
+  .inventory > div {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+  .inventory dt {
+    margin-bottom: var(--space-2);
+    font: var(--type-label);
+  }
+  .inventory dt a {
+    color: var(--color-fg);
+  }
+  .inventory small {
+    margin-inline-start: var(--space-1);
+    font: var(--type-caption);
+    color: var(--color-fg-subtle);
+  }
+  .inventory dd {
+    margin: 0;
+  }
+  .inventory ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    padding: 0;
+  }
+  .inventory li {
+    padding: 0 var(--space-2);
+    background: var(--color-bg-subtle);
+    border-radius: var(--radius-sm);
+    font: var(--type-caption);
     color: var(--color-fg-muted);
   }
   .cards {

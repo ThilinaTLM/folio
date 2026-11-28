@@ -1,23 +1,9 @@
-<!--
-  Keyboard hint. Pass `keys="mod+s"` (ui-sdk key syntax, chords as `g t`) to render the platform display (⌘S / Ctrl+S),
-  or children for literal text.
--->
+<!-- Keyboard hint: literal key text, e.g. `<Kbd>esc</Kbd>` or `<Kbd>{displayKey('mod+k')}</Kbd>`. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
-  import { displayKey } from '#lib/keys.ts';
 
-  let {
-    keys,
-    children,
-    ...rest
-  }: HTMLAttributes<HTMLElement> & {
-    /** Key string like `mod+k`, shown per platform. */
-    keys?: string;
-    children?: Snippet;
-  } = $props();
+  let { children, ...rest }: HTMLAttributes<HTMLElement> & { children: Snippet } = $props();
 </script>
 
-<kbd data-slot="kbd" {...rest}
-  >{#if keys}{displayKey(keys)}{:else}{@render children?.()}{/if}</kbd
->
+<kbd data-slot="kbd" {...rest}>{@render children()}</kbd>

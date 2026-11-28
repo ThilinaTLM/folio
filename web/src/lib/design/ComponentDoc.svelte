@@ -5,6 +5,7 @@
     title,
     note,
     imports,
+    usedIn,
     id,
     children,
   }: {
@@ -13,6 +14,8 @@
     note: string;
     /** The import line shown under the title. */
     imports: string;
+    /** Where the app uses it: keeps the gallery honest (nothing here is unused). */
+    usedIn?: string;
     id?: string;
     children: Snippet;
   } = $props();
@@ -23,6 +26,7 @@
     <h3>{title}</h3>
     <p>{note}</p>
     <code class="import">{imports}</code>
+    {#if usedIn}<p class="used"><span>Used in</span> {usedIn}</p>{/if}
   </header>
   <div class="demo">{@render children()}</div>
 </section>
@@ -47,6 +51,14 @@
   }
   p {
     font: var(--type-ui);
+    color: var(--color-fg-muted);
+  }
+  .used {
+    font: var(--type-caption);
+    color: var(--color-fg-subtle);
+  }
+  .used span {
+    font-weight: var(--weight-strong);
     color: var(--color-fg-muted);
   }
   .import {

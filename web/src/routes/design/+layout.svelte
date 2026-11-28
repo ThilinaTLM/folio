@@ -1,12 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
-  import {
-    ColorSchemeSwitch,
-    LogoMark,
-    SectionLabel,
-    SectionNav,
-    Wordmark,
-  } from '#lib/components/index.ts';
+  import { ColorSchemeSwitch, LogoMark, SectionNav, Wordmark } from '#lib/components/index.ts';
   import { designNav } from '#lib/design/nav.ts';
 
   let { children } = $props();
@@ -25,7 +19,7 @@
 <div class="design">
   <aside class="sidebar">
     <div class="sidebar-inner">
-      <SectionLabel as="div">Design system</SectionLabel>
+      <div class="nav-label">Design system</div>
       <SectionNav aria-label="Design system" items={designNav} {current} />
     </div>
   </aside>
@@ -72,7 +66,7 @@
     --header-height: calc(var(--control-md) + var(--space-4));
     flex: 1;
     display: grid;
-    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    grid-template-columns: var(--width-tile) minmax(0, 1fr);
     align-items: stretch;
   }
 
@@ -80,6 +74,13 @@
   .sidebar {
     background: var(--color-bg-subtle);
     border-inline-end: 1px solid var(--color-border);
+  }
+
+  .nav-label {
+    padding-inline: var(--space-2);
+    font: var(--type-caption);
+    font-weight: var(--weight-strong);
+    color: var(--color-fg-subtle);
   }
 
   .sidebar-inner {

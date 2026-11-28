@@ -68,7 +68,7 @@
   /* @group Color: surfaces */
   --color-bg: light-dark(var(--gray-50), var(--gray-1000)); /* App/page background */
   --color-bg-subtle: light-dark(var(--gray-100), var(--gray-950)); /* Sidebar, recessed areas, preview tiles */
-  --color-surface: light-dark(var(--gray-0), var(--gray-950)); /* Cards, inputs, panels, menus, dialogs */
+  --color-surface: light-dark(var(--gray-0), var(--gray-950)); /* Cards, inputs, menus, flyouts, windows */
   --color-surface-hover: light-dark(color-mix(in oklch, var(--gray-200) 55%, var(--gray-0)), var(--gray-900)); /* Hovered row or control */
   --color-surface-active: light-dark(var(--gray-200), var(--gray-800)); /* Pressed control, selected neutral item */
   /* @group Color: text */
@@ -95,7 +95,6 @@
   --color-warning-subtle: light-dark(oklch(0.97 0.035 85), oklch(0.31 0.05 75)); /* Warning tint */
   --color-info: light-dark(oklch(0.52 0.14 255), oklch(0.75 0.13 255)); /* Information */
   --color-info-subtle: light-dark(oklch(0.96 0.025 255), oklch(0.3 0.06 255)); /* Info tint */
-  --color-backdrop: light-dark(oklch(0.2 0 0 / 0.35), oklch(0 0 0 / 0.6)); /* Scrim behind dialogs */
   /* @group Color: file kinds */
   --color-kind-markdown: light-dark(oklch(0.58 0.17 255), oklch(0.76 0.13 255)); /* Markdown (.md) */
   --color-kind-excalidraw: light-dark(oklch(0.56 0.2 295), oklch(0.76 0.15 295)); /* Excalidraw (.excalidraw) */
@@ -127,7 +126,7 @@
   --type-ui: 400 0.875rem/1.25rem var(--font-sans); /* 14/20: default UI text, rows, controls, menus */
   --type-label: 500 0.875rem/1.25rem var(--font-sans); /* 14/20: labels, names, emphasized UI text */
   --type-body: 400 1rem/1.625rem var(--font-sans); /* 16/26: reading: rendered Markdown, form descriptions */
-  --type-heading: 600 1.25rem/1.75rem var(--font-sans); /* 20/28: dialog and panel titles, Markdown h2 */
+  --type-heading: 600 1.25rem/1.75rem var(--font-sans); /* 20/28: section titles, empty states, Markdown h2 */
   --type-title: 750 1.625rem/2rem var(--font-display); /* 26/32: page titles: folder and file names */
   --type-display: 750 2.125rem/2.5rem var(--font-display); /* 34/40: public pages: form title, share landing, empty states */
   --type-code: 400 0.8125rem/1.25rem var(--font-mono); /* 13/20: code, paths, IDs (mono reads larger) */
@@ -139,31 +138,30 @@
   --space-2: 8px; /* Default gap in a row; row and small-control padding */
   --space-3: 12px; /* Control padding; gap between label, input and hint */
   --space-4: 16px; /* Card padding; gap between cards */
-  --space-6: 24px; /* Panel and dialog padding; gap between groups */
+  --space-6: 24px; /* Panel padding; gap between groups */
   --space-8: 32px; /* Page gutter */
   --space-12: 48px; /* Gap between page sections */
 
   /* @group Radius: one radius for everything, a smaller one for what sits inside it (8 − 4 padding = 4) */
-  --radius: 8px; /* Everything: buttons, inputs, rows, cards, menus, popovers, tooltips, dialogs, windows, islands, graph nodes */
+  --radius: 8px; /* Everything: buttons, inputs, rows, cards, menus, flyouts, tooltips, windows, islands, graph nodes */
   --radius-sm: 4px; /* Small parts and things nested in a padded surface: checkbox, tag, kbd, menu items, tools in an island */
   --radius-full: 9999px; /* Only things that are round: avatars, switches, radios, count badges, dots, progress */
 
   /* @group Elevation */
   --shadow-sm: 0 1px 0 var(--color-edge); /* Controls at rest */
   --shadow-md: 0 2px 0 var(--color-edge); /* Cards */
-  --shadow-lg: 0 3px 0 var(--color-edge), 0 16px 40px -12px oklch(0.2 0.04 300 / 0.28); /* Menus, popovers, dialogs, toasts */
+  --shadow-lg: 0 3px 0 var(--color-edge), 0 16px 40px -12px oklch(0.2 0.04 300 / 0.28); /* Menus, flyouts, windows, toasts */
   --shadow-press: inset 0 -2px 0 oklch(0 0 0 / 0.18), inset 0 1px 0 oklch(1 0 0 / 0.18); /* Bevel on solid buttons */
 
   /* @group Motion */
   --duration-fast: 120ms; /* Hover, press, color changes */
-  --duration-slow: 220ms; /* Popups, drawers, larger movement */
+  --duration-slow: 220ms; /* Popups, windows, larger movement */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1); /* Default */
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); /* Press release, toggles */
 
   /* @group Layering */
   --z-sticky: 10; /* Sticky headers and toolbars */
-  --z-popover: 50; /* Menus, popovers, tooltips */
-  --z-dialog: 100; /* Dialogs and drawers */
+  --z-popover: 50; /* Menus, flyouts, tooltips */
   --z-toast: 200; /* Toasts */
 
   /* @group Sizing */
@@ -175,8 +173,7 @@
   --icon-tool: 18px; /* Line glyphs (lib/icons) in canvas tools: a step under the filled glyphs so they read the same size */
   /* @group Layout widths */
   --width-tile: 15rem; /* Min width of a tile: icon + name + meta side by side */
-  --width-panel: 20rem; /* Side panels and drawers: comments, preview, details */
-  --width-form: 28rem; /* Single-column forms, auth card, small dialogs */
-  --width-reading: 42rem; /* Reading measure: Markdown, form fill, wide drawers and dialogs */
-  --sidebar-width: 256px; /* App sidebar */
+  --width-panel: 20rem; /* Side panels: preview pane, settings nav, editor demos */
+  --width-form: 28rem; /* Single-column forms, auth card, toasts */
+  --width-reading: 42rem; /* Reading measure: Markdown, reading-width sheets, the palette */
 }

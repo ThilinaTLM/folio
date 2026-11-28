@@ -12,7 +12,7 @@
   const easings = withPrefix(semanticTokens, '--ease-');
   const controls = withPrefix(semanticTokens, '--control-');
   const icons = withPrefix(semanticTokens, '--icon-');
-  const widths = withPrefix(semanticTokens, '--width-', '--sidebar-width');
+  const widths = withPrefix(semanticTokens, '--width-');
   const layers = withPrefix(semanticTokens, '--z-');
 
   let values = $state<Record<string, string>>({});

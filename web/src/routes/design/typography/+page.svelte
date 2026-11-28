@@ -107,6 +107,34 @@
   </div>
 </Section>
 
+<Section
+  id="prose"
+  title="Prose"
+  description="Rendered Markdown: add class=&quot;prose&quot; to the container and its plain HTML children pick up the type scale, at the reading measure. Used by the Markdown viewer and public file pages."
+>
+  <div class="prose">
+    <h1>Q3 review</h1>
+    <p>
+      Shipped the <a href="/design/typography">canvas</a>, moved sharing into flyouts, and cut the
+      component kit to what the app uses. Inline <code>code</code> sits on the subtle surface.
+    </p>
+    <h2>Highlights</h2>
+    <ul>
+      <li>Folder graph fills the window</li>
+      <li>Everything else opens in floating windows</li>
+    </ul>
+    <blockquote>Quiet chrome, loud content.</blockquote>
+    <pre><code>pnpm --filter web dev</code></pre>
+    <table>
+      <thead><tr><th>Kind</th><th>Files</th></tr></thead>
+      <tbody>
+        <tr><td>Markdown</td><td>42</td></tr>
+        <tr><td>Sheet</td><td>7</td></tr>
+      </tbody>
+    </table>
+  </div>
+</Section>
+
 <style>
   code {
     font: var(--type-code);

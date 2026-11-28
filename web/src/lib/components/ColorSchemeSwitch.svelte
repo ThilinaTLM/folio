@@ -1,17 +1,10 @@
-<!--
-  Color scheme picker. Default: a System / Light / Dark segmented control (settings, docs).
-  `compact`: one icon button that cycles System -> Light -> Dark, for toolbars; its tooltip names the current choice.
--->
+<!-- Color scheme picker: a System / Light / Dark segmented control (public pages, docs). -->
 <script lang="ts">
   import { Monitor, Moon, Sun } from '#lib/icons/index.ts';
   import { usePreference } from '@ui-sdk/svelte/preferences';
   import { colorScheme } from '#lib/preferences.ts';
   import type { ColorSchemeValue } from '@ui-sdk/core';
-  import IconButton from './IconButton.svelte';
   import SegmentedControl from './SegmentedControl.svelte';
-  import Tooltip from './Tooltip.svelte';
-
-  let { compact = false }: { compact?: boolean } = $props();
 
   const state = usePreference(colorScheme);
   const options = [
@@ -20,31 +13,15 @@
     { value: 'dark', label: 'Dark', icon: Moon },
   ];
 
-  const current = $derived(options.find((o) => o.value === state.current.value) ?? options[0]);
-  const next = $derived(options[(options.indexOf(current) + 1) % options.length]);
-
   function choose(value: string | null) {
     if (value) colorScheme.set(value as ColorSchemeValue, { reason: 'press' });
   }
 </script>
 
-{#if compact}
-  <Tooltip text="Color scheme: {current.label}. Switch to {next.label}">
-    {#snippet child(props)}
-      <IconButton
-        {...props}
-        icon={current.icon}
-        label="Color scheme: {current.label}. Switch to {next.label}"
-        onclick={() => choose(next.value)}
-      />
-    {/snippet}
-  </Tooltip>
-{:else}
-  <SegmentedControl
-    aria-label="Color scheme"
-    size="sm"
-    {options}
-    value={state.current.value}
-    onValueChange={choose}
-  />
-{/if}
+<SegmentedControl
+  aria-label="Color scheme"
+  size="sm"
+  {options}
+  value={state.current.value}
+  onValueChange={choose}
+/>

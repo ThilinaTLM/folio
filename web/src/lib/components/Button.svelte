@@ -4,17 +4,15 @@
   import type { ComponentProps, Snippet } from 'svelte';
   import Icon, { type IconGlyph } from './Icon.svelte';
 
-  type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-solid';
+  type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
   type Common = Omit<ComponentProps<typeof UiButton>, 'children' | 'render' | 'onclick'> & {
     /** Any return value is fine; a returned promise shows the loading state. */
     onclick?: (event: MouseEvent) => unknown;
-    /** One primary per view. `danger` is the tinted destructive button; `danger-solid` is for confirmation dialogs. */
+    /** One primary per view. `danger` is the tinted destructive button. */
     variant?: Variant;
     size?: 'sm' | 'md';
     /** Leading icon. */
     icon?: IconGlyph;
-    /** Trailing icon. */
-    iconEnd?: IconGlyph;
     /** Static loading state: shows a spinner and ignores presses. Async onclick handlers show it automatically. */
     loading?: boolean;
     /** Native button type. Defaults to 'button' (never submits by accident); use 'submit' for the form's primary action. Ignored when `href` is set. */
@@ -34,7 +32,6 @@
     variant = 'secondary',
     size = 'md',
     icon,
-    iconEnd,
     iconOnly = false,
     loading = false,
     href,
@@ -61,7 +58,6 @@
   <span data-slot="button-content">
     {#if icon}<Icon {icon} size="sm" />{/if}
     {#if !iconOnly}{@render children?.()}{/if}
-    {#if iconEnd && !iconOnly}<Icon icon={iconEnd} size="sm" />{/if}
   </span>
 {/snippet}
 

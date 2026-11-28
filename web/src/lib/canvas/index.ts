@@ -9,7 +9,6 @@ export { default as Island } from './Island.svelte';
 export { stage, slots, tipSide, type Slot } from './stage.svelte.ts';
 // Surfaces
 export { default as Pod } from './Pod.svelte';
-export { default as Panel } from './Panel.svelte';
 export { default as Sheet, useWindow, type WindowHandle } from './Sheet.svelte';
 export { default as Windows } from './Windows.svelte';
 export { wm, type Win, type WinState } from './wm.svelte.ts';

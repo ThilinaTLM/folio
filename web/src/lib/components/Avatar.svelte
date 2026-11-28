@@ -23,16 +23,14 @@
 </script>
 
 <script lang="ts">
-  import { Avatar as UiAvatar, AvatarFallback, AvatarImage } from '@ui-sdk/svelte/avatar';
+  import { Avatar as UiAvatar, AvatarFallback } from '@ui-sdk/svelte/avatar';
 
   let {
     name,
-    src,
     size = 'md',
   }: {
     /** Full name: used for initials, the color and the accessible name. */
     name: string;
-    src?: string;
     size?: 'sm' | 'md' | 'lg';
   } = $props();
 </script>
@@ -42,7 +40,6 @@
   style="--avatar-color: var(--color-folder-{avatarColor(name)})"
   title={name}
 >
-  {#if src}<AvatarImage {src} alt={name} />{/if}
   <AvatarFallback>
     <span aria-hidden="true">{initials(name)}</span>
     <span class="visually-hidden">{name}</span>

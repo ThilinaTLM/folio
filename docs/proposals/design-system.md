@@ -52,7 +52,7 @@ Files and folders get a **custom icon set** (`FileIcon.svelte`, `FolderIcon.svel
 
 - **File = a sheet.** A rounded sheet with a folded top-right corner, filled with the kind color. The fold is a darker shade of the same color. A white, bold, geometric glyph sits in the lower part of the sheet. One glyph per kind: markdown `#`, excalidraw a scribble loop, drawio two connected nodes, sheet a 2 × 2 grid, html `</>`. Plain files use a neutral sheet, with a glyph for common types (image, PDF, video, audio, archive, text) or none.
 - **Folder = a pocket.** A back panel with a tab, and a front pocket with a soft curved lip. When the folder has items, a white sheet peeks out of the pocket. An empty folder shows no sheet. The pocket takes the folder color. An emoji, if set, sits on the pocket.
-- **Badges** in the bottom-right corner, with a ring in the background color: *shared* (link), *pinned*.
+- **Badges** in the bottom-right corner, with a ring in the background color: _shared_ (link), _pinned_.
 - At 16 px the glyph is simplified (thicker, fewer strokes), so icons stay crisp in trees and rows.
 
 ## Token architecture
@@ -68,9 +68,15 @@ flowchart LR
 Re-branding means changing the primitive layer (and a few semantic mappings, fonts and radii values). Components do not change.
 
 ```css
-:root { color-scheme: light dark; }
-:root[data-color-scheme="light"] { color-scheme: light; }
-:root[data-color-scheme="dark"]  { color-scheme: dark; }
+:root {
+  color-scheme: light dark;
+}
+:root[data-color-scheme='light'] {
+  color-scheme: light;
+}
+:root[data-color-scheme='dark'] {
+  color-scheme: dark;
+}
 
 :root {
   --color-bg: light-dark(var(--gray-0), var(--gray-950));
@@ -82,10 +88,10 @@ Re-branding means changing the primitive layer (and a few semantic mappings, fon
 
 Raw palette. The values come from the Playful direction ([Brand direction](#brand-direction)).
 
-| Token | Steps |
-|---|---|
-| `--gray-*` | `0`, `50`, `100`, `200` … `900`, `950`, `1000` |
-| `--accent-*` | `50`, `100` … `900`, `950` |
+| Token        | Steps                                          |
+| ------------ | ---------------------------------------------- |
+| `--gray-*`   | `0`, `50`, `100`, `200` … `900`, `950`, `1000` |
+| `--accent-*` | `50`, `100` … `900`, `950`                     |
 
 Status colors (danger, success, warning, info), file-kind and folder colors are set directly in the semantic layer with `oklch()` values. Each has only one or two uses, so a full 11-step palette for each would be unused weight. Add a palette only when a hue needs several steps.
 
@@ -95,30 +101,29 @@ Semantic tokens for type, space, radius, size, elevation, motion and layering ar
 
 **Color**
 
-| Token | Use |
-|---|---|
-| `--color-bg` | App background |
-| `--color-bg-subtle` | Banded areas, quiet nodes |
-| `--color-surface` | Cards, inputs, menus, popovers, dialogs (lifted by `--shadow-lg`, not by a lighter fill) |
-| `--color-surface-hover` | Hover fill |
-| `--color-surface-active` | Pressed / selected fill |
-| `--color-fg` | Primary text |
-| `--color-fg-muted` | Secondary text |
-| `--color-fg-subtle` | Meta, placeholders, hints (4.5:1 on `--color-bg` and `--color-surface`) |
-| `--color-border` | Default border |
-| `--color-border-strong` | Input borders, emphasis |
-| `--color-accent` | Primary buttons, selection |
-| `--color-accent-hover` | Hover state of accent |
-| `--color-accent-fg` | Text on `--color-accent` |
-| `--color-accent-subtle` | Tinted accent background |
-| `--color-accent-text` | Accent-colored text and links |
-| `--color-focus` | Focus ring |
-| `--color-danger`, `--color-danger-subtle` | Errors, destructive actions |
-| `--color-success`, `--color-success-subtle` | Success |
-| `--color-warning`, `--color-warning-subtle` | Warnings |
-| `--color-info`, `--color-info-subtle` | Info |
-| `--color-backdrop` | Dialog overlay |
-| `--color-kind-markdown`, `--color-kind-excalidraw`, `--color-kind-drawio`, `--color-kind-sheet`, `--color-kind-html`, `--color-kind-file` | File-kind colors |
+| Token                                                                                                                                     | Use                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `--color-bg`                                                                                                                              | App background                                                                           |
+| `--color-bg-subtle`                                                                                                                       | Banded areas, quiet nodes                                                                |
+| `--color-surface`                                                                                                                         | Cards, inputs, menus, popovers, dialogs (lifted by `--shadow-lg`, not by a lighter fill) |
+| `--color-surface-hover`                                                                                                                   | Hover fill                                                                               |
+| `--color-surface-active`                                                                                                                  | Pressed / selected fill                                                                  |
+| `--color-fg`                                                                                                                              | Primary text                                                                             |
+| `--color-fg-muted`                                                                                                                        | Secondary text                                                                           |
+| `--color-fg-subtle`                                                                                                                       | Meta, placeholders, hints (4.5:1 on `--color-bg` and `--color-surface`)                  |
+| `--color-border`                                                                                                                          | Default border                                                                           |
+| `--color-border-strong`                                                                                                                   | Input borders, emphasis                                                                  |
+| `--color-accent`                                                                                                                          | Primary buttons, selection                                                               |
+| `--color-accent-hover`                                                                                                                    | Hover state of accent                                                                    |
+| `--color-accent-fg`                                                                                                                       | Text on `--color-accent`                                                                 |
+| `--color-accent-subtle`                                                                                                                   | Tinted accent background                                                                 |
+| `--color-accent-text`                                                                                                                     | Accent-colored text and links                                                            |
+| `--color-focus`                                                                                                                           | Focus ring                                                                               |
+| `--color-danger`, `--color-danger-subtle`                                                                                                 | Errors, destructive actions                                                              |
+| `--color-success`, `--color-success-subtle`                                                                                               | Success                                                                                  |
+| `--color-warning`, `--color-warning-subtle`                                                                                               | Warnings                                                                                 |
+| `--color-info`, `--color-info-subtle`                                                                                                     | Info                                                                                     |
+| `--color-kind-markdown`, `--color-kind-excalidraw`, `--color-kind-drawio`, `--color-kind-sheet`, `--color-kind-html`, `--color-kind-file` | File-kind colors                                                                         |
 
 ## Token set
 
@@ -135,18 +140,18 @@ Rules for everyone writing CSS:
 
 Eight styles, applied as `font: var(--type-*)`. Add `letter-spacing: var(--tracking-display)` with `title` and `display`. The root font size is the browser default, so rem scales with user settings.
 
-| Style | Size / line | Use |
-|---|---|---|
-| `--type-caption` | 12 / 16 | Meta, timestamps, badges, hints |
-| `--type-ui` | 14 / 20 | **Default** UI text: rows, controls, menus |
-| `--type-label` | 14 / 20, 500 | Labels, names, emphasized UI text |
-| `--type-body` | 16 / 26 | Reading only: rendered Markdown |
-| `--type-heading` | 20 / 28, 600 | Dialog and panel titles, Markdown h2 |
-| `--type-title` | 26 / 32, display face | Page titles: folder and file names |
-| `--type-display` | 34 / 40, display face | Public pages: share landing, empty states |
-| `--type-code` | 13 / 20, mono | Code, paths, IDs |
+| Style            | Size / line           | Use                                        |
+| ---------------- | --------------------- | ------------------------------------------ |
+| `--type-caption` | 12 / 16               | Meta, timestamps, badges, hints            |
+| `--type-ui`      | 14 / 20               | **Default** UI text: rows, controls, menus |
+| `--type-label`   | 14 / 20, 500          | Labels, names, emphasized UI text          |
+| `--type-body`    | 16 / 26               | Reading only: rendered Markdown            |
+| `--type-heading` | 20 / 28, 600          | Dialog and panel titles, Markdown h2       |
+| `--type-title`   | 26 / 32, display face | Page titles: folder and file names         |
+| `--type-display` | 34 / 40, display face | Public pages: share landing, empty states  |
+| `--type-code`    | 13 / 20, mono         | Code, paths, IDs                           |
 
-**Weight.** `--weight-strong` (600) is the only allowed weight modifier. Write `font: var(--type-caption); font-weight: var(--weight-strong);`. Use it for section labels (`SectionLabel`), table header cells, the password-strength emphasis, and `<strong>` (set once in `base.css`). Do not write numeric weights anywhere else.
+**Weight.** `--weight-strong` (600) is the only allowed weight modifier. Write `font: var(--type-caption); font-weight: var(--weight-strong);`. Use it for section labels, table header cells, the password-strength emphasis, and `<strong>` (set once in `base.css`). Do not write numeric weights anywhere else.
 
 Families: `--font-display` (Bricolage Grotesque, titles and the wordmark only), `--font-sans` (Geist, everything else), `--font-mono` (Geist Mono, paths, IDs, sizes, code). A family token may be used alone, for inline code that inherits its size.
 
@@ -156,34 +161,34 @@ Families: `--font-display` (Bricolage Grotesque, titles and the wordmark only), 
 
 Seven steps on a 4 px grid.
 
-| Token | px | Use |
-|---|---|---|
-| `--space-1` | 4 | Icon to text in tight chips; menu and list container padding |
-| `--space-2` | 8 | Default gap in a row; row and small-control padding |
-| `--space-3` | 12 | Control padding; gap between label, input and hint |
-| `--space-4` | 16 | Card padding; gap between cards |
-| `--space-6` | 24 | Panel and dialog padding; gap between groups |
-| `--space-8` | 32 | Page gutter |
-| `--space-12` | 48 | Gap between page sections |
+| Token        | px  | Use                                                          |
+| ------------ | --- | ------------------------------------------------------------ |
+| `--space-1`  | 4   | Icon to text in tight chips; menu and list container padding |
+| `--space-2`  | 8   | Default gap in a row; row and small-control padding          |
+| `--space-3`  | 12  | Control padding; gap between label, input and hint           |
+| `--space-4`  | 16  | Card padding; gap between cards                              |
+| `--space-6`  | 24  | Panel and dialog padding; gap between groups                 |
+| `--space-8`  | 32  | Page gutter                                                  |
+| `--space-12` | 48  | Gap between page sections                                    |
 
 ### Radius
 
-| Token | px | Use |
-|---|---|---|
-| `--radius` | 8 | Everything: controls, rows, cards, menus, popovers, tooltips, dialogs, windows, islands, graph nodes |
-| `--radius-sm` | 4 | Small parts (checkbox, tag, kbd) and things nested in a padded surface (menu items, tools in an island) |
-| `--radius-full` | round | Only round things: avatars, switches, radios, count badges, dots, progress |
+| Token           | px    | Use                                                                                                     |
+| --------------- | ----- | ------------------------------------------------------------------------------------------------------- |
+| `--radius`      | 8     | Everything: controls, rows, cards, menus, popovers, tooltips, dialogs, windows, islands, graph nodes    |
+| `--radius-sm`   | 4     | Small parts (checkbox, tag, kbd) and things nested in a padded surface (menu items, tools in an island) |
+| `--radius-full` | round | Only round things: avatars, switches, radios, count badges, dots, progress                              |
 
 Nested radius = outer radius minus the padding between: an 8 px surface with 4 px padding holds 4 px rows. Nothing nests deeper than that.
 
 ### Size
 
-| Token | px | Use |
-|---|---|---|
-| `--control-sm` | 28 | Dense: toolbars, table cells, inline actions |
-| `--control-md` | 36 | Default: buttons, inputs, and list rows |
-| `--icon-sm` | 16 | Icons in controls and rows |
-| `--icon-md` | 20 | Standalone icons: headers, empty states |
+| Token          | px  | Use                                          |
+| -------------- | --- | -------------------------------------------- |
+| `--control-sm` | 28  | Dense: toolbars, table cells, inline actions |
+| `--control-md` | 36  | Default: buttons, inputs, and list rows      |
+| `--icon-sm`    | 16  | Icons in controls and rows                   |
+| `--icon-md`    | 20  | Standalone icons: headers, empty states      |
 
 There is no large control. Components take `size="sm" | "md"`.
 
@@ -191,32 +196,31 @@ There is no large control. Components take `size="sm" | "md"`.
 
 Every width in app code maps to one of these. Consistency beats pixel-perfect: a panel that was 22 rem becomes `--width-panel`. A raw width is allowed only for intrinsic geometry (switch track, kbd, visually-hidden 1 px, chart columns, spreadsheet columns) and carries a comment.
 
-| Token | Value | Use |
-|---|---|---|
-| `--width-tile` | 15rem | Min width of a grid tile (files, folders, cards); narrow select filters; section nav column |
-| `--width-panel` | 20 rem | Side panels and default drawers: preview pane; min width of a flexible field |
-| `--width-form` | 28 rem | Single-column forms, auth card, small dialogs (`Dialog size="sm"`), toasts, popovers |
-| `--width-reading` | 42 rem | Reading measure: Markdown, wide drawers (`Drawer size="reading"`), large dialogs (`Dialog size="lg"`), the palette |
-| `--sidebar-width` | 256 px | App sidebar |
+| Token             | Value  | Use                                                                                         |
+| ----------------- | ------ | ------------------------------------------------------------------------------------------- |
+| `--width-tile`    | 15rem  | Min width of a grid tile (files, folders, cards); narrow select filters; section nav column |
+| `--width-panel`   | 20 rem | Side panels: preview pane; min width of a flexible field                                    |
+| `--width-form`    | 28 rem | Single-column forms, auth card, toasts                                                      |
+| `--width-reading` | 42 rem | Reading measure: Markdown, reading-width sheets, the palette                                |
 
 Dialogs have two sizes, `sm` (`--width-form`, default; `md` is a backward-compatible alias) and `lg` (`--width-reading`). Drawers take `size="panel" | "reading"`.
 
 ### Elevation and motion
 
-| Token | Use |
-|---|---|
-| `--shadow-sm` | Controls at rest |
-| `--shadow-md` | Cards |
-| `--shadow-lg` | Menus, popovers, dialogs, toasts |
-| `--shadow-press` | Bevel on solid buttons |
-| `--duration-fast` (120 ms) | Hover, press, color changes |
+| Token                      | Use                              |
+| -------------------------- | -------------------------------- |
+| `--shadow-sm`              | Controls at rest                 |
+| `--shadow-md`              | Cards                            |
+| `--shadow-lg`              | Menus, popovers, dialogs, toasts |
+| `--shadow-press`           | Bevel on solid buttons           |
+| `--duration-fast` (120 ms) | Hover, press, color changes      |
 | `--duration-slow` (220 ms) | Popups, drawers, larger movement |
-| `--ease-standard` | Default easing |
-| `--ease-spring` | Press release, toggles |
+| `--ease-standard`          | Default easing                   |
+| `--ease-spring`            | Press release, toggles           |
 
 ### Layering
 
-`--z-sticky` (10, sticky headers and toolbars), `--z-popover` (50, menus, popovers, tooltips), `--z-dialog` (100, dialogs and drawers), `--z-toast` (200).
+`--z-sticky` (10, sticky headers and toolbars), `--z-popover` (50, menus, flyouts, tooltips), `--z-toast` (200). Windows stack inside the canvas by their own order.
 
 ## Styling ui-sdk parts
 
@@ -231,7 +235,7 @@ ui-sdk components (`@ui-sdk/svelte`, built on `@ui-sdk/core`) are unstyled. They
 @layer ui-sdk, base, components, utilities;
 
 @layer components {
-  [data-slot="button"] {
+  [data-slot='button'] {
     height: var(--control-md);
     padding-inline: var(--space-3);
     border-radius: var(--radius);
@@ -239,8 +243,12 @@ ui-sdk components (`@ui-sdk/svelte`, built on `@ui-sdk/core`) are unstyled. They
     color: var(--color-accent-fg);
     transition: background var(--duration-fast) var(--ease-standard);
   }
-  [data-slot="button"]:hover { background: var(--color-accent-hover); }
-  [data-slot="button"][data-disabled] { opacity: .5; }
+  [data-slot='button']:hover {
+    background: var(--color-accent-hover);
+  }
+  [data-slot='button'][data-disabled] {
+    opacity: 0.5;
+  }
 }
 ```
 
@@ -252,14 +260,14 @@ The app CSP forbids inline styles without a nonce. Use Vite `html.cspNonce` (and
 
 Each kind has a color token and an icon. Icons are inline SVG, 16 and 20 px, using `currentColor`. The color marks the icon and a subtle tint behind it.
 
-| Kind | Color token | Icon idea |
-|---|---|---|
-| `markdown` | `--color-kind-markdown` | Page with text lines |
-| `excalidraw` | `--color-kind-excalidraw` | Pencil on a shape |
-| `drawio` | `--color-kind-drawio` | Connected boxes |
-| `sheet` | `--color-kind-sheet` | Grid |
-| `html` | `--color-kind-html` | Angle brackets |
-| `file` | `--color-kind-file` | Plain page |
+| Kind         | Color token               | Icon idea            |
+| ------------ | ------------------------- | -------------------- |
+| `markdown`   | `--color-kind-markdown`   | Page with text lines |
+| `excalidraw` | `--color-kind-excalidraw` | Pencil on a shape    |
+| `drawio`     | `--color-kind-drawio`     | Connected boxes      |
+| `sheet`      | `--color-kind-sheet`      | Grid                 |
+| `html`       | `--color-kind-html`       | Angle brackets       |
+| `file`       | `--color-kind-file`       | Plain page           |
 
 See [file-kinds.md](file-kinds.md) for what each kind is.
 
@@ -267,26 +275,26 @@ See [file-kinds.md](file-kinds.md) for what each kind is.
 
 Folders are first-class ([folders.md](folders.md)). A folder icon has a color and an optional emoji.
 
-| Token | Use |
-|---|---|
-| `--color-folder` | Default folder color |
+| Token                                                                 | Use                                                                                           |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `--color-folder`                                                      | Default folder color                                                                          |
 | `--color-folder-{gray,red,orange,yellow,green,teal,blue,purple,pink}` | User-chosen folder colors (`light-dark()`, AA against `--color-surface` for the icon outline) |
 
 ## Overview pages
 
 Routes under `/design` in `web/`. They are the living documentation and the review surface for the brand.
 
-| Route | Shows |
-|---|---|
-| `/design` | Overview: principles, links to the pages below, the color scheme switcher |
-| `/design/brand` | Logo, name, voice, the chosen direction |
-| `/design/color` | Primitive ramps and semantic tokens, in light and dark, with contrast values |
-| `/design/typography` | The eight type styles as a specimen (token, size, use, live sample) and the three families |
-| `/design/spacing` | The seven spacing steps with their roles, radii and the nesting rule (live), shadows, motion, control and icon sizes |
-| `/design/components` | Core ui-sdk components, styled, with all states |
-| `/design/kinds` | Icons: file kind colors and icons, folder colors (with and without an emoji), and every UI glyph |
-| `/design/patterns` | Composed screens |
-| `/design/canvas` | The canvas kit: islands, pods (incl. the vertical dock), tools, panels, sheets and window glyphs, the graph |
+| Route                | Shows                                                                                                                |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `/design`            | Overview: principles, links to the pages below, the color scheme switcher                                            |
+| `/design/brand`      | Logo, name, voice, the chosen direction                                                                              |
+| `/design/color`      | Primitive ramps and semantic tokens, in light and dark, with contrast values                                         |
+| `/design/typography` | The eight type styles as a specimen (token, size, use, live sample) and the three families                           |
+| `/design/spacing`    | The seven spacing steps with their roles, radii and the nesting rule (live), shadows, motion, control and icon sizes |
+| `/design/components` | Core ui-sdk components, styled, with all states                                                                      |
+| `/design/kinds`      | Icons: file kind colors and icons, folder colors (with and without an emoji), and every UI glyph                     |
+| `/design/patterns`   | Composed screens                                                                                                     |
+| `/design/canvas`     | The canvas kit: islands, pods (incl. the vertical dock), tools, panels, sheets and window glyphs, the graph          |
 
 ## Accessibility
 
@@ -301,16 +309,16 @@ Routes under `/design` in `web/`. They are the living documentation and the revi
 
 Folio is a stack of colorful sheets. The UI is friendly and bright, so guests who open a share link feel welcome. User content stays the focus: the chrome uses cream and plum neutrals, and strong color goes to the accent, file kinds and folders.
 
-| Aspect | Choice |
-|---|---|
-| Neutrals | Cream (light) and plum-tinted grays (dark) |
-| Accent | Coral pink (`--accent-*`, hue ≈ 15 in oklch) |
+| Aspect       | Choice                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------ |
+| Neutrals     | Cream (light) and plum-tinted grays (dark)                                                       |
+| Accent       | Coral pink (`--accent-*`, hue ≈ 15 in oklch)                                                     |
 | Display font | Bricolage Grotesque, weight ≈ 750, tracking −0.03em (`@fontsource-variable/bricolage-grotesque`) |
-| UI font | Geist (`@fontsource-variable/geist`) |
-| Code font | Geist Mono, variable (`@fontsource-variable/geist-mono`) |
-| Radius | 6 / 10 / 14 px (`sm` / `md` / `lg`) |
-| Shadows | Offset "sticker" shadows (a hard 1–3 px drop; menus and dialogs add a soft blur) |
-| Wordmark | Lowercase `folio` in the display font, weight 800 |
-| Logo mark | Three stacked, rotated rounded sheets: accent on top, then markdown blue and sheet green |
+| UI font      | Geist (`@fontsource-variable/geist`)                                                             |
+| Code font    | Geist Mono, variable (`@fontsource-variable/geist-mono`)                                         |
+| Radius       | 6 / 10 / 14 px (`sm` / `md` / `lg`)                                                              |
+| Shadows      | Offset "sticker" shadows (a hard 1–3 px drop; menus and dialogs add a soft blur)                 |
+| Wordmark     | Lowercase `folio` in the display font, weight 800                                                |
+| Logo mark    | Three stacked, rotated rounded sheets: accent on top, then markdown blue and sheet green         |
 
 **Keeping it calm.** Excalidraw scenes, HTML reports and similar content are already colorful. Viewers sit on plain `--color-surface` with no tint, and saturated chrome color is limited to small areas: icons, chips, the primary button and the selection.

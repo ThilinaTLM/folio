@@ -27,7 +27,6 @@
     Confirm,
     Flyout,
     InlineName,
-    Panel,
     Places,
     Pod,
     Tool,
@@ -237,20 +236,6 @@
   <span class="sep"></span>
   <Tool … />
 </Pod>`)}
-    </div>
-    <div class="cell">
-      <h3>Panel</h3>
-      <div class="stage">
-        <Panel title="README" onclose={() => {}}>
-          {#snippet glyph()}<Icon icon={FileText} size="sm" />{/snippet}
-          <p class="panel-text">
-            A titled floating card for a note, a peek or a small form. Taller content scrolls
-            inside.
-          </p>
-        </Panel>
-      </div>
-      {@render code(`<Panel title="README" onclose={…}>…</Panel>
-<Panel title="Details" width="panel">…</Panel>`)}
     </div>
   </div>
 </Section>
@@ -772,10 +757,6 @@
       var(--color-bg-subtle);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-  }
-  .panel-text {
-    font: var(--type-ui);
-    color: var(--color-fg-muted);
   }
   .tools {
     display: flex;

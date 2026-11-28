@@ -16,7 +16,7 @@
     icon: IconGlyph;
     /** Required: icon-only buttons have no visible text. It becomes the aria-label. */
     label: string;
-    variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-solid';
+    variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
     size?: 'sm' | 'md';
     loading?: boolean;
     href?: string;
