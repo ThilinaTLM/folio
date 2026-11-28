@@ -82,7 +82,7 @@
     <pre>{value.slice(0, 2000)}</pre>
   </div>
 {:else}
-  <div class="frame" data-editing={editing ? '' : undefined}>
+  <div class="frame" data-fill-window data-editing={editing ? '' : undefined}>
     <div
       class="host"
       bind:this={host}

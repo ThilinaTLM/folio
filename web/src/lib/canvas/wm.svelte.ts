@@ -102,7 +102,12 @@ class WindowManager {
           (x): x is { w: Win; t: Extract<Target, { type: 'window' }> } => x.t?.type === 'window',
         )
         .map(({ w, t }) => ({ ...w, key: t.key, origin: null }));
-      this.#z = Math.max(1, ...this.windows.map((w) => w.z)) + 1;
+      // Stored z values can collide or be stale: renumber them in stacking order, and focus the top window
+      // (not minimised), so a window that was in front before the reload is still the one in front and focused.
+      [...this.windows].sort((a, b) => a.z - b.z).forEach((w, i) => (w.z = i + 1));
+      this.#z = this.windows.length + 1;
+      this.focused =
+        [...this.windows].filter((w) => !w.min).sort((a, b) => b.z - a.z)[0]?.id ?? null;
       this.#seq = this.windows.length;
     } catch {
       /* a corrupt entry just means no windows */

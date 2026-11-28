@@ -4,6 +4,7 @@
  * `<style>` elements without the nonce, but allows CSSOM (`el.style.cssText`, `setProperty`) and `<style nonce>`.
  * No `unsafe-inline`, no hashes: we move the styles into the allowed channels instead.
  */
+import { EditorView } from '@codemirror/view';
 
 /** The per-response nonce the Worker put into `<meta property="csp-nonce">` (empty in dev, where there is no CSP). */
 export function cspNonce(): string {
@@ -128,4 +129,10 @@ export async function withInlineStylesAllowed<T>(fn: () => Promise<T>): Promise<
       DOMParser.prototype.parseFromString = origParse;
     }
   }
+}
+
+/** CodeMirror's `<style>` gets the page nonce (no-op where there is no CSP, as in dev). */
+export function cspNonceExtension() {
+  const n = cspNonce();
+  return n ? EditorView.cspNonce.of(n) : [];
 }

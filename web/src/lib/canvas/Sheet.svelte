@@ -466,6 +466,10 @@
     overflow: auto;
     padding: var(--space-6) var(--space-8) var(--space-8);
   }
+  /* A viewer marked data-fill-window (a drawing) takes the whole body instead of a share of the viewport */
+  .body :global([data-fill-window]) {
+    height: 100%;
+  }
   .window[data-size='wide'] .body {
     padding: var(--space-4);
   }

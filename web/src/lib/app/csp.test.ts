@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { protectStyles } from './csp.ts';
 
 describe('protectStyles', () => {
@@ -33,5 +33,20 @@ describe('protectStyles', () => {
     expect(protectStyles(html)).toBe(html);
     const once = protectStyles('<b style="a:b">z</b>');
     expect(protectStyles(once)).toBe(once);
+  });
+});
+
+describe('cspNonceExtension', () => {
+  it('is an empty extension without a nonce, and the nonce facet with one', async () => {
+    const { EditorView } = await import('@codemirror/view');
+    const { EditorState } = await import('@codemirror/state');
+    const { cspNonceExtension } = await import('./csp.ts');
+    const meta = (content: string) => ({ querySelector: () => ({ content }) });
+    vi.stubGlobal('document', meta('__FOLIO_CSP_NONCE__')); // dev: the placeholder is not a nonce
+    expect(cspNonceExtension()).toEqual([]);
+    vi.stubGlobal('document', meta('abc123'));
+    const state = EditorState.create({ extensions: cspNonceExtension() });
+    expect(state.facet(EditorView.cspNonce)).toBe('abc123');
+    vi.unstubAllGlobals();
   });
 });

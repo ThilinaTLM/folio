@@ -132,8 +132,16 @@
     untrack(() => {
       editing = false;
       saveError = '';
-      if (edit && canEdit) begin();
+      wantsEdit = edit;
     });
+  });
+  // `?edit` (a new document) starts editing as soon as the content is here, once per file
+  let wantsEdit = $state(false);
+  $effect(() => {
+    if (wantsEdit && canEdit) {
+      wantsEdit = false;
+      untrack(begin);
+    }
   });
   $effect(() => {
     if (win?.focused ?? true) ui.currentFolderId = file.folderId;

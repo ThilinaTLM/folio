@@ -137,8 +137,14 @@
   };
 
   const contributed = $derived(contextActions());
+  /** Admin is only offered to admins. */
+  const visibleGlobals = $derived(
+    Object.fromEntries(
+      Object.entries(globals).filter(([id]) => id !== 'act:admin' || store.me?.role === 'admin'),
+    ),
+  );
   const actions: Record<string, Act> = $derived({
-    ...globals,
+    ...visibleGlobals,
     ...Object.fromEntries(contributed.map((a) => [a.id, a])),
   });
   const contextIds = $derived(contributed.map((a) => a.id));

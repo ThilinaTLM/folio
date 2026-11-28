@@ -26,6 +26,7 @@
   import { html } from '@codemirror/lang-html';
   import { yaml } from '@codemirror/lang-yaml';
   import { tags as t } from '@lezer/highlight';
+  import { cspNonceExtension } from '../csp.ts';
 
   let {
     value = $bindable(''),
@@ -168,6 +169,8 @@
           indentOnInput(),
           bracketMatching(),
           EditorView.lineWrapping,
+          // CodeMirror injects its own <style>; the strict CSP only lets it through with our nonce
+          cspNonceExtension(),
           EditorView.contentAttributes.of({ 'aria-label': label, 'aria-multiline': 'true' }),
           language === 'html'
             ? html()
