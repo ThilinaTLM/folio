@@ -11,8 +11,12 @@ dist
 target
 .terraform
 *.tfstate*
+.nerve
+!.nerve/skills
 
 # generated static assets (web/scripts/*-assets.mjs)
 web/static/drawio/
 web/static/excalidraw-assets/
 .dev.vars
+
+
