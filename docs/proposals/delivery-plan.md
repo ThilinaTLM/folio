@@ -5,7 +5,7 @@ Part of the [Folio proposals](README.md).
 | Phase | Scope | Exit criteria |
 |---|---|---|
 | **0. Design system** | pnpm workspace with `web/` (SvelteKit, adapter-static SPA, ui-sdk), `tokens.css`, self-hosted fonts, styled core ui-sdk components, `/design` overview pages, Playful brand ([design-system.md](design-system.md#brand-direction)), folder icon and folder-view pattern | pnpm monorepo; `web/` package; `tokens.css`; `/design` overview pages; styled core ui-sdk components; light/dark working |
-| **1. Skeleton** | Add `shared/`, `server/`, Terraform `infra/`, dev-only wrangler config, migration step, CI (lint, test, build, `terraform validate`) | `pnpm dev` runs locally; `terraform apply` deploys the SPA to the domain |
+| **1. Skeleton** | Add `shared/`, `server/`, `server/wrangler.jsonc`, migration step, CI (lint, test, build, migrate, `wrangler deploy`) | `pnpm dev` runs locally; `wrangler deploy` deploys the SPA to the domain |
 | **2. Core server** | Auth, folders ([folders.md](folders.md): metadata, pins, subtree trash), files (all kinds as raw content), trash, path resolution; the canvas folder graph with upload, download, drag and drop and context menus | A person can upload, organise and download files in the web UI |
 | **3. Sharing** | Shares API, public endpoints, signed `/raw` paths and user-content hostname, `/s/:token` read-only canvas and viewer for all kinds | A person uploads an artifact and hands a working link to someone else |
 | **4. Editors** | Markdown, Excalidraw (React island), draw.io, sheet grid, HTML source editing in the web UI | A person can make a small fix by hand |

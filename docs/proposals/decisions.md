@@ -12,7 +12,8 @@ Part of the [Folio proposals](README.md). There are no open questions.
 - **No versioning.** No revisions, history, diff or restore, and no `version`/`If-Match`. Writes are last-write-wins ([architecture.md](architecture.md#writes)).
 - **Domains:** `folio.tlmtech.dev` for the app, `folio-usercontent.tlmtech.dev` for user content.
 - **Cloud resources:** Folio has its own D1 database and R2 bucket, separate from Inkwell.
-- **Terraform state** lives in an R2 bucket used as an S3-compatible backend ([infrastructure.md](infrastructure.md)).
+- **Wrangler, not Terraform.** One `server/wrangler.jsonc` for local dev and deploy; `wrangler deploy` ships the Worker
+  and assets, secrets use `wrangler secret put` ([infrastructure.md](infrastructure.md)).
 - **D1 migrations** run with `wrangler d1 migrations apply --remote`. No custom runner ([infrastructure.md](infrastructure.md)).
 - **Canvas UI** ([canvas.md](canvas.md)): Recent, Shared links and Trash are always sheets; sheets use list or grid
   views, never tables; context menus wherever they mean something; drag and drop to move and upload; touch gestures;

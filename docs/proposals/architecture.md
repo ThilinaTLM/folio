@@ -27,8 +27,7 @@ A pnpm workspace. `web/` comes first, because the design system is built before 
 folio/
 ├── web/           SvelteKit (Svelte 5), adapter-static SPA, ui-sdk, plain CSS tokens   (phase 0)
 ├── shared/        TS package: kinds, Zod schemas (API DTOs), path utilities          (phase 1)
-├── server/        Cloudflare Worker: Hono, Drizzle (D1), R2. Bundled with esbuild      (phase 1)
-├── infra/         Terraform (Cloudflare provider v5): D1, R2, Worker, domain, cron     (phase 1)
+├── server/        Cloudflare Worker: Hono, Drizzle (D1), R2. wrangler.jsonc (dev+deploy) (phase 1)
 ├── docs/
 │   ├── proposals/
 │   └── brand/

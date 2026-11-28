@@ -29,4 +29,19 @@ Part of the [Folio proposals](README.md). HTML details: [file-kinds.md](file-kin
 
 ## Limits
 
-- Content limits: 25 MB per file and 100 MB per HTML bundle (configurable). Bundles larger than the Worker body limit use the per-asset upload flow ([api.md](api.md)).
+- **Size limits** are Worker `vars` in `server/wrangler.jsonc` ([infrastructure.md](infrastructure.md)), so changing one
+  is a config change and a deploy:
+
+  | Var | Default | Applies to |
+  |---|---|---|
+  | `MAX_FILE_BYTES` | 25 MiB | Every single blob: file content (create, save, public edit, copy) and each bundle asset |
+  | `MAX_BUNDLE_BYTES` | 100 MiB | Sum of `size` over a bundle manifest, checked at commit |
+  | `MAX_ZIP_UPLOAD_BYTES` | 20 MiB | The `application/zip` body for server-side unzip (the Worker has 128 MB of memory). Larger bundles use the per-asset flow ([api.md](api.md)) |
+
+- **Enforcement.** The Worker rejects a request whose `Content-Length` is over the limit before reading the body, and
+  counts bytes while streaming to R2 so a missing or false `Content-Length` cannot get past it; an over-limit stream
+  is aborted and the partial blob deleted. Unzip also checks each entry's uncompressed size and the running total
+  (zip-bomb guard). Over-limit requests fail with `413` and code `file_too_large` (or `bundle_too_large`), with
+  `details: { limit, size }`.
+- **The web UI checks first.** `GET /api/me` returns the limits; the SPA refuses over-limit files before uploading
+  (drop, picker, paste) and names the file and the limit in the error. The server check remains the authority.
