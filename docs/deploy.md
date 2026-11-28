@@ -53,6 +53,12 @@ pnpm dev
 with sample files (idempotent; `FOLIO_URL`, `FOLIO_EMAIL`, `FOLIO_PASSWORD` override the defaults).
 
 - Local D1 and R2 live in `server/.wrangler/state/` (gitignored). Delete the directory to start from scratch.
+- **`APP_ORIGIN` must be the origin people actually browse.** Invite accept URLs (`<APP_ORIGIN>/invite/<token>`), the
+  CSRF `Origin` check and the `Secure` cookie flag all derive from it. With `pnpm dev` that is Vite
+  (`http://localhost:5173`). To test the built SPA served by the Worker itself, open `http://localhost:8787` and set
+  `APP_ORIGIN=http://localhost:8787` in `server/.dev.vars` (leave `USERCONTENT_ORIGIN=http://127.0.0.1:8787`, which must
+  stay a different origin), then restart `wrangler dev`. Switch it back for normal dev. In production it is
+  `https://folio.tlmtech.dev`.
 - `server/.dev.vars` overrides `vars` in `wrangler.jsonc`: `APP_ORIGIN=http://localhost:5173`,
   `USERCONTENT_ORIGIN=http://127.0.0.1:8787` (a different origin from the app, as in production).
 - `DEV_SKIP_HOST_CHECK=true` (dev only) turns off the user-content host check, because `wrangler dev` rewrites `Host` to

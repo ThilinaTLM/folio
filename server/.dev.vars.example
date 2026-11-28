@@ -1,5 +1,8 @@
 # Copy to .dev.vars (gitignored). In production use `wrangler secret put <NAME>` (docs/deploy.md).
 # Values here override `vars` in wrangler.jsonc for `wrangler dev`.
+# APP_ORIGIN must be the origin people actually browse: invite accept URLs, the CSRF Origin check and the Secure
+# cookie flag all derive from it. 5173 = the Vite dev server (pnpm dev). To test the Worker-served build
+# (pnpm --filter web build, then open http://localhost:8787), set APP_ORIGIN=http://localhost:8787 and restart wrangler.
 APP_ORIGIN=http://localhost:5173
 USERCONTENT_ORIGIN=http://127.0.0.1:8787
 SESSION_SECRET=change-me-dev-session-secret-0123456789abcdef

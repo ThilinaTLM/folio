@@ -155,7 +155,20 @@ describe('public endpoints', () => {
     expect((await pub.get(`/api/public/${s.token}/files/${theirs.id}/content`)).status).toBe(404);
     // expired
     const past = new Date(Date.now() - 60_000).toISOString();
-    const e = await share(c, shared.id, 'view', { expires_at: past });
+    const rejected = await c.post('/api/shares', { target_id: shared.id, expires_at: past });
+    expect(rejected.status).toBe(400);
+    expect(rejected.json.error.code).toBe('bad_request');
+    const e = await share(c, shared.id, 'view', {
+      expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+    });
+    const badPatch = await c.patch(`/api/shares/${e.share.id}`, { expires_at: past });
+    expect(badPatch.status).toBe(400);
+    expect((await pub.get(`/api/public/${e.token}`)).status).toBe(200);
+    expect((await c.patch(`/api/shares/${e.share.id}`, { expires_at: null })).status).toBe(200);
+    // time passes: expired links are 404 and drop out of the tree markers
+    await E.DB.prepare('UPDATE shares SET expires_at = ? WHERE id = ?')
+      .bind(past, e.share.id)
+      .run();
     expect((await pub.get(`/api/public/${e.token}`)).status).toBe(404);
     expect((await c.tree()).shares.some((m) => m.id === e.share.id)).toBe(false);
     const soon = await share(c, shared.id, 'view', {

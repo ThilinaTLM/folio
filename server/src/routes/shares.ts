@@ -13,10 +13,16 @@ import { Hono } from 'hono';
 import { files, folders, shares, type ShareRow } from '../db/schema.ts';
 import type { AppEnv } from '../env.ts';
 import { shareActive, shareDto } from '../lib/dto.ts';
-import { json, jsonBody, noContent, notFound, parseWith, queryOf } from '../lib/http.ts';
+import { err, json, jsonBody, noContent, notFound, parseWith, queryOf } from '../lib/http.ts';
 import { requireUser } from '../lib/session.ts';
 import { commit } from '../lib/tree.ts';
 import { b64urlEncode, nowIso, randomBytes, sha256Hex } from '../lib/util.ts';
+
+function assertFuture(expiresAt: string | null | undefined) {
+  if (expiresAt && Date.parse(expiresAt) <= Date.now()) {
+    throw err('bad_request', 'expires_at must be in the future', { field: 'expires_at' });
+  }
+}
 
 export const shareRoutes = new Hono<AppEnv>();
 shareRoutes.use('*', requireUser);
@@ -41,6 +47,7 @@ shareRoutes.get('/', async (c) => {
 
 shareRoutes.post('/', async (c) => {
   const body = await jsonBody(c, CreateShareBodySchema);
+  assertFuture(body.expires_at);
   const db = c.var.db;
   const owner = c.var.user.id;
   const isFolder = body.target_id.startsWith('d_');
@@ -122,6 +129,7 @@ async function ownShare(c: {
 shareRoutes.patch('/:id', async (c) => {
   const share = await ownShare(c);
   const body = await jsonBody(c, PatchShareBodySchema);
+  assertFuture(body.expires_at);
   const set: Partial<ShareRow> = {};
   if (body.permission !== undefined) set.permission = body.permission;
   if (body.label !== undefined) set.label = body.label;
