@@ -9,13 +9,11 @@
     align-items: center;
     gap: var(--space-1);
     padding: var(--space-1);
-    background: color-mix(in oklab, var(--color-surface) 88%, transparent);
-    backdrop-filter: blur(12px) saturate(1.4);
+    background: var(--color-surface);
     border: 1px solid var(--color-border);
     /* Islands are surfaces like windows and menus (--radius); their tools are nested (--radius-sm). */
     border-radius: var(--radius);
-    box-shadow: var(--shadow-md); /* same lift as the graph nodes */
-    color: var(--color-fg);
+    color: var(--color-fg); /* flat, like the graph nodes: the hairline is the edge */
   }
   .pod[data-shape='panel'] {
     flex-direction: column;
@@ -23,7 +21,7 @@
     gap: 0;
     padding: 0;
     border-radius: var(--radius);
-    box-shadow: var(--shadow-lg); /* panels are cards over the graph, like menus */
+    box-shadow: var(--shadow-float); /* panels float over the graph, like menus */
     overflow: hidden;
   }
   .pod[data-tone='accent'] {
@@ -84,8 +82,7 @@
     cursor: pointer;
     transition:
       background var(--duration-fast) var(--ease-standard),
-      color var(--duration-fast) var(--ease-standard),
-      scale var(--duration-fast) var(--ease-spring);
+      color var(--duration-fast) var(--ease-standard);
   }
   .tool[data-size='sm'] {
     width: var(--control-sm);
@@ -117,7 +114,7 @@
     background: var(--color-surface-hover);
   }
   .tool:active {
-    scale: 0.92;
+    background: var(--color-surface-active);
   }
   .tool:focus-visible {
     outline: 2px solid var(--color-focus);
@@ -150,9 +147,6 @@
   .tool[aria-disabled='true']:hover {
     background: transparent;
   }
-  .tool[aria-disabled='true']:active {
-    scale: none;
-  }
   .tool .badge {
     position: absolute;
     top: 1px;
@@ -178,9 +172,8 @@
     box-shadow: 0 0 0 2px var(--color-surface);
   }
 
-  /* Window controls (Sheet header): paper buttons on a soft tray, with a little spring. Same corners as
-     the islands: the tray is a surface (--radius), its buttons are nested (--radius-sm).
-     Glyphs are WindowGlyph (one grid, one optical size). Close tints danger. */
+  /* Window controls (Sheet header): quiet buttons on a soft tray. Same corners as the islands: the tray is
+     a surface (--radius), its buttons are nested (--radius-sm). Glyphs are WindowGlyph. Close tints danger. */
   .wnav,
   .wctl {
     display: inline-flex;
@@ -204,38 +197,12 @@
   }
   .wctl .tool:hover {
     background: var(--color-surface);
-    box-shadow: var(--shadow-sm);
   }
   .wctl .tool[data-tone='danger']:hover {
     background: var(--color-danger-subtle);
   }
   .wctl .tool:active {
-    translate: 0 1px;
-    box-shadow: none;
-  }
-  .tool:hover .wglyph[data-glyph='close'] {
-    rotate: 90deg;
-  }
-  .tool:hover .wglyph[data-glyph='max'],
-  .tool:hover .wglyph[data-glyph='search'] {
-    scale: 1.12;
-  }
-  .tool:hover .wglyph[data-glyph='restore'] {
-    scale: 0.9;
-  }
-  .tool:hover .wglyph[data-glyph='min'] {
-    translate: 0 1.5px;
-  }
-  .tool:hover .wglyph[data-glyph='prev'] {
-    translate: -1.5px 0;
-  }
-  .tool:hover .wglyph[data-glyph='next'] {
-    translate: 1.5px 0;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .wglyph {
-      transition: none !important;
-    }
+    background: var(--color-surface-active);
   }
 
   /* Rich tooltip: a small card, not an inverted label --------------------------------- */
@@ -249,7 +216,7 @@
     color: var(--color-fg);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-float);
   }
   [data-rich] .tip-head {
     display: flex;
@@ -323,12 +290,7 @@
     font: var(--type-caption);
     text-align: center;
     white-space: nowrap;
-    transition:
-      background-color var(--duration-fast) var(--ease-standard),
-      scale var(--duration-fast) var(--ease-standard);
-    &:active:not([data-disabled]) {
-      scale: 0.96;
-    }
+    transition: background-color var(--duration-fast) var(--ease-standard);
   }
   .ag-block[data-block='tiles'] [data-slot='menu-item-icon'] {
     color: var(--color-fg-muted);
@@ -359,27 +321,19 @@
     height: 1rem;
     border-radius: var(--radius-full);
     background: var(--_c);
-    box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.12);
-    transition: scale var(--duration-fast) var(--ease-spring);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-fg) 12%, transparent);
   }
   .ag-block[data-block='swatches'] .swatch[data-none] {
     background: transparent;
     box-shadow: inset 0 0 0 1.5px var(--color-fg-subtle);
   }
-  .ag-block[data-block='swatches'] [data-slot='menu-item']:is([data-highlighted], :hover) .swatch {
-    scale: 1.2;
+  .ag-block[data-block='swatches'] [data-slot='menu-item']:is([data-highlighted], :hover) {
+    background: var(--color-surface-hover);
   }
   .ag-block[data-block='swatches'] [data-slot='menu-item'][data-current] {
     box-shadow: inset 0 0 0 1.5px var(--color-fg-muted);
   }
   .ag-block[data-block='rows'] {
     gap: 0;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .ag-block [data-slot='menu-item'],
-    .ag-block .swatch {
-      transition: none !important;
-      scale: none !important;
-    }
   }
 }

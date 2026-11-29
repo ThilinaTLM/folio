@@ -138,7 +138,6 @@
     max-width: 100%;
     max-height: 100%;
     border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-md);
   }
   video {
     width: 100%;

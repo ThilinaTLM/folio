@@ -123,7 +123,6 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     background: var(--color-bg);
-    box-shadow: var(--shadow-sm);
   }
   iframe {
     position: absolute;

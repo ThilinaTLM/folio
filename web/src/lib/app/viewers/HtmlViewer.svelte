@@ -35,7 +35,7 @@
 
 <HeaderTools tools={headerTools} />
 
-{#snippet headerTools(size: 'sm' | 'md', side: 'left' | 'bottom')}
+{#snippet headerTools(size: 'sm' | 'md', side: 'right' | 'bottom')}
   <Tray label="Preview width">
     {#each devices as d (d.value)}
       <Tool
@@ -105,7 +105,6 @@
     background: var(--color-surface);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius);
-    box-shadow: var(--shadow-md);
   }
   iframe {
     display: block;

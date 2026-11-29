@@ -28,7 +28,7 @@
   .tray :global(.tool[data-pressed]) {
     color: var(--color-fg);
     background: light-dark(var(--color-surface), var(--color-surface-active));
-    box-shadow: var(--shadow-sm);
+    box-shadow: 0 0 0 1px var(--color-border); /* a hairline that takes no space */
   }
   /* in the vertical dock (the dock is a row again on phones: canvas.css, 640px) */
   @media (min-width: 641px) {

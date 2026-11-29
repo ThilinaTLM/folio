@@ -41,8 +41,8 @@ export type Target =
 
 const STORE_KEY = 'folio-windows';
 const MAX_KEY = 'folio-open-maximized';
-/** Clear of the island rows at the top and bottom, the dock column on the right, and the screen edges. */
-export const EDGE = { top: 72, bottom: 72, side: 12, right: 72, gap: 8 };
+/** Clear of the island tabs at the top and bottom, the dock column on the left (`side`), and the screen edges. */
+export const EDGE = { top: 56, bottom: 56, side: 56, right: 12, gap: 8 };
 export const MIN = { w: 320, h: 200 };
 /** Under this width windows are always maximised and can't be dragged. */
 export const NARROW = 760;

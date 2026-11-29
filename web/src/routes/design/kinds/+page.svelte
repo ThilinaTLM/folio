@@ -55,12 +55,12 @@
 
 <PageHeader
   title="Icons"
-  lead="Our own icons, all of them. A file is a sheet with a folded corner, colored by its kind. A folder is a pocket that holds sheets. The UI glyphs are drawn in the same voice: soft corners, round caps and a tinted body."
+  lead="Our own icons, all of them, flat. A file is a sheet with a folded corner, tinted and drawn in its kind color. A folder is a tabbed pocket that holds sheets, in two tints of its color. The UI glyphs are the same line: 1.5, round caps, no fills."
 />
 
 <Section
   title="Anatomy"
-  description="Both icons are drawn on a 24 × 24 grid and share one corner radius (2.75) and the same paper. Glyphs are bold, geometric and white (dark in dark mode), so they read at 16 px."
+  description="Both icons are drawn on a 24 × 24 grid and share one corner radius (2) and the same paper. Flat: a light tint of the color, an outline and a line glyph in it. Lines thicken below 20 px so they stay about 1 px."
 >
   <div class="anatomy">
     <figure>
@@ -68,7 +68,8 @@
       <figcaption>
         <strong>Sheet</strong>
         <span
-          >Kind color body · folded corner in a lighter shade · glyph in the lower two thirds</span
+          >Paper tinted with the kind color · outline and folded corner in it · line glyph in the
+          lower two thirds</span
         >
       </figcaption>
     </figure>
@@ -77,8 +78,8 @@
       <figcaption>
         <strong>Pocket</strong>
         <span
-          >Darker back panel with tab · a sheet peeks out when the folder has items · front pocket
-          with a dipped lip</span
+          >Tabbed back in a deeper tint · a sheet peeks out when the folder has items · straight
+          front pocket in a light tint</span
         >
       </figcaption>
     </figure>
@@ -198,7 +199,7 @@
 
 <Section
   title="UI glyphs"
-  description="From lib/icons, rendered with the Icon component. A 24 × 24 grid, 1.75 stroke with round caps and joins. One part of each glyph, the thing itself (the bin, the sheet, the head), takes a tint of currentColor; dots are solid. Shown at 16 and 20 px, as in controls and rows."
+  description="From lib/icons, rendered with the Icon component. A 24 × 24 grid with a 3 px margin, one 1.5 line with round caps and joins, no fills; only tiny dots are solid. Shown at 16 and 20 px, as in controls and rows."
 >
   <ul class="glyphs" role="list">
     {#each uiGlyphs as glyph (glyph.name)}
@@ -287,7 +288,6 @@
     border-radius: var(--radius);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    box-shadow: var(--shadow-sm);
   }
   .info {
     display: flex;
@@ -389,7 +389,6 @@
     border-radius: var(--radius);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
-    box-shadow: var(--shadow-sm);
   }
   .listing li {
     display: flex;

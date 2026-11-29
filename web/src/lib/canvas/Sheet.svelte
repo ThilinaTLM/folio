@@ -468,7 +468,6 @@
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
     outline: none;
     transition:
       left var(--duration-slow) var(--ease-standard),
@@ -485,7 +484,7 @@
     user-select: none;
   }
   .window[data-focused] {
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-float);
   }
   .window[data-full] {
     border: 0;
@@ -586,7 +585,7 @@
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-float);
     color: var(--color-danger);
     font: var(--type-caption);
     white-space: nowrap;

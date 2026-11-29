@@ -1,6 +1,6 @@
 <!--
-  FolderIcon: a pocket folder. A back panel with a tab, a front pocket with a dipped lip,
-  and (when the folder has items) a sheet peeking out. 24×24 grid.
+  FolderIcon: a flat folder. A tabbed back panel, a straight front pocket, and (when the folder has items) a
+  sheet peeking out. Two tints of the folder color, outlined in it; no shading. 24×24 grid.
   See docs/proposals/design-system.md#file-and-folder-icons.
 -->
 <script lang="ts">
@@ -35,6 +35,8 @@
   const fill = $derived(color ? `var(--color-folder-${color})` : 'var(--color-folder)');
   const badge = $derived(size < 24 ? null : shared ? 'shared' : pinned ? 'pinned' : null);
   const showEmoji = $derived(!!emoji && size >= 24);
+  /* Strokes are in grid units: thicker on small icons so every size draws about a 1–2 px line. */
+  const edge = $derived(size <= 16 ? 1.5 : size <= 20 ? 1.35 : size <= 32 ? 1.2 : 1);
 </script>
 
 <span
@@ -49,23 +51,22 @@
   aria-hidden={title ? undefined : 'true'}
 >
   <svg width={size} height={size} viewBox="0 0 24 24">
-    <!-- back panel with tab -->
-    <path
-      class="back"
-      d="M2.5 5.75A2.25 2.25 0 0 1 4.75 3.5h3.9c.6 0 1.17.27 1.55.73L11.4 5.7h7.85a2.25 2.25 0 0 1 2.25 2.25V18.5H2.5Z"
-    />
-    {#if filled}
-      <!-- the sheet inside -->
-      <g class="paper">
-        <rect x="5.5" y="6.75" width="13" height="9.5" rx="1.5" />
-        {#if size >= 32}<path class="lines" d="M7.75 9h5.5M7.75 10.9h7.5" />{/if}
-      </g>
-    {/if}
-    <!-- front pocket with a dipped lip -->
-    <path
-      class="front"
-      d="M2.5 11.1c0-.74.68-1.3 1.41-1.15C6.6 10.5 9.2 12.4 12 12.4s5.4-1.9 8.09-2.45c.73-.15 1.41.4 1.41 1.15v7.65A2.25 2.25 0 0 1 19.25 21H4.75A2.25 2.25 0 0 1 2.5 18.75Z"
-    />
+    <g stroke-width={edge} stroke-linejoin="round" stroke-linecap="round">
+      <!-- back panel with tab -->
+      <path
+        class="back"
+        d="M2.75 12V6a2 2 0 0 1 2-2h3.8c.5 0 .97.22 1.3.6L11.25 6h8a2 2 0 0 1 2 2v4Z"
+      />
+      {#if filled}
+        <!-- the sheet inside -->
+        <g class="paper">
+          <rect x="5.75" y="7.25" width="12.5" height="8" rx="1" />
+          {#if size >= 32}<path class="lines" d="M8 9.25h6" />{/if}
+        </g>
+      {/if}
+      <!-- front pocket -->
+      <path class="front" d="M2.75 10.5h18.5v8.75a2 2 0 0 1-2 2H4.75a2 2 0 0 1-2-2Z" />
+    </g>
     {#if badge}
       <g class="badge" transform="translate(19.5 18.5)">
         <circle class="badge-ring" r="5.5" />
@@ -97,39 +98,41 @@
   svg {
     overflow: visible;
   }
+  /* Dark surfaces swallow a light tint, so dark mode takes more of the folder color. */
   .back {
-    fill: color-mix(in oklch, var(--_c), black 22%);
+    fill: light-dark(
+      color-mix(in oklch, var(--_c) 34%, var(--color-surface)),
+      color-mix(in oklch, var(--_c) 62%, var(--color-surface))
+    );
+    stroke: var(--_c);
+  }
+  .front {
+    fill: light-dark(
+      color-mix(in oklch, var(--_c) 18%, var(--color-surface)),
+      color-mix(in oklch, var(--_c) 36%, var(--color-surface))
+    );
+    stroke: var(--_c);
+  }
+  .paper {
+    transition: translate var(--duration-fast) var(--ease-standard);
   }
   .paper rect {
     fill: var(--color-paper);
-    stroke: color-mix(in oklch, var(--_c), black 30%);
-    stroke-width: 0.6;
-    transform-origin: 12px 12px;
-    transform: rotate(-4deg);
-    transition: transform var(--duration-fast) var(--ease-spring);
+    stroke: color-mix(in oklch, var(--_c) 60%, var(--color-surface));
   }
   .paper .lines {
-    stroke: color-mix(in oklch, var(--_c), var(--color-surface) 35%);
+    stroke: color-mix(in oklch, var(--_c) 45%, var(--color-surface));
     stroke-width: 1;
-    stroke-linecap: round;
-    transform-origin: 12px 12px;
-    transform: rotate(-4deg);
-    transition: transform var(--duration-fast) var(--ease-spring);
   }
-  [data-open] .paper rect,
-  [data-open] .paper .lines,
-  :global(:hover > .folder-icon) .paper rect,
-  :global(:hover > .folder-icon) .paper .lines {
-    transform: translateY(-1.5px) rotate(-7deg);
-  }
-  .front {
-    fill: var(--_c);
+  [data-open] .paper,
+  :global(:hover > .folder-icon) .paper {
+    translate: 0 -1px;
   }
   .badge-ring {
     fill: var(--color-surface);
   }
   .badge-dot {
-    fill: var(--color-fg);
+    fill: var(--color-fg-muted);
   }
   .badge-solid {
     fill: var(--color-surface);
@@ -144,16 +147,10 @@
   .emoji {
     position: absolute;
     left: 50%;
-    top: 69%;
+    top: 66%;
     translate: -50% -50%;
     font-size: calc(var(--_size) * 0.36);
     line-height: 1;
     pointer-events: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .paper rect,
-    .paper .lines {
-      transition: none;
-    }
   }
 </style>

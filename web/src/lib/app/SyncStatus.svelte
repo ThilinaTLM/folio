@@ -43,7 +43,6 @@
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    box-shadow: var(--shadow-md);
     pointer-events: auto;
   }
   /* "Saving" only shows when a write takes a moment */

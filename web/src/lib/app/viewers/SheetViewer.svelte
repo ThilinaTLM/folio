@@ -220,7 +220,7 @@
 
 {#if editable}<HeaderTools tools={editTools} />{/if}
 
-{#snippet editTools(size: 'sm' | 'md', side: 'left' | 'bottom')}
+{#snippet editTools(size: 'sm' | 'md', side: 'right' | 'bottom')}
   <Tray label="Rows and columns">
     <Tool icon={ArrowDownToLine} label="Add row below" onclick={addRow} {size} {side} />
     <Tool icon={ArrowRightToLine} label="Add column right" onclick={addCol} {size} {side} />

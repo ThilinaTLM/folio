@@ -315,11 +315,11 @@
     border-radius: var(--radius);
     transition:
       border-color var(--duration-fast) var(--ease-standard),
-      box-shadow var(--duration-fast) var(--ease-standard);
+      background-color var(--duration-fast) var(--ease-standard);
   }
   .cards a:hover {
     border-color: var(--color-border-strong);
-    box-shadow: var(--shadow-sm);
+    background: var(--color-surface-hover);
   }
   .cards span {
     color: var(--color-fg-muted);

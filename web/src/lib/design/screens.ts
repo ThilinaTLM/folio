@@ -34,7 +34,7 @@ export const screenGroups: ScreenGroup[] = [
     scenes: [
       {
         title: 'Home',
-        note: 'Places (top left), the prompt (top centre), account (top right), the Notes pod when the folder has a README (bottom left), and the + node for new things.',
+        note: 'Home and the prompt (top left), places and account (top right), the dock (bottom left) with the Notes pod beside it when the folder has a README, and the + node for new things. Islands are tabs on the window edges.',
         src: '/files',
         parts: [
           'Stage',

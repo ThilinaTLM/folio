@@ -6,12 +6,12 @@
 
 <PageHeader
   title="Brand"
-  lead="A desk of paper sheets: playful, but made by hand. Signature details: the folded-corner sheet, paper edges under raised things, pressable controls, and Bricolage Grotesque for display."
+  lead="Quiet paper: flat, calm and warm. Hairlines instead of shadows, tone instead of color for state, one sage accent, and Source Serif 4 for titles. Color belongs to the content."
 />
 
 <Section
   title="Wordmark"
-  description="Lowercase 'folio' in the display face, weight 800, tracking -0.03em."
+  description="Lowercase 'folio' in the display serif, weight 600, tracking -0.01em."
 >
   <div class="stage">
     <div class="tile"><Wordmark size="display" /></div>
@@ -35,7 +35,7 @@
 
 <Section title="Status">
   <div class="status" role="status">
-    <strong>Brand direction chosen: Playful.</strong>
+    <strong>Brand direction chosen: Quiet Paper.</strong>
     Brand values live only in the <code>BRAND</code> blocks of <code>tokens.css</code> and
     <code>fonts.css</code>.
   </div>

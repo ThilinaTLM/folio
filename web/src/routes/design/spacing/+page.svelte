@@ -34,7 +34,7 @@
 
 <PageHeader
   title="Spacing & motion"
-  lead="A small, fixed set: seven spacing steps, two radii plus round, four shadows, three control sizes, three icon sizes. One way to do each thing."
+  lead="A small, fixed set: seven spacing steps, two radii plus round, one shadow, three control sizes, three icon sizes. One way to do each thing."
 />
 
 <Section
@@ -98,17 +98,13 @@
 </Section>
 
 <Section
-  title="Elevation: the paper edge"
-  description="Raised things sit on a hard 1–3px edge, not a blurry glow. Menus, dialogs and toasts add one soft shadow below that. Solid buttons get a bevel that goes away when pressed."
+  title="Elevation: flat"
+  description="Surfaces are told apart by a hairline and a step of tone, never by a lift. The one shadow is for what floats over the canvas: the focused window, menus, flyouts, toasts."
 >
   <ul class="tiles" role="list">
     {#each shadows as token (token.name)}
       <li>
-        <span
-          class="tile card"
-          class:pressed={token.name === '--shadow-press'}
-          style:box-shadow="var({token.name})"
-        ></span>
+        <span class="tile card" style:box-shadow="var({token.name})"></span>
         <code>{token.name}</code>
         <span class="desc">{token.description}</span>
       </li>
@@ -118,12 +114,12 @@
 
 <Section
   title="Motion"
-  description="Hover a row to play it. Reduced-motion users get instant transitions. The spring is for things you press or toggle, not for page content."
+  description="Hover a row to play it. Reduced-motion users get instant transitions. One easing for everything; nothing bounces, scales or moves on press."
 >
   <div class="press-demo">
-    <Button variant="primary">Press and release me</Button>
+    <Button variant="primary">Press me</Button>
     <Button>Secondary</Button>
-    <span class="desc">Down 1px and the edge goes away on press, back with --ease-spring.</span>
+    <span class="desc">Press deepens the fill; nothing moves.</span>
   </div>
   <ul class="motion" role="list">
     {#each durations as token (token.name)}
@@ -303,10 +299,6 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
   }
-  .tile.pressed {
-    background: var(--color-accent);
-    border-color: transparent;
-  }
 
   /* Nesting radii demo: real nesting, radii come from the tokens */
   .nests {
@@ -324,7 +316,6 @@
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
     background: var(--color-bg-subtle);
-    box-shadow: var(--shadow-md);
   }
   .demo-row {
     display: flex;
@@ -382,7 +373,6 @@
     height: var(--space-3);
     background: var(--color-bg-subtle);
     border-radius: var(--radius-full);
-    box-shadow: inset 0 1px 0 var(--color-edge);
   }
   .dot {
     position: absolute;

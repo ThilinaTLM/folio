@@ -1,8 +1,8 @@
 /*
  * Self-hosted fonts (@fontsource). No third-party font CDNs: the CSP forbids them.
- * BRAND: Playful. Display: Bricolage Grotesque, UI: Geist, code: Geist Mono.
+ * BRAND: Quiet Paper. Display: Source Serif 4 (with optical sizes), UI: Geist, code: Geist Mono.
  * To swap, change these imports and the --font-* stacks in tokens.css.
  */
-@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/source-serif-4/opsz.css';
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';

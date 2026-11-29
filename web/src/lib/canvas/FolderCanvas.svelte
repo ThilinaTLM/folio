@@ -311,33 +311,33 @@
 </Graph>
 
 {#if active}
-  <!-- bottom right: the dock (a column), or the selection's tools -->
+  <!-- bottom left, in the corner: the dock (a column), or the selection's tools -->
   {#if picked.length}
-    <Island at="br" id="selection" steady>
+    <Island at="bl" id="selection" steady>
       <Pod tone="accent" orientation="vertical" label="Selection">
         <span class="count" aria-live="polite">{picked.length}</span>
         <Tool
           icon={Move}
           label="Move"
           hint="Move to another folder"
-          side="left"
+          side="right"
           onclick={() => ui.moveItems(picked)}
         />
         <Tool
           icon={allPinned ? PinOff : Pin}
           label={allPinned ? 'Unpin' : 'Pin'}
           hint="Pinned items come first"
-          side="left"
+          side="right"
           onclick={() => setPinned(picked, !allPinned)}
         />
-        <Tool icon={Download} label="Download" side="left" onclick={() => download(picked)} />
+        <Tool icon={Download} label="Download" side="right" onclick={() => download(picked)} />
         <Tool
           icon={Trash}
           label="Move to trash"
           hint="Undo with {'⌘Z'}"
           shortcut="delete"
           tone="danger"
-          side="left"
+          side="right"
           onclick={() => (trashItems(picked), (selected = []))}
         />
         <span class="sep"></span>
@@ -345,13 +345,13 @@
           icon={Close}
           label="Clear selection"
           shortcut="escape"
-          side="left"
+          side="right"
           onclick={() => (selected = [])}
         />
       </Pod>
     </Island>
   {:else}
-    <Island at="br" id="dock">
+    <Island at="bl" id="dock">
       <Pod orientation="vertical" label="Folder">
         {#if !isRoot}
           <Tool
@@ -359,7 +359,7 @@
             label="Parent folder"
             hint={store.folder(folder.parentId)?.name || 'My files'}
             shortcut="backspace"
-            side="left"
+            side="right"
             onclick={() => openItem(store.folder(folder.parentId)!)}
           />
           <span class="sep"></span>
@@ -368,14 +368,14 @@
           icon={FolderPlus}
           label="New folder"
           shortcut="n"
-          side="left"
+          side="right"
           onclick={() => ui.newFolder(folder.id)}
         />
         <Tool
           icon={FilePlus}
           label="New document"
           hint="An empty Markdown file, ready to edit"
-          side="left"
+          side="right"
           onclick={newDocument}
         />
         <Tool
@@ -383,16 +383,16 @@
           label="Upload"
           hint="Add files from your computer. Right click anything for more."
           shortcut="u"
-          side="left"
+          side="right"
           onclick={uploadFiles}
         />
       </Pod>
     </Island>
   {/if}
 
-  <!-- bottom left: the README toggle and note -->
+  <!-- bottom left, beside the dock: the README toggle and note -->
   {#if readmeText && readmeOpen}
-    <Island at="bl" id="readme" order={1}>
+    <Island at="bl" id="readme" order={2}>
       <Pod shape="panel" label="README">
         <div class="note">
           <Markdown source={readmeText} />
@@ -401,7 +401,7 @@
     </Island>
   {/if}
   {#if readmeText}
-    <Island at="bl" id="notes">
+    <Island at="bl" id="notes" order={1}>
       <Pod label="Notes">
         <Tool
           icon={BookOpen}
@@ -415,7 +415,7 @@
     </Island>
   {/if}
 
-  <!-- bottom right, beside the dock: view controls, only once the view was moved -->
+  <!-- bottom right, in the corner: view controls, only once the view was moved -->
   {#if camera.moved}
     <Island at="br" id="zoom" order={1}>
       <Pod label="View">
@@ -463,7 +463,6 @@
     background: var(--color-surface);
     border: 1px solid var(--color-fg-muted);
     border-radius: var(--radius);
-    box-shadow: var(--shadow-md);
     cursor: text;
   }
   .naming:has(:global([data-invalid])) {

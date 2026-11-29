@@ -1,13 +1,11 @@
 /**
- * Folio's UI glyphs: one hand-drawn set on a 24 × 24 grid, in the same voice as the file and folder icons
- * (soft corners, round caps, a tinted body). Render them with `<Icon icon={Trash} />` (#lib/components).
+ * Folio's UI glyphs (Quiet Paper): one line set on a 24 × 24 grid, in the same voice as the file and folder
+ * icons. Render them with `<Icon icon={Trash} />` (#lib/components).
  *
  * Drawing rules (see docs/proposals/design-system.md#ui-icons):
- * - Strokes are 1.75 (set by Icon), round caps and joins, keep 2 px clear of the edge.
- * - `class="d"` (duotone): stroked and filled with a tint of currentColor. One body per glyph, the thing itself
- *   (the bin, the sheet, the head), never the decoration.
- * - `class="s"` (solid): filled, no stroke. Dots, eyes, the ends of an ellipsis.
- * - Everything else is a plain stroke. Lines inside a tinted body stay plain strokes.
+ * - One line weight, 1.5 (set by Icon), round caps and joins. No fills, no tints: the line is the icon.
+ * - Keep a 3 px margin (live area 4–20), corners at radius 2 on boxes, as few strokes as the meaning needs.
+ * - `class="s"` (solid) only for things too small to stroke: dots, eyes, the ends of an ellipsis.
  * Styles for the classes live in styles/components.css ([data-slot='icon']).
  */
 
@@ -21,272 +19,278 @@ export interface Glyph {
 const g = (name: string, body: string): Glyph => Object.freeze({ name, body });
 
 // Shared shapes ---------------------------------------------------------------------------------
-/** The folded-corner sheet of FileIcon, redrawn as a line glyph. */
+/** The folded-corner sheet of FileIcon. */
 const SHEET =
-  '<path class="d" d="M7 3h6.75L19 8.25V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M13.5 3.25v3.5a1.75 1.75 0 0 0 1.75 1.75h3.5"/>';
-/** The pocket folder of FolderIcon: back panel with a tab, front with a dipped lip. */
+  '<path d="M7.5 3.5h6l5 5v10a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M13.5 3.75V7a1.5 1.5 0 0 0 1.5 1.5h3.25"/>';
+/** The folder of FolderIcon: a tabbed back and a straight pocket line. */
 const FOLDER =
-  '<path class="d" d="M3 6.5A2 2 0 0 1 5 4.5h3.4c.5 0 .96.2 1.3.56L11 6.5h8a2 2 0 0 1 2 2v9.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 10.5c3 0 5.6 1.5 9 1.5s6-1.5 9-1.5"/>';
-const CIRCLE = '<circle class="d" cx="12" cy="12" r="8.75"/>';
-const TRAY = '<path class="d" d="M4 14.5v3A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5v-3"/>';
-const SHIELD = '<path class="d" d="M12 3.25 19 6v5.25c0 4.6-3 7.9-7 9.5-4-1.6-7-4.9-7-9.5V6Z"/>';
-const PIN =
-  '<path class="d" d="M9 3.5h6l-.75 5.25L17.5 12v1.75h-11V12l3.25-3.25Z"/><path d="M12 13.75v6.75"/>';
-const SLASH = '<path d="M3.75 3.75l16.5 16.5"/>';
-const dot = (cx: number, cy: number, r = 1.15) =>
-  `<circle class="s" cx="${cx}" cy="${cy}" r="${r}"/>`;
+  '<path d="M3.5 7a2 2 0 0 1 2-2h3.4c.42 0 .82.17 1.1.48L11.5 7h7a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="M3.5 10h17"/>';
+const CIRCLE = '<circle cx="12" cy="12" r="8.5"/>';
+const TRAY = '<path d="M4.5 15v2.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15"/>';
+const SHIELD =
+  '<path d="M12 3.75 18.5 6.25v5c0 4.3-2.8 7.4-6.5 8.95-3.7-1.55-6.5-4.65-6.5-8.95v-5Z"/>';
+const PIN = '<path d="M9 4.5h6M10 4.5l-.5 5.25L6.5 13h11l-3-3.25L14 4.5M12 13v6.5"/>';
+const SLASH = '<path d="M4 4l16 16"/>';
+const RAYS =
+  '<path d="M12 3.5v1.75M12 18.75v1.75M3.5 12h1.75M18.75 12h1.75M6 6l1.25 1.25M16.75 16.75 18 18M6 18l1.25-1.25M16.75 7.25 18 6"/>';
+const dot = (cx: number, cy: number, r = 1) => `<circle class="s" cx="${cx}" cy="${cy}" r="${r}"/>`;
 
 // Basics -----------------------------------------------------------------------------------------
-export const Plus = g('plus', '<path d="M12 5v14M5 12h14"/>');
-export const Minus = g('minus', '<path d="M5 12h14"/>');
+export const Plus = g('plus', '<path d="M12 5.5v13M5.5 12h13"/>');
+export const Minus = g('minus', '<path d="M5.5 12h13"/>');
 export const Close = g('close', '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>');
-export const Check = g('check', '<path d="M5 12.5l4.5 4.5L19 7.5"/>');
-export const More = g('more', dot(5.5, 12, 1.6) + dot(12, 12, 1.6) + dot(18.5, 12, 1.6));
+export const Check = g('check', '<path d="M5.5 12.5l4 4 9-9"/>');
+export const More = g('more', dot(6, 12, 1.25) + dot(12, 12, 1.25) + dot(18, 12, 1.25));
 export const MoreVertical = g(
   'more-vertical',
-  dot(12, 5.5, 1.6) + dot(12, 12, 1.6) + dot(12, 18.5, 1.6),
+  dot(12, 6, 1.25) + dot(12, 12, 1.25) + dot(12, 18, 1.25),
 );
 export const Loader = g(
   'loader',
-  '<circle cx="12" cy="12" r="8.5" opacity=".22"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5"/>',
+  '<circle cx="12" cy="12" r="8" opacity=".25"/><path d="M12 4a8 8 0 0 1 8 8"/>',
 );
 
 // Arrows and chevrons ---------------------------------------------------------------------------
-export const ChevronDown = g('chevron-down', '<path d="M6.5 9.5 12 15l5.5-5.5"/>');
-export const ChevronRight = g('chevron-right', '<path d="M9.5 6.5 15 12l-5.5 5.5"/>');
-export const ChevronsUpDown = g('chevrons-up-down', '<path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4"/>');
-export const ArrowUp = g('arrow-up', '<path d="M12 19.5v-15M6.5 10 12 4.5l5.5 5.5"/>');
-export const ArrowDown = g('arrow-down', '<path d="M12 4.5v15M6.5 14l5.5 5.5 5.5-5.5"/>');
-export const ArrowRight = g('arrow-right', '<path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/>');
+export const ChevronDown = g('chevron-down', '<path d="M7 10l5 5 5-5"/>');
+export const ChevronRight = g('chevron-right', '<path d="M10 7l5 5-5 5"/>');
+export const ChevronsUpDown = g(
+  'chevrons-up-down',
+  '<path d="M8.5 9.5 12 6l3.5 3.5M8.5 14.5 12 18l3.5-3.5"/>',
+);
+export const ArrowUp = g('arrow-up', '<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>');
+export const ArrowDown = g('arrow-down', '<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>');
+export const ArrowRight = g('arrow-right', '<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>');
 export const ArrowDownToLine = g(
   'arrow-down-to-line',
-  '<path d="M12 3.5v11M7 9.5l5 5 5-5M5 20h14"/>',
+  '<path d="M12 4.5v10.5M7.5 10.5 12 15l4.5-4.5M5.5 19.5h13"/>',
 );
 export const ArrowRightToLine = g(
   'arrow-right-to-line',
-  '<path d="M3.5 12h11M9.5 7l5 5-5 5M20 5v14"/>',
+  '<path d="M4.5 12H15M10.5 7.5 15 12l-4.5 4.5M19.5 5.5v13"/>',
 );
 export const CornerUpRight = g(
   'corner-up-right',
-  '<path d="M5 19.5V14a5 5 0 0 1 5-5h9.5M15 4.5 19.5 9 15 13.5"/>',
+  '<path d="M5.5 19v-5a5 5 0 0 1 5-5h8.5M15 5l4 4-4 4"/>',
 );
 export const Undo = g(
   'undo',
-  '<path d="M8.5 4.5 4 9l4.5 4.5"/><path d="M4 9h10.25a5.25 5.25 0 0 1 0 10.5H10.5"/>',
+  '<path d="M8.5 5 4.5 9l4 4"/><path d="M4.5 9h10a4.75 4.75 0 0 1 0 9.5H11"/>',
 );
-export const Move = g('move', '<path d="M4 8h15.5M15.5 4l4 4-4 4M20 16H4.5M8.5 12l-4 4 4 4"/>');
+export const Move = g(
+  'move',
+  '<path d="M4.5 8.5H19M15.5 5 19 8.5 15.5 12M19.5 15.5H5M8.5 12 5 15.5 8.5 19"/>',
+);
 export const ExternalLink = g(
   'external-link',
-  '<path class="d" d="M19 13.5v4A2.5 2.5 0 0 1 16.5 20h-10A2.5 2.5 0 0 1 4 17.5v-10A2.5 2.5 0 0 1 6.5 5h4"/><path d="M14.5 4H20v5.5M20 4l-8.5 8.5"/>',
+  '<path d="M18.5 13.5V17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2h3.5"/><path d="M14.5 4.5h5v5M19.5 4.5 12 12"/>',
 );
 export const Maximize = g(
   'maximize',
-  '<path d="M14.5 4H20v5.5M9.5 20H4v-5.5M20 4l-6.5 6.5M4 20l6.5-6.5"/>',
+  '<path d="M14.5 4.5h5v5M9.5 19.5h-5v-5M19.5 4.5l-6 6M4.5 19.5l6-6"/>',
 );
 export const SignOut = g(
   'sign-out',
-  '<path class="d" d="M10.5 20.5h-4A2.5 2.5 0 0 1 4 18V6a2.5 2.5 0 0 1 2.5-2.5h4"/><path d="M10 12h10.5M16.5 8l4 4-4 4"/>',
+  '<path d="M10 19.5H7a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h3"/><path d="M10.5 12h9M16 8.5l3.5 3.5-3.5 3.5"/>',
 );
 
 // Items: files, folders and what you do to them ------------------------------------------------------
-export const FilePlus = g('file-plus', SHEET + '<path d="M12 11.5v6M9 14.5h6"/>');
-export const FileText = g('file-text', SHEET + '<path d="M8.75 12.75h6.5M8.75 16.25h4.5"/>');
-export const FileX = g('file-x', SHEET + '<path d="M9.75 12.25l4.5 4.5M14.25 12.25l-4.5 4.5"/>');
+export const FilePlus = g('file-plus', SHEET + '<path d="M12 11.75v5.5M9.25 14.5h5.5"/>');
+export const FileText = g('file-text', SHEET + '<path d="M9 13h6M9 16.5h4"/>');
+export const FileX = g('file-x', SHEET + '<path d="M10 12.5l4 4M14 12.5l-4 4"/>');
 export const FileQuestion = g(
   'file-question',
-  SHEET + '<path d="M10 12.5a2 2 0 1 1 2.8 1.85c-.5.2-.8.6-.8 1.15v.25"/>' + dot(12, 18.1, 1),
+  SHEET +
+    '<path d="M10.25 12.75a1.75 1.75 0 1 1 2.5 1.6c-.45.2-.75.6-.75 1.1v.3"/>' +
+    dot(12, 17.75, 0.9),
 );
-export const FolderPlus = g('folder-plus', FOLDER + '<path d="M12 13v5M9.5 15.5h5"/>');
+export const FolderPlus = g('folder-plus', FOLDER + '<path d="M12 12.5v4.5M9.75 14.75h4.5"/>');
 export const Pencil = g(
   'pencil',
-  '<path class="d" d="M15.25 4.75a2.3 2.3 0 0 1 3.25 3.25L8.25 18.25 4 19.5l1.25-4.25Z"/><path d="M13.5 6.5l4 4"/>',
+  '<path d="M4.5 19.5l1-4L15.6 5.4a1.8 1.8 0 0 1 2.55 0l.45.45a1.8 1.8 0 0 1 0 2.55L8.5 18.5Z"/><path d="M14 7l3 3"/>',
 );
 export const Copy = g(
   'copy',
-  '<path d="M15.5 5.5V5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h.5"/><rect class="d" x="8.5" y="8.5" width="12" height="12" rx="2.25"/>',
+  '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
 );
 export const Duplicate = g(
   'duplicate',
-  '<path d="M15.5 5.5V5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h.5"/><rect class="d" x="8.5" y="8.5" width="12" height="12" rx="2.25"/><path d="M14.5 11.75v5.5M11.75 14.5h5.5"/>',
+  '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2M14 11.5v5M11.5 14h5"/>',
 );
 export const Trash = g(
   'trash',
-  '<path class="d" d="M6 7.5h12l-.8 11.15a2 2 0 0 1-2 1.85H8.8a2 2 0 0 1-2-1.85Z"/><path d="M4 7.5h16M9.5 7.5V5.25c0-.7.55-1.25 1.25-1.25h2.5c.7 0 1.25.55 1.25 1.25V7.5M10.25 11v5.5M13.75 11v5.5"/>',
+  '<path d="M4.5 7h15M9.5 7V5.5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7M6.5 7l.8 11.6a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9L17.5 7M10.5 11v5M13.5 11v5"/>',
 );
 export const Restore = g(
   'restore',
-  '<rect class="d" x="3" y="3.75" width="18" height="5" rx="1.5"/><path d="M5 8.75V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.75M12 17.5v-5.5M9.5 14.5 12 12l2.5 2.5"/>',
+  '<rect x="4" y="4.5" width="16" height="4" rx="1.5"/><path d="M5.5 8.5V18a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8.5M12 17v-5M9.75 14.25 12 12l2.25 2.25"/>',
 );
-export const Download = g('download', TRAY + '<path d="M12 3.5v11M7.5 10 12 14.5l4.5-4.5"/>');
-export const Upload = g('upload', TRAY + '<path d="M12 14.5v-11M7.5 8 12 3.5 16.5 8"/>');
+export const Download = g('download', TRAY + '<path d="M12 4.5v10M8 10.5l4 4 4-4"/>');
+export const Upload = g('upload', TRAY + '<path d="M12 14.5v-10M8 8.5l4-4 4 4"/>');
 export const Save = g(
   'save',
-  '<path class="d" d="M5.5 3.5h9.75l5.25 5.25V18.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M7.5 3.75V7.5h6.5V3.75M7.5 20.25V15h9v5.25"/>',
+  '<path d="M6.5 4.5h9l4 4v9a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2Z"/><path d="M8.5 4.75V8h6V4.75M8 19.25V14.5h8v4.75"/>',
 );
 export const Pin = g('pin', PIN);
 export const PinOff = g('pin-off', PIN + SLASH);
 export const Share = g(
   'share',
-  '<circle class="d" cx="17.5" cy="5.75" r="2.75"/><circle class="d" cx="6.5" cy="12" r="2.75"/><circle class="d" cx="17.5" cy="18.25" r="2.75"/><path d="M8.9 10.65l6.2-3.55M8.9 13.35l6.2 3.55"/>',
+  '<circle cx="17" cy="6.5" r="2.5"/><circle cx="7" cy="12" r="2.5"/><circle cx="17" cy="17.5" r="2.5"/><path d="M9.2 10.8l5.6-3.1M9.2 13.2l5.6 3.1"/>',
 );
 export const Link = g(
   'link',
-  '<path d="M10 14a4.25 4.25 0 0 0 6 0l3-3a4.25 4.25 0 0 0-6-6l-1.25 1.25M14 10a4.25 4.25 0 0 0-6 0l-3 3a4.25 4.25 0 0 0 6 6l1.25-1.25"/>',
+  '<path d="M10.5 13.5a3.75 3.75 0 0 0 5.3 0l2.65-2.65a3.75 3.75 0 0 0-5.3-5.3l-.9.9M13.5 10.5a3.75 3.75 0 0 0-5.3 0l-2.65 2.65a3.75 3.75 0 0 0 5.3 5.3l.9-.9"/>',
 );
 export const Palette = g(
   'palette',
-  '<path class="d" d="M12 3.25a8.75 8.75 0 0 0 0 17.5c1.2 0 2-.8 2-1.85 0-.5-.2-.9-.5-1.25a1.8 1.8 0 0 1-.5-1.2c0-1 .85-1.7 1.85-1.7h2.15a3.75 3.75 0 0 0 3.75-3.75c0-4.25-3.9-7.75-8.75-7.75Z"/>' +
-    dot(7.75, 11.5) +
-    dot(9.75, 7.75) +
-    dot(14.25, 7.5) +
-    dot(17, 10.5),
+  '<path d="M12 4a8 8 0 0 0 0 16c1.1 0 1.75-.7 1.75-1.6 0-.45-.2-.8-.45-1.1a1.6 1.6 0 0 1-.4-1.05c0-.9.75-1.5 1.65-1.5h1.95A3.5 3.5 0 0 0 20 11.25C20 7.3 16.4 4 12 4Z"/>' +
+    dot(8, 11.5) +
+    dot(9.75, 8) +
+    dot(14, 7.75) +
+    dot(16.5, 10.75),
 );
 
 // Places and the app ----------------------------------------------------------------------------
 export const Home = g(
   'home',
-  '<path class="d" d="M4 10.25 12 3.75l8 6.5V18a2 2 0 0 1-2 2h-3.5v-5.25h-5V20H6a2 2 0 0 1-2-2Z"/>',
+  '<path d="M4.5 10.5 12 4.5l7.5 6V18a1.5 1.5 0 0 1-1.5 1.5h-3.5v-5h-5v5H6A1.5 1.5 0 0 1 4.5 18Z"/>',
 );
-export const Clock = g('clock', CIRCLE + '<path d="M12 7.25V12l3.25 2"/>');
+export const Clock = g('clock', CIRCLE + '<path d="M12 7.5V12l3 2"/>');
 export const Search = g(
   'search',
-  '<circle class="d" cx="10.5" cy="10.5" r="6.25"/><path d="M15.25 15.25 20 20"/>',
+  '<circle cx="10.75" cy="10.75" r="6"/><path d="M15.25 15.25 19.5 19.5"/>',
 );
 export const BookOpen = g(
   'book-open',
-  '<path class="d" d="M12 6.5C10.4 5 8 4.5 3.75 4.5v13.25c4.25 0 6.65.5 8.25 2 1.6-1.5 4-2 8.25-2V4.5C16 4.5 13.6 5 12 6.5Z"/><path d="M12 6.5v13.25"/>',
+  '<path d="M12 6.75c-1.6-1.4-4-2-7.5-2v13c3.5 0 5.9.6 7.5 2 1.6-1.4 4-2 7.5-2v-13c-3.5 0-5.9.6-7.5 2ZM12 6.75v13"/>',
 );
 export const Settings = g(
   'settings',
-  '<path class="d" d="M19.17 12.67 21.17 14.08 19.95 17.01 17.54 16.6 16.6 17.54 17.01 19.95 14.08 21.17 12.67 19.17 11.33 19.17 9.92 21.17 6.99 19.95 7.4 17.54 6.46 16.6 4.05 17.01 2.83 14.08 4.83 12.67 4.83 11.33 2.83 9.92 4.05 6.99 6.46 7.4 7.4 6.46 6.99 4.05 9.92 2.83 11.33 4.83 12.67 4.83 14.08 2.83 17.01 4.05 16.6 6.46 17.54 7.4 19.95 6.99 21.17 9.92 19.17 11.33Z"/><circle cx="12" cy="12" r="2.75"/>',
+  '<path d="M9.97 5.93 10.57 3.88h2.86l.6 2.05.83.34 1.87-1.03 2.03 2.03-1.03 1.87.34.83 2.05.6v2.86l-2.05.6-.34.83 1.03 1.87-2.03 2.03-1.87-1.03-.83.34-.6 2.05h-2.86l-.6-2.05-.83-.34-1.87 1.03-2.03-2.03 1.03-1.87-.34-.83-2.05-.6v-2.86l2.05-.6.34-.83-1.03-1.87 2.03-2.03 1.87 1.03Z"/><circle cx="12" cy="12" r="2.75"/>',
 );
 export const Sliders = g(
   'sliders',
-  '<path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/><circle class="d" cx="15" cy="7" r="2.25"/><circle class="d" cx="9" cy="17" r="2.25"/>',
+  '<path d="M4.5 7.5h8M17.5 7.5h2M4.5 16.5h2M11.5 16.5h8"/><circle cx="15" cy="7.5" r="2.25"/><circle cx="9" cy="16.5" r="2.25"/>',
 );
 export const Bell = g(
   'bell',
-  '<path class="d" d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.25h-15Z"/><path d="M10 20.75a2.1 2.1 0 0 0 4 0"/>',
+  '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2H5Z"/><path d="M10 20.5a2.1 2.1 0 0 0 4 0"/>',
 );
 export const Keyboard = g(
   'keyboard',
-  '<rect class="d" x="2.75" y="6" width="18.5" height="12" rx="2.5"/>' +
-    dot(7, 10, 0.95) +
-    dot(10.33, 10, 0.95) +
-    dot(13.67, 10, 0.95) +
-    dot(17, 10, 0.95) +
-    '<path d="M8.5 14.25h7"/>',
+  '<rect x="3.5" y="6.5" width="17" height="11" rx="2"/>' +
+    dot(7.5, 10, 0.85) +
+    dot(10.5, 10, 0.85) +
+    dot(13.5, 10, 0.85) +
+    dot(16.5, 10, 0.85) +
+    '<path d="M9 14h6"/>',
 );
 export const Agent = g(
   'agent',
-  '<rect class="d" x="4.5" y="8" width="15" height="11.5" rx="3.25"/><path d="M12 8V5.25"/>' +
-    dot(12, 4.25, 1.25) +
-    dot(9.5, 13.75, 1.25) +
-    dot(14.5, 13.75, 1.25),
+  '<rect x="4.5" y="8.5" width="15" height="11" rx="3"/><path d="M12 8.5V6"/>' +
+    dot(12, 5, 1.1) +
+    dot(9.5, 14, 1.1) +
+    dot(14.5, 14, 1.1),
 );
 export const User = g(
   'user',
-  '<circle class="d" cx="12" cy="8.25" r="3.75"/><path class="d" d="M4.75 20a7.25 7.25 0 0 1 14.5 0Z"/>',
+  '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5a7 7 0 0 1 14 0"/>',
 );
 export const UserPlus = g(
   'user-plus',
-  '<circle class="d" cx="10" cy="8.25" r="3.75"/><path class="d" d="M3 20a7 7 0 0 1 14 0Z"/><path d="M19 7.5v6M16 10.5h6"/>',
+  '<circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 19.5a6.5 6.5 0 0 1 13 0M18.5 8v5M16 10.5h5"/>',
 );
 export const Mail = g(
   'mail',
-  '<rect class="d" x="3" y="5.25" width="18" height="13.5" rx="2.5"/><path d="M4 7.25l8 6 8-6"/>',
+  '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4.5 7.5 12 13l7.5-5.5"/>',
 );
 export const Key = g(
   'key',
-  '<circle class="d" cx="8" cy="15.5" r="4.25"/><path d="M11 12.5 19.5 4M16.5 7l2.5 2.5M14.25 9.25l2 2"/>',
+  '<circle cx="8" cy="15.5" r="4"/><path d="M11 12.5 19 4.5M16 7.5l2.5 2.5M13.75 9.75l2 2"/>',
 );
 export const Lock = g(
   'lock',
-  '<rect class="d" x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5V16.5"/>',
+  '<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.25v2"/>',
 );
 export const Shield = g('shield', SHIELD);
-export const ShieldCheck = g('shield-check', SHIELD + '<path d="M9 12l2.25 2.25L15.25 10"/>');
+export const ShieldCheck = g('shield-check', SHIELD + '<path d="M9.25 12l2 2 3.5-3.5"/>');
 export const ShieldOff = g('shield-off', SHIELD + SLASH);
 export const Star = g(
   'star',
-  '<path class="d" d="M12 3.6 14.59 9.04 20.56 9.82 16.18 13.96 17.29 19.88 12 17 6.71 19.88 7.82 13.96 3.44 9.82 9.41 9.04Z"/>',
+  '<path d="M12 4.25 14.35 9.1 19.6 9.8 15.75 13.45 16.75 18.75 12 16.2 7.25 18.75 8.25 13.45 4.4 9.8 9.65 9.1Z"/>',
 );
 export const Recenter = g(
   'recenter',
-  '<circle cx="12" cy="12" r="6.5"/>' +
-    dot(12, 12, 2.25) +
-    '<path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+  '<circle cx="12" cy="12" r="6"/>' +
+    dot(12, 12, 1.75) +
+    '<path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5"/>',
 );
 export const Design = g(
   'design',
-  '<path class="d" d="M3.5 16.75 16.75 3.5l3.75 3.75L7.25 20.5Z"/><path d="M7.25 13l1.75 1.75M10.25 10l1.75 1.75M13.25 7l1.75 1.75"/>',
+  '<path d="M4.5 16 16 4.5l3.5 3.5L8 19.5Z"/><path d="M8 12.5l1.5 1.5M10.75 9.75l1.5 1.5M13.5 7l1.5 1.5"/>',
 );
 
 // Status ------------------------------------------------------------------------------------------
-export const Info = g('info', CIRCLE + '<path d="M12 11v5.25"/>' + dot(12, 7.9));
-export const Alert = g('alert', CIRCLE + '<path d="M12 7.5v5.25"/>' + dot(12, 16.1));
+export const Info = g('info', CIRCLE + '<path d="M12 11v5"/>' + dot(12, 8));
+export const Alert = g('alert', CIRCLE + '<path d="M12 7.75v5"/>' + dot(12, 16));
 export const Warning = g(
   'warning',
-  '<path class="d" d="M10.27 4.5a2 2 0 0 1 3.46 0l7.07 12.25a2 2 0 0 1-1.73 3H4.93a2 2 0 0 1-1.73-3Z"/><path d="M12 9.5v4"/>' +
-    dot(12, 16.6),
+  '<path d="M10.3 5a2 2 0 0 1 3.4 0l6.5 11.5a2 2 0 0 1-1.7 3H5.5a2 2 0 0 1-1.7-3Z"/><path d="M12 10v3.75"/>' +
+    dot(12, 16.5),
 );
-export const Success = g('success', CIRCLE + '<path d="M8.5 12.25l2.4 2.4 4.6-4.9"/>');
-export const Dot = g('dot', '<circle cx="12" cy="12" r="8.75"/>' + dot(12, 12, 3.25));
+export const Success = g('success', CIRCLE + '<path d="M8.5 12.25l2.25 2.25 4.75-4.75"/>');
+export const Dot = g('dot', CIRCLE + dot(12, 12, 3));
 export const Eye = g(
   'eye',
-  '<path class="d" d="M2.75 12S6.25 5.5 12 5.5 21.25 12 21.25 12 17.75 18.5 12 18.5 2.75 12 2.75 12Z"/><circle cx="12" cy="12" r="2.75"/>',
+  '<path d="M3 12s3.25-6 9-6 9 6 9 6-3.25 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.5"/>',
 );
 
 // Views, layout and devices ------------------------------------------------------------------------
 export const Grid = g(
   'grid',
-  '<rect class="d" x="3.75" y="3.75" width="7" height="7" rx="1.75"/><rect class="d" x="13.25" y="3.75" width="7" height="7" rx="1.75"/><rect class="d" x="3.75" y="13.25" width="7" height="7" rx="1.75"/><rect class="d" x="13.25" y="13.25" width="7" height="7" rx="1.75"/>',
+  '<rect x="4.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.5"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.5"/>',
 );
 export const List = g(
   'list',
-  dot(5, 6.5) + dot(5, 12) + dot(5, 17.5) + '<path d="M9 6.5h11M9 12h11M9 17.5h11"/>',
+  dot(5.5, 7) + dot(5.5, 12) + dot(5.5, 17) + '<path d="M9 7h10M9 12h10M9 17h10"/>',
 );
 export const Columns = g(
   'columns',
-  '<rect class="d" x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M9.25 4v16M14.75 4v16"/>',
+  '<rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M9.5 4.5v15M14.5 4.5v15"/>',
 );
 export const Rows = g(
   'rows',
-  '<rect class="d" x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 9.33h17M3.5 14.67h17"/>',
+  '<rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M4 9.5h16M4 14.5h16"/>',
 );
 export const PictureInPicture = g(
   'picture-in-picture',
-  '<path d="M20.5 10.5V7A2.5 2.5 0 0 0 18 4.5H6A2.5 2.5 0 0 0 3.5 7v10A2.5 2.5 0 0 0 6 19.5h4"/><rect class="d" x="13" y="13.5" width="8" height="6.5" rx="1.5"/>',
+  '<path d="M20 11V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/><rect x="13" y="13.5" width="7" height="5.5" rx="1.5"/>',
 );
 export const Monitor = g(
   'monitor',
-  '<rect class="d" x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M12 16.5v3.5M8 20h8"/>',
+  '<rect x="3.5" y="4.5" width="17" height="11.5" rx="2"/><path d="M12 16v3.5M8.5 19.5h7"/>',
 );
 export const Tablet = g(
   'tablet',
-  '<rect class="d" x="5" y="3" width="14" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
+  '<rect x="5.5" y="3.5" width="13" height="17" rx="2"/><path d="M11 17h2"/>',
 );
 export const Phone = g(
   'phone',
-  '<rect class="d" x="7" y="2.75" width="10" height="18.5" rx="2.5"/><path d="M11 18h2"/>',
+  '<rect x="7" y="3.5" width="10" height="17" rx="2"/><path d="M11 17.5h2"/>',
 );
-export const Sun = g(
-  'sun',
-  '<circle class="d" cx="12" cy="12" r="4"/><path d="M18.9 12H21M16.88 16.88l1.48 1.48M12 18.9V21M7.12 16.88l-1.48 1.48M5.1 12H3M7.12 7.12 5.64 5.64M12 5.1V3M16.88 7.12l1.48-1.48"/>',
-);
+export const Sun = g('sun', '<circle cx="12" cy="12" r="3.5"/>' + RAYS);
 export const Moon = g(
   'moon',
-  '<path class="d" d="M20 14.5A8.25 8.25 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
+  '<path d="M19.5 14.25A7.75 7.75 0 1 1 9.75 4.5a6 6 0 0 0 9.75 9.75Z"/>',
 );
 export const SunMoon = g(
   'sun-moon',
-  '<circle cx="12" cy="12" r="4.25"/><path class="s" d="M12 7.75a4.25 4.25 0 0 0 0 8.5Z"/><path d="M18.9 12H21M16.88 16.88l1.48 1.48M12 18.9V21M7.12 16.88l-1.48 1.48M5.1 12H3M7.12 7.12 5.64 5.64M12 5.1V3M16.88 7.12l1.48-1.48"/>',
+  '<circle cx="12" cy="12" r="3.5"/><path class="s" d="M12 8.5a3.5 3.5 0 0 0 0 7Z"/>' + RAYS,
 );
 
 // Text ------------------------------------------------------------------------------------------------
 export const Bold = g(
   'bold',
-  '<path d="M7 5h5.75a3.5 3.5 0 0 1 0 7H7Zm0 7h6.75a3.5 3.5 0 0 1 0 7H7Z" stroke-width="2.25"/>',
+  '<path d="M7.5 5.5h5a3.25 3.25 0 0 1 0 6.5h-5Zm0 6.5h6a3.25 3.25 0 0 1 0 6.5h-6Z" stroke-width="2"/>',
 );
-export const Italic = g('italic', '<path d="M10 5h8M6 19h8M14 5l-4 14"/>');
-export const Code = g('code', '<path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5"/>');
+export const Italic = g('italic', '<path d="M10.5 5.5h7M6.5 18.5h7M14 5.5l-4 13"/>');
+export const Code = g('code', '<path d="M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5"/>');

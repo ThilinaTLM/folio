@@ -1,6 +1,6 @@
 <!--
-  The prompt: the canvas's only permanent control (top centre). Collapsed it's a pill naming where you are;
-  ⌘K, `/` or a click expands it in place into the command palette: jump to any file or folder (by name or
+  The prompt: the search field in the top-left island, beside home. Collapsed it names where you are;
+  ⌘K, `/` or a click opens the command palette under it: jump to any file or folder (by name or
   path), or run an action. Screens add actions with `registerActions` (lib/app/palette-actions.svelte.ts).
 -->
 <script lang="ts">
@@ -243,6 +243,19 @@
 {/snippet}
 
 <div class="prompt" bind:this={root} data-open={ui.palette ? '' : undefined}>
+  <button
+    type="button"
+    class="pill"
+    onclick={() => (ui.palette = !ui.palette)}
+    aria-label="Open the command palette (in {location})"
+    aria-keyshortcuts="Meta+K Control+K"
+    aria-expanded={ui.palette}
+  >
+    <Icon icon={Search} size="sm" />
+    <ItemIcon item={here} size={16} />
+    <span class="where">{location}</span>
+    <Kbd>{displayKey('mod+k')}</Kbd>
+  </button>
   {#if ui.palette}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="pod panel" onkeydown={(e) => e.key === 'Escape' && !query && (ui.palette = false)}>
@@ -261,72 +274,76 @@
         </CommandList>
       </Command>
     </div>
-  {:else}
-    <button
-      type="button"
-      class="pod pill"
-      onclick={() => (ui.palette = true)}
-      aria-label="Open the command palette (in {location})"
-      aria-keyshortcuts="Meta+K Control+K"
-    >
-      <Icon icon={Search} size="sm" />
-      <ItemIcon item={here} size={20} />
-      <span class="where">{location}</span>
-      <Kbd>{displayKey('mod+k')}</Kbd>
-    </button>
   {/if}
 </div>
 
 <style>
   .prompt {
+    position: relative;
     display: flex;
-    justify-content: center;
+    min-width: 0;
   }
+  /* A quiet field inside the island: as tall as the tools beside it. */
   .pill {
+    display: flex;
+    align-items: center;
     gap: var(--space-2);
-    /* Same height as the islands beside it: a tool, the pod padding and the border. */
-    height: calc(var(--control-tool) + 2 * var(--space-1) + 2px);
-    padding-inline: var(--space-3) var(--space-2);
+    min-width: 0;
+    width: 16rem; /* field geometry: room for a folder name and the shortcut */
+    max-width: 100%;
+    height: var(--control-tool);
+    padding-inline: var(--space-2) var(--space-1);
     font: var(--type-ui);
-    color: var(--color-fg-muted);
+    color: var(--color-fg-subtle);
+    background: var(--color-bg-subtle);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
     cursor: text;
-    transition: scale var(--duration-fast) var(--ease-spring);
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
   }
-  /* Icons sized like the tools in the other islands (canvas.css): line 18, filled glyphs 20. */
-  .pill > :global(svg[data-slot='icon']) {
-    width: var(--icon-tool);
-    height: var(--icon-tool);
+  .pill:hover,
+  .pill[aria-expanded='true'] {
+    color: var(--color-fg-muted);
+    border-color: var(--color-border-strong);
   }
-  .pill:hover {
-    color: var(--color-fg);
-  }
-  .pill:active {
-    scale: 0.98;
+  .pill :global([data-slot='kbd']) {
+    margin-inline-start: auto;
+    height: 18px; /* keycap geometry: fits the field */
+    background: transparent;
   }
   .where {
-    max-width: 16ch;
+    flex: 0 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--color-fg);
   }
   @media (max-width: 640px) {
+    .pill {
+      width: auto;
+    }
     .pill :global([data-slot='kbd']) {
       display: none;
     }
-    .pill {
-      max-width: 100%;
-    }
   }
+  /* The palette opens under the island, aligned with the field. */
   .panel {
+    position: absolute;
+    top: calc(
+      100% + var(--space-1) + 1px + var(--space-2)
+    ); /* past the island's padding and edge */
+    left: 0;
     flex-direction: column;
     align-items: stretch;
-    width: min(var(--width-reading), calc(100vw - var(--space-8)));
+    width: min(var(--width-reading), calc(100vw - var(--space-8) - var(--control-tool)));
     padding: 0;
     border-radius: var(--radius);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-float);
     overflow: hidden;
-    animation: grow var(--duration-slow) var(--ease-spring);
+    animation: grow var(--duration-slow) var(--ease-standard);
   }
   .row {
     display: flex;
@@ -357,7 +374,7 @@
   @keyframes grow {
     from {
       opacity: 0;
-      scale: 0.96 0.9;
+      translate: 0 4px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

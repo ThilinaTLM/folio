@@ -1,7 +1,8 @@
 <!--
   The app: a canvas with a window manager. No sidebar, no top bar. The folder graph fills the window; everything
   else opens in floating windows over it (lib/canvas/wm.svelte.ts): several at once, dragged, resized, snapped,
-  minimised to the tray (bottom right). Controls float in islands. Always present: places (tl), the prompt (tc), the account (tr).
+  minimised to the tray (bottom right). Controls sit in islands, tabs on the window's edges. Always present: home and
+  the prompt (tl), places and the account (tr).
   Every URL lands on routes/(app)/[...rest]; this layout opens or focuses its window, and the URL follows the
   focused window (or the folder, when the graph has focus).
 -->
@@ -10,7 +11,8 @@
   import { page } from '$app/state';
   import { onMount, untrack, type Snippet } from 'svelte';
   import { Keyboard, Settings, Shield, SignOut, SunMoon } from '#lib/icons/index.ts';
-  import { Avatar, type MenuEntry } from '#lib/components/index.ts';
+  import { Avatar, LogoMark, type MenuEntry } from '#lib/components/index.ts';
+  import { formatSize } from '#lib/app/format.ts';
   import { undoTrash } from '#lib/app/actions.ts';
   import MoveFlyout from '#lib/app/MoveFlyout.svelte';
   import ShareFlyout from '#lib/app/ShareFlyout.svelte';
@@ -157,30 +159,38 @@
 {@render children()}
 <Windows />
 
-<Island at="tl" id="places">
-  <Places />
-</Island>
-
-<Island at="tc" id="prompt" steady>
-  <Prompt here={focusedItem ?? folder} />
+<Island at="tl" id="home" steady>
+  <Pod label="Home and search">
+    <Tool
+      label="My files"
+      hint="{formatSize(store.usedBytes())} used"
+      shortcut="g h"
+      href="/files"
+      side="bottom"
+    >
+      {#snippet glyph()}<LogoMark size={20} />{/snippet}
+    </Tool>
+    <Prompt here={focusedItem ?? folder} />
+  </Pod>
 </Island>
 
 <Island at="tr" id="account">
-  <Pod label="Account">
+  <Pod label="Places and account">
+    <Places />
     {#if store.me?.role === 'admin'}
       <Tool
         icon={Shield}
         label="Admin"
         hint="Users and invites"
         href="/admin"
-        side="left"
+        side="bottom"
         pressed={page.url.pathname.startsWith('/admin')}
       />
     {/if}
     <Tool
       label={store.me?.name ?? 'Account'}
       hint="Settings, theme, shortcuts"
-      side="left"
+      side="bottom"
       menu={account}
       onAction={onAccount}
       menuAlign="end"

@@ -8,7 +8,7 @@
       {#snippet footer()}<Button>Done</Button>{/snippet}
     </Flyout>
 
-  `anchor` is an element, a point `{ x, y }`, or nothing (top centre, under the prompt).
+  `anchor` is an element, a point `{ x, y }`, or nothing (top centre).
   Open one from code with `ui.shareItem(item, anchor)`, `ui.moveItems(items, copy, anchor)`, or `anchorFor(…)`.
 -->
 <script module lang="ts">
@@ -63,7 +63,7 @@
     onclose?: () => void;
   } = $props();
 
-  /** Without an anchor it opens top centre, under the prompt. */
+  /** Without an anchor it opens top centre. */
   const fallback = $derived({ x: (globalThis.innerWidth ?? 800) / 2, y: 64 });
   const at = $derived(anchor ?? fallback);
   const narrow = () => typeof matchMedia === 'function' && matchMedia('(max-width: 759px)').matches;

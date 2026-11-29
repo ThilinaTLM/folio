@@ -13,24 +13,25 @@ and act. The canvas gives the whole window to content and brings controls in onl
 ## Principles
 
 1. **The content is the page.** No sidebar, no top bar, no page header. A folder is a graph, a file is a sheet.
-2. **One permanent control: the prompt.** A pill at the top centre names where you are. ⌘K, `/` or a click expands
-   it in place into the command palette: go anywhere by name or path, or run any action. Screens contribute actions
-   with `registerActions`.
-3. **Islands, only when needed.** Every other control floats in an island in one of five slots, and exists only
-   while it applies:
+2. **One permanent control: the prompt.** A search field in the top-left island, beside the home logo, names where
+   you are. ⌘K, `/` or a click opens the command palette under it: go anywhere by name or path, or run any action.
+   Screens contribute actions with `registerActions`.
+3. **Islands, only when needed.** Every other control sits in an island in one of four corner slots, and exists only
+   while it applies. Islands are **tabs on the window's edges**: flush with the edges they touch (no border, square
+   corners there) and rounded only on the corners that face the canvas. No margin, no shadow.
 
-   | Slot | Folder                                                                                                                                                                                                                     | File                                                                                                                                                       |
-   | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | tl   | places (home, Recent, Shared, Trash)                                                                                                                                                                                       | places                                                                                                                                                     |
-   | tc   | prompt                                                                                                                                                                                                                     | prompt                                                                                                                                                     |
-   | tr   | account, link status (if shared)                                                                                                                                                                                           | account, link status                                                                                                                                       |
-   | bl   | README toggle and note                                                                                                                                                                                                     |                                                                                                                                                            |
-   | br   | **the dock**, a vertical column in the corner (new folder, new document, upload); **becomes the selection's tools** when something is selected. Beside it: zoom and recentre (after the view was moved), minimised windows | minimised windows (a file's tools are in its window header; on phones they are the dock: edit, download, share, more; save and stop editing while editing) |
+   | Slot | Folder                                                                                                                                                                                                       | File                                                                                            |
+   | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+   | tl   | home (the logo) and the prompt                                                                                                                                                                               | home and the prompt                                                                             |
+   | tr   | places (Recent, Shared, Trash), admin and account; link status below (if shared)                                                                                                                             | places and account, link status                                                                 |
+   | bl   | **the dock**, a vertical column in the corner (new folder, new document, upload); **becomes the selection's tools** when something is selected. Beside it, along the bottom edge: the README toggle and note | (phones only) the file's dock: edit, download, share, more; save and stop editing while editing |
+   | br   | zoom and recentre (after the view was moved), minimised windows                                                                                                                                              | minimised windows (a file's tools are in its window header)                                     |
 
-   The dock is a column so the bottom of the screen stays free for content; windows keep clear of it (the window
-   area ends one column short of the right edge). Its tooltips and menus open to the left. On phones it is a row
-   again, in the bottom-right corner. A file has no dock on wider screens: its tools (with the save state) are in its window's
-   title bar, so every open file carries its own.
+   Islands in `tl` and `tr` stack down the side edge; islands in `bl` and `br` run along the bottom edge from the
+   corner. The dock is a column so the bottom of the screen stays free for content; windows keep clear of it (the
+   window area starts one column in from the left edge). Its tooltips and menus open to the right. On phones it is a
+   row again, in the bottom-left corner. A file has no dock on wider screens: its tools (with the save state) are in
+   its window's title bar, so every open file carries its own.
 
    Scrolling a file hushes the islands; moving the pointer brings them back. Unsaved changes keep the dock visible (phones).
 
@@ -74,7 +75,7 @@ Admin. Recent, Shared links and Trash are always sheets, not modes of the graph.
   does the same.
 - **Quiet chrome.** Window headers are compact: 36 px, small tools (`Tool size="sm"`: 28 px, 16 px icons), 16 px
   glyphs, label-weight titles, a hairline border, a soft shadow (a stronger one on the focused window).
-- **Minimise** (`m`, or —) tucks a window into the tray beside the dock (bottom right), which exists only while
+- **Minimise** (`m`, or —) tucks a window into the tray (bottom right), which exists only while
   something is minimised. Click an icon there to bring it back.
 - **Focus.** `` ` `` cycles through the windows and back to the graph. Keys, the dock and the prompt's "Here" actions
   belong to the focused window; the graph's islands and keys come back when the graph has focus.
@@ -102,9 +103,9 @@ Admin. Recent, Shared links and Trash are always sheets, not modes of the graph.
   Excalidraw, draw.io, iframes) reads `scheme.dark` / `scheme.token(name)` from `lib/app/theme.svelte.ts`; drawings
   sit on Folio's surface, not their own black or white. HTML pages get the app's `color-scheme` as a hint, so pages
   that support dark go dark (a page served from its own URL that sets no colours stays white: the browser decides).
-- **Window controls** are drawn with `WindowGlyph`, not the UI glyphs: one 16 px grid, one optical size, a chunky 2 px round
-  stroke, so the set reads evenly. They sit as round paper buttons on a soft tray; hover lifts a button onto its
-  paper edge with a small spring (close turns a quarter and tints danger); press pushes it down 1 px.
+- **Window controls** are drawn with `WindowGlyph`, not the UI glyphs: one 16 px grid, one optical size, the same 1.5
+  round line as the UI glyphs, so the set reads evenly. They sit as quiet buttons on a soft tray; hover fills a button
+  with the surface (close tints danger), press deepens the fill. Nothing moves.
 - **Phones**: windows always fill the space between the island rows and can't be dragged; the dock still works.
 - Settings → Appearance chooses whether new windows open floating or maximised.
 
@@ -114,7 +115,7 @@ Add a page: a component that renders `<Sheet title=…>` (the window chrome), pl
 
 Nothing opens in the middle of the screen, detached from what you did. Everything about an item opens **at the
 control or node that was pressed**: pass the element, or let `anchorFor(item)` find the control just pressed, the
-item's node, or the pointer (top centre under the prompt when there's nothing to point at). Under 760 px an overlay
+item's node, or the pointer (top centre when there's nothing to point at). Under 760 px an overlay
 becomes a card at the bottom of the screen.
 
 | Need                           | Pattern                                                                                           | Used by                                                         |
@@ -130,7 +131,7 @@ becomes a card at the bottom of the screen.
 
 | Part                                       | Job                                                                                                                                                                                                                          |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Stage`, `Island`                          | Placement: five slots (bottom right stands in a row, the rest in columns), enter and leave from their edge, `steady` survives hush                                                                                           |
+| `Stage`, `Island`                          | Placement: four corner slots, islands as edge tabs (bl and br run along the bottom, tl and tr down the sides), enter and leave from their edge, `steady` survives hush                                                       |
 | `Pod`                                      | The island surface (bar, or panel; `orientation="vertical"` for the dock; accent tone for selection mode)                                                                                                                    |
 | `Tool`                                     | Icon-only control with a rich tooltip (name, shortcut, one line of help); `pressed`, `tone`, `badge`, `menu`, `href`, custom `glyph`; `size` md (islands) or sm (window headers)                                             |
 | `Sheet`                                    | A window's chrome (header with `glyph`, `lead`, `meta`, `actions`; `onrename` + `bind:renaming` for an editable title; `flush`; move, resize, snap, minimise); `useWindow()` tells content whether it's focused or maximised |

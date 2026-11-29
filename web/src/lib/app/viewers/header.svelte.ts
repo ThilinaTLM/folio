@@ -7,7 +7,7 @@
 import { getContext, setContext, type Snippet } from 'svelte';
 
 export type ToolSize = 'sm' | 'md';
-export type ToolSide = 'left' | 'bottom';
+export type ToolSide = 'right' | 'bottom';
 /** A snippet of `Tool`s; the host decides the size and the tooltip side. */
 export type ToolsSnippet = Snippet<[ToolSize, ToolSide]>;
 export interface HeaderEntry {

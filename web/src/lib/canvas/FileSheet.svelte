@@ -1,7 +1,7 @@
 <!--
   A file, popped up over its folder's graph (Sheet). The viewer is chosen by kind (lib/app/viewers);
   its tools live in the window header, so every open file carries its own; on phones, where the header has no room,
-  they fall back to the dock (bottom right).
+  they fall back to the dock (bottom left).
   Header: icon · name (click or F2 to rename in place) · mode switch and the viewer's own tools (device sizes,
   row/column actions: viewers/HeaderTools) · save · share · more (download, rename, move, trash…) ·
   previous/next file · window controls.
@@ -394,7 +394,7 @@
 
 <!-- Left of the header, after the title: the mode switch (preview / split / source, or view / edit), then the
      viewer's own tools. Nothing here is filled with the accent: the content is what should draw the eye. -->
-{#snippet leadTools(size: 'sm' | 'md', side: 'left' | 'bottom')}
+{#snippet leadTools(size: 'sm' | 'md', side: 'right' | 'bottom')}
   {#if canEdit}
     <Tray label="Mode">
       {#if sourceKind}
@@ -459,7 +459,7 @@
 {/snippet}
 
 <!-- Right of the header: the save state, then the file's own actions (download lives in More). -->
-{#snippet fileTools(size: 'sm' | 'md', side: 'left' | 'bottom')}
+{#snippet fileTools(size: 'sm' | 'md', side: 'right' | 'bottom')}
   {#if editing || saving || justSaved}
     <span class="save" data-state={saveState.state}>
       <Tool
@@ -485,12 +485,12 @@
   <Tool icon={More} label="More" {menu} onAction={onMenu} menuAlign="end" {size} {side} />
 {/snippet}
 
-<!-- Phones only: the header has no room, so the tools stay in the dock (bottom right). -->
+<!-- Phones only: the header has no room, so the tools stay in the dock (bottom left). -->
 {#if focused() && wm.narrow}
-  <Island at="br" id="dock" steady={dirty}>
+  <Island at="bl" id="dock" steady={dirty}>
     <Pod orientation="vertical" label="File">
-      {@render leadTools('md', 'left')}
-      {@render fileTools('md', 'left')}
+      {@render leadTools('md', 'right')}
+      {@render fileTools('md', 'right')}
     </Pod>
   </Island>
 {/if}
@@ -522,9 +522,6 @@
   }
   .save[data-state='saved'] :global(.tool) {
     color: var(--color-success);
-  }
-  .save[data-state='saved'] :global(svg) {
-    animation: pop var(--duration-slow) var(--ease-spring);
   }
   .save[data-state='failed'] :global(.tool) {
     color: var(--color-danger);

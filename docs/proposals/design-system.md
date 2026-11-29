@@ -14,46 +14,56 @@ The design system is built first ([delivery-plan.md](delivery-plan.md)). It live
 
 ## Look and feel
 
-Playful, but made by hand. The aim is software that feels like **a desk of paper sheets**, not a generic dashboard template. Four signature details carry the brand. Everything else stays quiet.
+**Quiet Paper.** Flat and calm. The aim is software that feels like **clean sheets on a warm desk**: nothing raised,
+nothing bouncing, and the color left to the content. Four rules carry the brand. Everything else stays out of the way.
 
-1. **Paper edge.** Raised things (buttons, cards, menus) sit on a hard 1–3 px bottom edge (`--color-edge` in `--shadow-sm…lg`), not on a blurry glow. Popups and dialogs add one soft shadow under that edge.
-2. **Pressable controls.** Solid buttons have a slight bevel (`--shadow-press`). On press they move down 1 px and lose the edge, and they come back with `--ease-spring`. Toggles (switch, checkbox, segmented) use the same spring.
-3. **The sheet.** The folded-corner sheet from the logo is the base of the file icons ([File and folder icons](#file-and-folder-icons)). The pocket folder holds sheets. The motif is not used as decoration anywhere else.
-4. **Display type with character.** Bricolage Grotesque, used only for page titles, section titles, the wordmark and empty states. UI text is Geist. Metadata (sizes, dates, IDs, paths) is Geist Mono or uses tabular figures.
+1. **Flat.** Surfaces are told apart by a 1 px hairline (`--color-border`) and one step of tone (`--color-bg` →
+   `--color-surface`), never by a lift. There is exactly **one shadow**, `--shadow-float`, and only things that float
+   over the canvas get it: the focused window, menus, flyouts, rich tooltips, toasts, the palette. Islands, graph
+   nodes, cards and buttons have none.
+2. **Tone for state.** Hover fills (`--color-surface-hover`), press deepens the fill (`--color-surface-active`),
+   selection is a pale accent tint. Nothing moves, scales or bevels when pressed.
+3. **The sheet.** The folded-corner sheet from the logo is the base of the file icons ([File and folder icons](#file-and-folder-icons)).
+   The folder holds sheets. The motif is not used as decoration anywhere else.
+4. **A quiet serif for titles.** Source Serif 4 (with optical sizes) at 600, used only for page titles, the display
+   style and the wordmark. UI text is Geist. Metadata (sizes, dates, IDs, paths) is Geist Mono or uses tabular figures.
 
-Rules that keep it from looking generated:
+Rules that keep it calm:
 
 - **One radius.** Fewer options, more consistency: `--radius` (8) for everything (buttons, inputs, rows, cards, menus, popovers, tooltips, dialogs, windows, canvas islands, graph nodes). `--radius-sm` (4) for small parts (checkbox, tag, kbd) and for anything nested in a padded surface (menu items, tools in an island), since a nested radius is the outer radius minus the padding: an 8 px menu with 4 px padding holds 4 px items. `--radius-full` only for things that are round (avatars, switches, radios, count badges, dots, progress); no pill-shaped buttons or bars.
-- **Few borders, chosen deliberately.** Cards have a 1 px `--color-border` plus the paper edge. Inputs use `--color-border-strong`. Lists are divided by spacing and hover fills, not by a rule between every row.
-- **One accent job.** Coral pink is for the single primary action in a view, the current selection, focus and links. It is never used for decoration. Danger is orange-red and is shown as a tinted button (`--color-danger-subtle` + `--color-danger` text), so it can't be mistaken for the primary. A solid danger button appears only inside a confirmation dialog.
-- **Color goes to content.** Strong color comes from file kinds and folder colors. The chrome stays cream / plum-neutral.
+- **Hairlines, chosen deliberately.** Every surface has a 1 px `--color-border`. Inputs and secondary buttons use `--color-border-strong`. Lists are divided by spacing and hover fills, not by a rule between every row.
+- **One quiet accent.** Sage (`--accent-*`, hue 170, low chroma) is for the single primary action in a view, the current selection, focus and links. It is never decoration. Danger is a muted terracotta, shown as a tinted button (`--color-danger-subtle` + `--color-danger` text), so it can't be mistaken for the primary. A solid danger button appears only inside a confirmation dialog.
+- **Color goes to content, softly.** File kinds and folders keep their hues but at low chroma (about 0.08), so a listing reads as a calm set of tints. The chrome stays warm paper gray.
 - **Spacing rhythm.** A 4 px base and seven steps (`--space-1…12`), picked by role ([Token set](#token-set)). Controls are 28 or 36 px (`--control-sm|md`); list rows are 36 px. Page gutter 32 px. Sections 48 px apart.
-- **Icons.** All ours, no icon library. UI glyphs live in `lib/icons` and render through `Icon`, sized with `--icon-sm` (16, in controls and rows) or `--icon-md` (20, standalone); files and folders use `FileIcon` / `FolderIcon`. See [UI icons](#ui-icons).
+- **Icons.** All ours, no icon library, all flat line drawings. UI glyphs live in `lib/icons` and render through `Icon`, sized with `--icon-sm` (16, in controls and rows) or `--icon-md` (20, standalone); files and folders use `FileIcon` / `FolderIcon`. See [UI icons](#ui-icons).
 - **Use the full width.** App pages never cap their width or centre themselves. Only reading content (rendered Markdown) and single-column form inputs have a measure (`--width-reading`, `--width-form`).
-- **The canvas.** No sidebar, no top bar, no page headers. The folder graph fills the window; everything else is a sheet over it; controls float in islands and exist only while they apply. Icon-only controls with rich tooltips. Build screens from the canvas kit (`lib/canvas`, gallery `/design/canvas`); the rules are in [canvas.md](canvas.md).
-- **Motion** is short (120–220 ms). The spring is for things you press or toggle, not for page content.
+- **The canvas.** No sidebar, no top bar, no page headers. The folder graph fills the window over a faint dot grid; everything else is a sheet over it; controls sit in solid islands, tabs flush with the window's edges (no glass, no blur, no margin), and exist only while they apply. Icon-only controls with rich tooltips. Build screens from the canvas kit (`lib/canvas`, gallery `/design/canvas`); the rules are in [canvas.md](canvas.md).
+- **Motion** is short (120–200 ms) with one easing, `--ease-standard`. Popups fade; windows slide. Nothing springs, scales on press or wiggles on hover.
 
 ## UI icons
 
 Every glyph in the UI is drawn for Folio (`web/src/lib/icons/index.ts`, gallery at `/design/kinds`). They speak the
 same language as the file and folder icons, so a toolbar and a listing look like one set:
 
-- A 24 × 24 grid, 2 px clear of the edge, 1.75 stroke with round caps and joins (set once by `Icon`).
-- **One tinted body per glyph** (`class="d"`): the thing itself (the bin, the sheet, the head, the gear) is filled with
-  24 % of `currentColor` (`--icon-tint`). Lines inside it stay plain strokes. Dots and eyes are solid (`class="s"`).
-- File glyphs reuse the folded-corner sheet; folder glyphs reuse the pocket with its dipped lip.
+- A 24 × 24 grid with a 3 px margin (live area 4–20), corners at radius 2 on boxes.
+- **One line, no fills.** A 1.5 stroke with round caps and joins (set once by `Icon`), so a 16 px icon draws a 1 px
+  line. There are no tinted bodies and no second weight. Only things too small to stroke (dots, eyes, the ends of an
+  ellipsis) are solid (`class="s"`).
+- As few strokes as the meaning needs: a bin is a lid, a body and two lines, not a drawing of a bin.
+- File glyphs reuse the folded-corner sheet; folder glyphs reuse the tabbed folder with its straight pocket line.
 - Names say what the glyph means (`Move`, `Share`, `Agent`, `Recenter`), not what it depicts.
 - A glyph is a frozen `{ name, body }` with static markup, never built from user input. Add one by drawing it on the
   grid and exporting it from the index; check it at 16 and 20 px in the gallery.
+- Window controls use `WindowGlyph` (a 16 px grid) with the same 1.5 line.
 
 ## File and folder icons
 
-Files and folders get a **custom icon set** (`FileIcon.svelte`, `FolderIcon.svelte`). It is designed on a 24 × 24 grid and shown at 16, 20, 24, 32 and 48 px.
+Files and folders get a **custom icon set** (`FileIcon.svelte`, `FolderIcon.svelte`). It is designed on a 24 × 24 grid and shown at 16, 20, 24, 32 and 48 px. Both are flat: a light tint of the color, an outline in the color, and nothing else (no shading, no white-on-color glyphs).
 
-- **File = a sheet.** A rounded sheet with a folded top-right corner, filled with the kind color. The fold is a darker shade of the same color. A white, bold, geometric glyph sits in the lower part of the sheet. One glyph per kind: markdown `#`, excalidraw a scribble loop, drawio two connected nodes, sheet a 2 × 2 grid, html `</>`. Plain files use a neutral sheet, with a glyph for common types (image, PDF, video, audio, archive, text) or none.
-- **Folder = a pocket.** A back panel with a tab, and a front pocket with a soft curved lip. When the folder has items, a white sheet peeks out of the pocket. An empty folder shows no sheet. The pocket takes the folder color. An emoji, if set, sits on the pocket.
+- **File = a sheet.** A sheet of paper with a folded top-right corner. The paper is the surface with 14 % of the kind color; the outline, the fold and the glyph are drawn in the kind color, and the fold is a deeper tint. One line glyph per kind in the lower part of the sheet: markdown `#`, excalidraw a scribble loop, drawio two connected nodes, sheet a 2 × 2 grid, html `</>`. Plain files use a neutral sheet, with a glyph for common types (image, PDF, video, audio, archive, text) or none.
+- **Folder = a tabbed pocket.** A back panel with a tab (34 % tint) and a straight front pocket (18 % tint), both outlined in the folder color. When the folder has items, a sheet of paper peeks out between them; an empty folder shows none. An emoji, if set, sits on the pocket.
 - **Badges** in the bottom-right corner, with a ring in the background color: _shared_ (link), _pinned_.
-- At 16 px the glyph is simplified (thicker, fewer strokes), so icons stay crisp in trees and rows.
+- **Line weight follows size.** Strokes are in grid units and thicken on small icons (1.5 at 16 px, 1 at 48 px for the outline) so every size draws about a 1–2 px line. At 16 px the glyph drops detail.
 
 ## Token architecture
 
@@ -86,7 +96,7 @@ Re-branding means changing the primitive layer (and a few semantic mappings, fon
 
 ### Primitive layer
 
-Raw palette. The values come from the Playful direction ([Brand direction](#brand-direction)).
+Raw palette. The values come from the Quiet Paper direction ([Brand direction](#brand-direction)).
 
 | Token        | Steps                                          |
 | ------------ | ---------------------------------------------- |
@@ -101,29 +111,29 @@ Semantic tokens for type, space, radius, size, elevation, motion and layering ar
 
 **Color**
 
-| Token                                                                                                                                     | Use                                                                                      |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `--color-bg`                                                                                                                              | App background                                                                           |
-| `--color-bg-subtle`                                                                                                                       | Banded areas, quiet nodes                                                                |
-| `--color-surface`                                                                                                                         | Cards, inputs, menus, popovers, dialogs (lifted by `--shadow-lg`, not by a lighter fill) |
-| `--color-surface-hover`                                                                                                                   | Hover fill                                                                               |
-| `--color-surface-active`                                                                                                                  | Pressed / selected fill                                                                  |
-| `--color-fg`                                                                                                                              | Primary text                                                                             |
-| `--color-fg-muted`                                                                                                                        | Secondary text                                                                           |
-| `--color-fg-subtle`                                                                                                                       | Meta, placeholders, hints (4.5:1 on `--color-bg` and `--color-surface`)                  |
-| `--color-border`                                                                                                                          | Default border                                                                           |
-| `--color-border-strong`                                                                                                                   | Input borders, emphasis                                                                  |
-| `--color-accent`                                                                                                                          | Primary buttons, selection                                                               |
-| `--color-accent-hover`                                                                                                                    | Hover state of accent                                                                    |
-| `--color-accent-fg`                                                                                                                       | Text on `--color-accent`                                                                 |
-| `--color-accent-subtle`                                                                                                                   | Tinted accent background                                                                 |
-| `--color-accent-text`                                                                                                                     | Accent-colored text and links                                                            |
-| `--color-focus`                                                                                                                           | Focus ring                                                                               |
-| `--color-danger`, `--color-danger-subtle`                                                                                                 | Errors, destructive actions                                                              |
-| `--color-success`, `--color-success-subtle`                                                                                               | Success                                                                                  |
-| `--color-warning`, `--color-warning-subtle`                                                                                               | Warnings                                                                                 |
-| `--color-info`, `--color-info-subtle`                                                                                                     | Info                                                                                     |
-| `--color-kind-markdown`, `--color-kind-excalidraw`, `--color-kind-drawio`, `--color-kind-sheet`, `--color-kind-html`, `--color-kind-file` | File-kind colors                                                                         |
+| Token                                                                                                                                     | Use                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `--color-bg`                                                                                                                              | App background                                                                                    |
+| `--color-bg-subtle`                                                                                                                       | Banded areas, quiet nodes                                                                         |
+| `--color-surface`                                                                                                                         | Cards, inputs, menus, popovers, dialogs (edged by a hairline; floating ones add `--shadow-float`) |
+| `--color-surface-hover`                                                                                                                   | Hover fill                                                                                        |
+| `--color-surface-active`                                                                                                                  | Pressed / selected fill                                                                           |
+| `--color-fg`                                                                                                                              | Primary text                                                                                      |
+| `--color-fg-muted`                                                                                                                        | Secondary text                                                                                    |
+| `--color-fg-subtle`                                                                                                                       | Meta, placeholders, hints (4.5:1 on `--color-bg` and `--color-surface`)                           |
+| `--color-border`                                                                                                                          | Default border                                                                                    |
+| `--color-border-strong`                                                                                                                   | Input borders, emphasis                                                                           |
+| `--color-accent`                                                                                                                          | Primary buttons, selection                                                                        |
+| `--color-accent-hover`                                                                                                                    | Hover state of accent                                                                             |
+| `--color-accent-fg`                                                                                                                       | Text on `--color-accent`                                                                          |
+| `--color-accent-subtle`                                                                                                                   | Tinted accent background                                                                          |
+| `--color-accent-text`                                                                                                                     | Accent-colored text and links                                                                     |
+| `--color-focus`                                                                                                                           | Focus ring                                                                                        |
+| `--color-danger`, `--color-danger-subtle`                                                                                                 | Errors, destructive actions                                                                       |
+| `--color-success`, `--color-success-subtle`                                                                                               | Success                                                                                           |
+| `--color-warning`, `--color-warning-subtle`                                                                                               | Warnings                                                                                          |
+| `--color-info`, `--color-info-subtle`                                                                                                     | Info                                                                                              |
+| `--color-kind-markdown`, `--color-kind-excalidraw`, `--color-kind-drawio`, `--color-kind-sheet`, `--color-kind-html`, `--color-kind-file` | File-kind colors                                                                                  |
 
 ## Token set
 
@@ -153,7 +163,7 @@ Eight styles, applied as `font: var(--type-*)`. Add `letter-spacing: var(--track
 
 **Weight.** `--weight-strong` (600) is the only allowed weight modifier. Write `font: var(--type-caption); font-weight: var(--weight-strong);`. Use it for section labels, table header cells, the password-strength emphasis, and `<strong>` (set once in `base.css`). Do not write numeric weights anywhere else.
 
-Families: `--font-display` (Bricolage Grotesque, titles and the wordmark only), `--font-sans` (Geist, everything else), `--font-mono` (Geist Mono, paths, IDs, sizes, code). A family token may be used alone, for inline code that inherits its size.
+Families: `--font-display` (Source Serif 4, titles and the wordmark only), `--font-sans` (Geist, everything else), `--font-mono` (Geist Mono, paths, IDs, sizes, code). A family token may be used alone, for inline code that inherits its size.
 
 `base.css` maps the elements: body is `ui`, `h1` is `title`, `h2` is `heading`, `h3` and `h4` are `label` (sans face). The `.prose` class (in `components.css`) styles rendered Markdown with `body` text.
 
@@ -207,16 +217,15 @@ Dialogs have two sizes, `sm` (`--width-form`, default; `md` is a backward-compat
 
 ### Elevation and motion
 
-| Token                      | Use                              |
-| -------------------------- | -------------------------------- |
-| `--shadow-sm`              | Controls at rest                 |
-| `--shadow-md`              | Cards                            |
-| `--shadow-lg`              | Menus, popovers, dialogs, toasts |
-| `--shadow-press`           | Bevel on solid buttons           |
-| `--duration-fast` (120 ms) | Hover, press, color changes      |
-| `--duration-slow` (220 ms) | Popups, drawers, larger movement |
-| `--ease-standard`          | Default easing                   |
-| `--ease-spring`            | Press release, toggles           |
+| Token                      | Use                                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `--shadow-float`           | The only shadow: focused window, menus, flyouts, rich tooltips, toasts, the palette |
+| `--duration-fast` (120 ms) | Hover, press, color changes                                                         |
+| `--duration-slow` (200 ms) | Popups, windows, larger movement                                                    |
+| `--ease-standard`          | Every transition                                                                    |
+
+Everything else is flat: a 1 px `--color-border` is the edge of a surface. There is no shadow scale, no bevel and no
+spring; press is a deeper fill (`--color-surface-active`).
 
 ### Layering
 
@@ -305,20 +314,25 @@ Routes under `/design` in `web/`. They are the living documentation and the revi
 
 ## Brand direction
 
-**Status: chosen — Playful.**
+**Status: chosen — Quiet Paper** (replaces Playful). Sample: [design-language-sample.html](design-language-sample.html).
 
-Folio is a stack of colorful sheets. The UI is friendly and bright, so guests who open a share link feel welcome. User content stays the focus: the chrome uses cream and plum neutrals, and strong color goes to the accent, file kinds and folders.
+Folio is a stack of clean sheets on a warm desk. The UI is flat and calm, so the files are what you see: Excalidraw
+scenes, HTML reports and diagrams bring their own color, and the chrome steps back.
 
-| Aspect       | Choice                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------ |
-| Neutrals     | Cream (light) and plum-tinted grays (dark)                                                       |
-| Accent       | Coral pink (`--accent-*`, hue ≈ 15 in oklch)                                                     |
-| Display font | Bricolage Grotesque, weight ≈ 750, tracking −0.03em (`@fontsource-variable/bricolage-grotesque`) |
-| UI font      | Geist (`@fontsource-variable/geist`)                                                             |
-| Code font    | Geist Mono, variable (`@fontsource-variable/geist-mono`)                                         |
-| Radius       | 6 / 10 / 14 px (`sm` / `md` / `lg`)                                                              |
-| Shadows      | Offset "sticker" shadows (a hard 1–3 px drop; menus and dialogs add a soft blur)                 |
-| Wordmark     | Lowercase `folio` in the display font, weight 800                                                |
-| Logo mark    | Three stacked, rotated rounded sheets: accent on top, then markdown blue and sheet green         |
+| Aspect       | Choice                                                                                              |
+| ------------ | --------------------------------------------------------------------------------------------------- |
+| Neutrals     | Warm paper grays, chroma ≤ 0.009 (hue 70–80), in light and dark                                     |
+| Accent       | Sage (`--accent-*`, hue 170 in oklch, chroma ≤ 0.072)                                               |
+| Content hues | File kinds and folders at chroma ≈ 0.08: distinct, never loud                                       |
+| Display font | Source Serif 4, weight 600, tracking −0.01em, optical sizes (`@fontsource-variable/source-serif-4`) |
+| UI font      | Geist (`@fontsource-variable/geist`)                                                                |
+| Code font    | Geist Mono, variable (`@fontsource-variable/geist-mono`)                                            |
+| Radius       | 8 / 4 px (`--radius` / `--radius-sm`)                                                               |
+| Elevation    | Flat: hairlines; one soft `--shadow-float` for what floats over the canvas                          |
+| Motion       | 120 / 200 ms, one easing; fades and slides, no spring, no press movement                            |
+| Icons        | One 1.5 line, no fills; file and folder icons as tinted, outlined paper                             |
+| Wordmark     | Lowercase `folio` in the display serif, weight 600                                                  |
+| Logo mark    | Three stacked, rotated rounded sheets: sage on top, then markdown blue and sheet green              |
 
-**Keeping it calm.** Excalidraw scenes, HTML reports and similar content are already colorful. Viewers sit on plain `--color-surface` with no tint, and saturated chrome color is limited to small areas: icons, chips, the primary button and the selection.
+**Keeping it calm.** Viewers sit on plain `--color-surface` with no tint, and accent color is limited to small areas:
+the primary button, the selection, focus and links.

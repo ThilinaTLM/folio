@@ -40,7 +40,7 @@
   import Scene from '#lib/design/Scene.svelte';
   import Section from '#lib/design/Section.svelte';
 
-  const slotNames = ['tl', 'tc', 'tr', 'bl', 'br'] as const;
+  const slotNames = ['tl', 'tr', 'bl', 'br'] as const;
   const menu: MenuEntry[] = [
     { value: 'pin', label: 'Pin', icon: Pin },
     { value: 'copy', label: 'Copy path', icon: Copy },
@@ -117,10 +117,10 @@
 <Section
   id="placement"
   title="Placement"
-  description="An Island puts its content in one of five stage slots, and exists only while its screen needs it."
+  description="An Island puts its content in one of four corner slots, and exists only while its screen needs it. Islands are tabs on the window's edges: flush with the edges they touch, rounded only where they face the canvas."
 >
   <div class="split">
-    <div class="slots" aria-label="The five stage slots">
+    <div class="slots" aria-label="The four stage slots">
       {#each slotNames as s (s)}
         <span class="slot" data-at={s}>{s}</span>
       {/each}
@@ -128,10 +128,11 @@
     </div>
     <div class="prose">
       <p>
-        <code>tl</code> places, <code>tc</code> the prompt, <code>tr</code> account and link status,
-        <code>bl</code> notes, <code>br</code> the dock: a column of tools in the corner, with zoom
-        and minimised windows beside it. Several islands in one slot stack by <code>order</code>,
-        nearest the edge first (in <code>br</code> they stand in a row, bottom-aligned).
+        <code>tl</code> home and the prompt, <code>tr</code> places, account and link status,
+        <code>bl</code> the dock: a column of tools in the corner, with notes and the README beside
+        it, <code>br</code> zoom and minimised windows. Several islands in one slot stack by
+        <code>order</code>, nearest the corner first: down the side edge in <code>tl</code> and
+        <code>tr</code>, along the bottom edge in <code>bl</code> and <code>br</code>.
       </p>
       <ul>
         <li>
@@ -156,11 +157,12 @@
     </div>
   </div>
   {@render code(`<!-- any screen: islands exist while their block is rendered -->
-<Island at="br" id="dock">
-  <Pod orientation="vertical"><Tool icon={Upload} label="Upload" shortcut="u" side="left" /></Pod>
+<Island at="bl" id="dock">
+  <Pod orientation="vertical"><Tool icon={Upload} label="Upload" shortcut="u" side="right" /></Pod>
 </Island>
+<Island at="bl" id="notes" order={1}>…</Island>   <!-- beside the dock -->
 {#if moved}
-  <Island at="br" id="zoom" order={1}>…</Island>   <!-- beside the dock -->
+  <Island at="br" id="zoom">…</Island>
 {/if}
 
 <!-- once, in routes/(app)/+layout.svelte: renders every slot -->
@@ -519,11 +521,14 @@
 >
   <div class="grid">
     <div class="cell">
-      <div class="stage"><Places /></div>
+      <div class="stage"><Pod label="Places"><Places /></Pod></div>
       <p class="note">
-        Home, Recent, Shared links and Trash (with its count). The current place is pressed.
+        Recent, Shared links and Trash (with its count), before the account in the top-right island.
+        The current place is pressed. Home is the logo beside the prompt, top left.
       </p>
-      {@render code(`<Island at="tl" id="places"><Places /></Island>`)}
+      {@render code(`<Island at="tr" id="account">
+  <Pod label="Places and account"><Places />…admin, avatar…</Pod>
+</Island>`)}
     </div>
   </div>
 </Section>
@@ -665,9 +670,6 @@
   .slot[data-at='tl'],
   .slot[data-at='bl'] {
     grid-column: 1;
-  }
-  .slot[data-at='tc'] {
-    grid-column: 2;
   }
   .slot[data-at='tr'],
   .slot[data-at='br'] {

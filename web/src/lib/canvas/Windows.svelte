@@ -1,6 +1,6 @@
 <!--
   Renders every open window (wm.svelte.ts), the snap preview while dragging, and the minimised windows (an island
-  in the bottom right, beside the dock). Mount once, in routes/(app)/+layout.svelte.
+  in the bottom right, beside the zoom bar). Mount once, in routes/(app)/+layout.svelte.
 -->
 <script lang="ts">
   import { Icon } from '#lib/components/index.ts';

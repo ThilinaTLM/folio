@@ -66,7 +66,6 @@
     padding: var(--space-2) var(--space-3);
     background: var(--color-bg-subtle);
     border-radius: var(--radius-sm);
-    box-shadow: inset 0 1px 0 var(--color-edge);
     font: var(--type-caption);
     color: var(--color-fg-muted);
     overflow-wrap: anywhere;
@@ -80,7 +79,6 @@
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
   }
   @media (max-width: 1100px) {
     .doc {

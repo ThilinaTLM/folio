@@ -1,5 +1,7 @@
 <!--
-  Renders the six island slots over the content. Mount once (routes/canvas/+layout.svelte).
+  Renders the four corner slots over the content. Mount once (routes/canvas/+layout.svelte).
+  Islands are tabs on the window's edges: flush with the edges they touch (no border, square corners there),
+  rounded only on the corners that face the canvas.
 -->
 <script lang="ts">
   import { fly } from 'svelte/transition';
@@ -9,7 +11,7 @@
   import { wm } from './wm.svelte.ts';
 
   /** A maximised window owns the viewport: islands step aside; ⌘K still brings the prompt up over it. */
-  const away = (slot: Slot) => wm.fullscreen && !(slot === 'tc' && ui.palette);
+  const away = (slot: Slot) => wm.fullscreen && !(slot === 'tl' && ui.palette);
 
   const reduced =
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -45,38 +47,35 @@
     position: fixed;
     z-index: var(--z-sticky);
     display: flex;
-    flex-direction: column;
     gap: var(--space-2);
     pointer-events: none;
-    max-width: calc(50vw - var(--space-8));
+    max-width: calc(50vw - var(--space-4));
   }
-  .slot[data-at^='t'] {
-    top: var(--space-4);
+  /* tl and tr stack down their side edge; bl and br run along the bottom edge from the corner. */
+  .slot[data-at='tl'],
+  .slot[data-at='tr'] {
+    top: 0;
+    flex-direction: column;
   }
-  .slot[data-at^='b'] {
-    bottom: var(--space-4);
-    flex-direction: column-reverse;
-  }
-  .slot[data-at$='l'] {
-    left: var(--space-4);
-    align-items: flex-start;
-  }
-  .slot[data-at$='r'] {
-    right: var(--space-4);
+  .slot[data-at='bl'],
+  .slot[data-at='br'] {
+    bottom: 0;
     align-items: flex-end;
   }
-  .slot[data-at='tl'] {
-    flex-direction: row; /* home, then the trail beside it */
+  .slot[data-at='tl'],
+  .slot[data-at='bl'] {
+    left: 0;
+  }
+  .slot[data-at='tr'],
+  .slot[data-at='br'] {
+    right: 0;
+    align-items: flex-end;
   }
   .slot[data-at='br'] {
-    flex-direction: row-reverse; /* the dock column in the corner, smaller bars beside it */
-    align-items: flex-end;
+    flex-direction: row-reverse;
   }
-  .slot[data-at='tc'] {
-    left: 50%;
-    translate: -50% 0;
-    align-items: center;
-    max-width: calc(100vw - var(--space-8));
+  .slot[data-at='tl'] {
+    align-items: flex-start;
     z-index: var(--z-popover); /* the prompt opens over the other islands */
   }
   .slot[data-away] {
@@ -91,15 +90,67 @@
     opacity: 0;
     pointer-events: none;
   }
-  /* Phones: the prompt takes the top row between home and account; the bottom-right islands stack as rows. */
+
+  /* The edge tabs. Every island touches its slot's run edge; the first one (nearest the corner) touches both. */
+  .island > :global(.pod) {
+    box-shadow: none;
+  }
+  [data-at='tl'] .island > :global(.pod),
+  [data-at='bl'] .island:first-child > :global(.pod) {
+    border-left-width: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  [data-at='tr'] .island > :global(.pod),
+  [data-at='br'] .island:first-child > :global(.pod) {
+    border-right-width: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  [data-at^='t'] .island:first-child > :global(.pod) {
+    border-top-width: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+  [data-at^='b'] .island > :global(.pod) {
+    border-bottom-width: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  /* Phones: the bottom islands stack up from the corner instead of running along the edge. */
   @media (max-width: 640px) {
-    .slot[data-at='tc'] {
-      max-width: calc(100vw - 2 * (var(--space-4) + var(--control-md) + var(--space-3)));
+    .slot[data-at='tl'] {
+      max-width: calc(100vw - var(--control-md) - var(--space-6));
     }
+    .slot[data-at='bl'],
     .slot[data-at='br'] {
       flex-direction: column-reverse;
-      align-items: flex-end;
       max-width: calc(100vw - var(--space-8));
+    }
+    .slot[data-at='bl'] {
+      align-items: flex-start;
+    }
+    [data-at='bl'] .island > :global(.pod) {
+      border-left-width: 0;
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+    [data-at='br'] .island > :global(.pod) {
+      border-right-width: 0;
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+    [data-at^='b'] .island:not(:first-child) > :global(.pod) {
+      border-bottom-width: 1px;
+      border-bottom-right-radius: var(--radius);
+      border-bottom-left-radius: var(--radius);
+    }
+    [data-at='bl'] .island:not(:first-child) > :global(.pod) {
+      border-bottom-left-radius: 0;
+    }
+    [data-at='br'] .island:not(:first-child) > :global(.pod) {
+      border-bottom-right-radius: 0;
     }
   }
 </style>

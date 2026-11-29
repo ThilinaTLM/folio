@@ -24,4 +24,4 @@ Folio is a self-hosted, Cloudflare-native (Worker + D1 + R2, deployed with Wrang
 | [delivery-plan.md](delivery-plan.md) | Phases and exit criteria |
 | [decisions.md](decisions.md) | Decisions |
 
-Brand: **Playful** ([design-system.md](design-system.md#brand-direction)).
+Brand: **Quiet Paper** ([design-system.md](design-system.md#brand-direction)).

@@ -290,7 +290,6 @@
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    box-shadow: var(--shadow-md);
   }
   .grid a:hover,
   .rows a:hover {

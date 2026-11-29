@@ -3,28 +3,24 @@
   let { size = 'heading' }: { size?: 'heading' | 'title' | 'display' } = $props();
 </script>
 
-<!-- Lowercase 'folio' in the display face, weight 800 (Playful direction). -->
+<!-- Lowercase 'folio' in the display serif, at the weight of the titles (Quiet Paper direction). -->
 <span class="wordmark" data-size={size}>folio</span>
 
 <style>
   .wordmark {
-    --wordmark-weight: 800; /* the wordmark is heavier than any type style */
     font: var(--type-heading);
     font-family: var(--font-display);
-    font-weight: var(--wordmark-weight);
     letter-spacing: var(--tracking-display);
     line-height: 1;
     color: var(--color-fg);
   }
   .wordmark[data-size='title'] {
     font: var(--type-title);
-    font-weight: var(--wordmark-weight);
     letter-spacing: var(--tracking-display);
     line-height: 1;
   }
   .wordmark[data-size='display'] {
     font: var(--type-display);
-    font-weight: var(--wordmark-weight);
     letter-spacing: var(--tracking-display);
     line-height: 1;
   }

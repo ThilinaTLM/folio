@@ -2,7 +2,7 @@
 
 Part of the [Folio proposals](README.md). There are no open questions.
 
-- **Brand direction:** **Playful** ([design-system.md](design-system.md#brand-direction)).
+- **Brand direction:** **Quiet Paper** ([design-system.md](design-system.md#brand-direction)), replacing Playful: flat and calm.
 - **Web UI only.** No CLI, no bundled agent skill and no API tokens. The web UI authenticates with session
   cookies only.
 - **Folders** are first-class, with metadata, pins and READMEs ([folders.md](folders.md)).

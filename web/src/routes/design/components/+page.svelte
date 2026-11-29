@@ -127,7 +127,7 @@
 
   <ComponentDoc
     title="Button"
-    note="One primary per view. Solid buttons press down 1px and spring back. Danger is tinted, so it can't be mistaken for the primary action. An async onclick shows the spinner by itself; href renders a link with the same look."
+    note="One primary per view. Press deepens the fill; nothing moves. Danger is tinted, so it can't be mistaken for the primary action. An async onclick shows the spinner by itself; href renders a link with the same look."
     imports="import {'{'} Button {'}'} from '#lib/components/index.ts'"
     usedIn="login, invite, Admin, Trash, Profile, Password, PublicFolder, ShareFlyout, MoveFlyout, Confirm, Flyout, ContentState, NotFound, SyncStatus"
   >
@@ -212,7 +212,7 @@
 
   <ComponentDoc
     title="SegmentedControl"
-    note="A small set of mutually exclusive views or settings that apply at once. The raised indicator springs between items. Always size sm in the app."
+    note="A small set of mutually exclusive views or settings that apply at once. The indicator, a paper tile with a hairline, slides between items. Always size sm in the app."
     imports="import {'{'} SegmentedControl {'}'} from '#lib/components/index.ts'"
     usedIn="Appearance (scheme, window opening), PublicFolder (grid / list), ColorSchemeSwitch"
   >
@@ -445,7 +445,7 @@
 
   <ComponentDoc
     title="Kbd, CopyField"
-    note="Kbd shows key text with a paper edge; format chords with displayKey(). CopyField is a value with a copy button that says Copied inline; tone=&quot;warning&quot; frames a one-time link."
+    note="Kbd shows key text in a hairline keycap; format chords with displayKey(). CopyField is a value with a copy button that says Copied inline; tone=&quot;warning&quot; frames a one-time link."
     imports="import {'{'} Kbd, CopyField {'}'} from '#lib/components/index.ts'"
     usedIn="Shortcuts, Prompt · Admin (invite link)"
   >
@@ -468,7 +468,7 @@
 
   <ComponentDoc
     title="Card"
-    note="Paper with a 1px border and the paper edge. padding: card (--space-4, default) or panel (--space-6, auth card)."
+    note="Flat paper with a 1px border, no shadow. padding: card (--space-4, default) or panel (--space-6, auth card)."
     imports="import {'{'} Card {'}'} from '#lib/components/index.ts'"
     usedIn="AuthLayout, Profile, Password, Appearance"
   >
@@ -520,7 +520,7 @@
 
   <ComponentDoc
     title="Icon"
-    note="Line glyphs from lib/icons with a duotone tint. 16 px in controls and rows, 20 px standalone. The full set is on /design/kinds."
+    note="Line glyphs from lib/icons: one 1.5 line, no fills. 16 px in controls and rows, 20 px standalone. The full set is on /design/kinds."
     imports="import {'{'} Icon {'}'} from '#lib/components/index.ts'"
     usedIn="everywhere"
   >

@@ -580,7 +580,12 @@
     touch-action: none;
     cursor: grab;
     background:
-      radial-gradient(circle at center, var(--color-border) 1px, transparent 1.5px) 0 0 / 24px 24px,
+      radial-gradient(
+          circle at center,
+          color-mix(in oklch, var(--color-border) 70%, var(--color-bg)) 1px,
+          transparent 1.5px
+        )
+        0 0 / 24px 24px,
       var(--color-bg);
   }
   .viewport[data-dragging] {
@@ -638,19 +643,17 @@
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    box-shadow: var(--shadow-md);
     cursor: pointer;
     transition:
       background var(--duration-fast) var(--ease-standard),
-      border-color var(--duration-fast) var(--ease-standard),
-      scale var(--duration-fast) var(--ease-spring);
+      border-color var(--duration-fast) var(--ease-standard);
   }
   .main:hover {
     border-color: var(--color-border-strong);
     background: var(--color-surface-hover);
   }
   .main:active {
-    scale: 0.97;
+    background: var(--color-surface-active);
   }
   .main:focus-visible {
     outline: 2px solid var(--color-focus);
@@ -688,13 +691,11 @@
   .node[data-role='ancestor'] .main {
     color: var(--color-fg-muted);
     background: var(--color-bg-subtle);
-    box-shadow: none;
   }
   .node[data-role='sibling'] .main {
     color: var(--color-fg-muted);
     background: transparent;
     border-style: dashed;
-    box-shadow: none;
   }
   .node[data-role='sibling'] .main:hover,
   .node[data-role='ancestor'] .main:hover {
@@ -726,10 +727,12 @@
     border: 1.5px solid var(--edge);
     border-radius: var(--radius-full);
     cursor: pointer;
-    transition: scale var(--duration-fast) var(--ease-spring);
+    transition:
+      background var(--duration-fast) var(--ease-standard),
+      color var(--duration-fast) var(--ease-standard);
   }
   .bubble:hover {
-    scale: 1.12;
+    background: var(--color-surface-hover);
     color: var(--color-fg);
   }
   .bubble[aria-expanded='true'] {

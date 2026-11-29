@@ -8,7 +8,7 @@
   const families = withPrefix(semanticTokens, '--font-');
   const styles = withPrefix(semanticTokens, '--type-');
   const familyNote: Record<string, string> = {
-    '--font-display': 'Titles and the wordmark only. Bricolage Grotesque.',
+    '--font-display': 'Titles and the wordmark only. Source Serif 4, with optical sizes.',
     '--font-sans': 'Everything else. Geist.',
     '--font-mono': 'Paths, IDs, sizes and code. Geist Mono.',
   };
@@ -153,7 +153,6 @@
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
-    box-shadow: var(--shadow-md);
   }
   .family-head {
     display: flex;

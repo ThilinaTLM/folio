@@ -2,7 +2,7 @@
  * App-level UI state shared by the shell, flyouts and screens. Open one from anywhere:
  *   ui.newFolder(parentId)   ui.palette = true   ui.moveItems(items)   ui.shareItem(item)
  * Flyouts open at an anchor: pass the element you acted on, or leave it out and `anchorFor` finds the control
- * you just pressed, the node of the item, or the pointer; failing that they open top centre, under the prompt.
+ * you just pressed, the node of the item, or the pointer; failing that they open top centre.
  */
 import { goto } from '$app/navigation';
 import type { FlyoutAnchor } from '#lib/canvas/Flyout.svelte';
