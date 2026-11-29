@@ -6,6 +6,7 @@
  * Reads come from `TreeReader` (no requests). Writes are optimistic ops handed to the `Engine` (engine.ts);
  * content saves, uploads, shares, auth and admin are not optimistic but use the same ordered queue.
  */
+import { inShowcase } from '#lib/showcase.ts';
 import { goto } from '$app/navigation';
 import { toast } from '@ui-sdk/svelte/toast';
 import {
@@ -181,8 +182,8 @@ class FolioStore extends TreeReader {
     this.me = null;
     this.limits = null;
     await clearCache();
-    // Open windows belong to the user who opened them
-    localStorage.removeItem('folio-windows');
+    // Open windows belong to the user who opened them (a showcase frame never saved any)
+    if (!inShowcase) localStorage.removeItem('folio-windows');
   }
 
   /** A 401 (or no session at boot): forget everything and go to the login page. */

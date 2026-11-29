@@ -1,6 +1,7 @@
 // Runs before any route code. Zod probes for `new Function` support (JIT) and the app CSP has no 'unsafe-eval': the
 // probe is caught but still reported as a violation. Turn the JIT off so it never runs; parsing is not on a hot path.
 import { z } from 'zod';
+import { inShowcase } from '#lib/showcase.ts';
 
 z.config({ jitless: true });
 
@@ -22,3 +23,16 @@ window.FontFace = class extends NativeFontFace {
     );
   }
 };
+
+// A design-showcase frame (/design/screens): the real app on fixture data, driven into one state. Loaded only there.
+export async function init() {
+  if (!inShowcase) return;
+  const { serveFixtures } = await import('#lib/design/showcase/fixture-server.ts');
+  serveFixtures();
+  const { holdPopupsOpen, readScene, runScene } = await import('#lib/design/showcase/scene.ts');
+  holdPopupsOpen();
+  const spec = readScene();
+  const start = () => setTimeout(() => void runScene(spec), 900);
+  if (document.readyState === 'complete') start();
+  else addEventListener('load', start, { once: true });
+}

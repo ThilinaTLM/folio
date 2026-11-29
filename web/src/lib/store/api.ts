@@ -59,6 +59,20 @@ export function errorTitle(e: unknown): string {
   }
 }
 
+/**
+ * Answers requests in place of the network. Only the design showcase installs one (lib/design/showcase), so its
+ * frames run the real app on fixture data and can never read or write a real account.
+ */
+export type FixtureServer = (
+  method: string,
+  path: string,
+  init: { query?: RequestOptions['query']; json?: unknown },
+) => Promise<Response>;
+let fixtures: FixtureServer | null = null;
+export function useFixtureServer(server: FixtureServer) {
+  fixtures = server;
+}
+
 let unauthorizedHandler: (() => void) | null = null;
 export function onUnauthorized(fn: () => void) {
   unauthorizedHandler = fn;
@@ -129,13 +143,15 @@ export async function request<T = unknown>(
   }
   let res: Response;
   try {
-    res = await fetch(url(path, opts.query), {
-      method: opts.method ?? 'GET',
-      headers,
-      body,
-      credentials: 'include',
-      signal: opts.signal,
-    });
+    res = fixtures
+      ? await fixtures(opts.method ?? 'GET', path, { query: opts.query, json: opts.json })
+      : await fetch(url(path, opts.query), {
+          method: opts.method ?? 'GET',
+          headers,
+          body,
+          credentials: 'include',
+          signal: opts.signal,
+        });
   } catch (e) {
     if ((e as Error)?.name === 'AbortError') throw new ApiError('aborted', 'Request cancelled');
     throw new ApiError('network', 'Network error');
@@ -156,12 +172,14 @@ export async function requestRaw(path: string, opts: RequestOptions = {}): Promi
   const headers: Record<string, string> = { [CSRF_HEADER]: 'web', ...opts.headers };
   let res: Response;
   try {
-    res = await fetch(url(path, opts.query), {
-      method: opts.method ?? 'GET',
-      headers,
-      credentials: 'include',
-      signal: opts.signal,
-    });
+    res = fixtures
+      ? await fixtures(opts.method ?? 'GET', path, { query: opts.query })
+      : await fetch(url(path, opts.query), {
+          method: opts.method ?? 'GET',
+          headers,
+          credentials: 'include',
+          signal: opts.signal,
+        });
   } catch (e) {
     if ((e as Error)?.name === 'AbortError') throw new ApiError('aborted', 'Request cancelled');
     throw new ApiError('network', 'Network error');
@@ -180,6 +198,11 @@ export function upload<T = unknown>(
   body: XMLHttpRequestBodyInit,
   opts: UploadOptions = {},
 ): Promise<ApiResponse<T>> {
+  if (fixtures)
+    return fixtures(opts.method ?? 'PUT', path, { query: opts.query }).then(async (res) => {
+      if (!res.ok) throw await toError(res, opts.anonymous);
+      return { data: (await res.json()) as T, rev: null, status: res.status, headers: res.headers };
+    });
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(opts.method ?? 'PUT', url(path, opts.query));

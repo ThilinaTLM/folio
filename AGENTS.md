@@ -13,7 +13,8 @@ Before using ui-sdk, follow the ui-sdk skill if it's installed (`.agents/skills/
 The app has no sidebar or top bar: the folder graph fills the window, everything else opens in floating windows over it
 (a small window manager, `lib/canvas/wm.svelte.ts`), and controls are icon-only `Tool`s in `Island`s that exist only
 while they apply. Build screens from the kit in `#lib/canvas/index.ts`; rules in `docs/proposals/canvas.md`, gallery at
-`/design/canvas`. A new page is a component in `lib/app/pages/` that renders `<Sheet title=…>` (the window chrome) plus a
+`/design/canvas`. Every screen and state is live on `/design/screens` (the real app in frames, on fixture data): when
+you add a screen, an island, a menu or a popup, add a scene to `lib/design/screens.ts` (see `lib/design/showcase/`). A new page is a component in `lib/app/pages/` that renders `<Sheet title=…>` (the window chrome) plus a
 case in `lib/canvas/views.ts`; every URL lands on `routes/(app)/[...rest]` and the layout opens its window.
 
 ## Styling rules

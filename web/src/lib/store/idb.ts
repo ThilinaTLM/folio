@@ -1,5 +1,6 @@
 /** The persisted tree snapshot (IndexedDB), one record per user. Content and pending ops are never stored. */
 import type { Snapshot } from './tree.ts';
+import { inShowcase } from '#lib/showcase.ts';
 import type { FileItem, Folder, Limits, ShareMarker, User } from './types.ts';
 
 const DB = 'folio';
@@ -53,7 +54,7 @@ export const lastUserId = () =>
   typeof localStorage === 'undefined' ? null : localStorage.getItem(LAST_USER);
 
 export async function readCache(userId: string | null = lastUserId()): Promise<Cached | null> {
-  if (!userId || typeof indexedDB === 'undefined') return null;
+  if (!userId || typeof indexedDB === 'undefined' || inShowcase) return null;
   try {
     const r = await tx<Record_ | undefined>('readonly', (s) => s.get(userId));
     if (!r) return null;
@@ -79,7 +80,7 @@ let writing: ReturnType<typeof setTimeout> | null = null;
 
 /** Debounced write of the latest snapshot. */
 export function writeCache(user: User, limits: Limits, snapshot: Snapshot) {
-  if (typeof indexedDB === 'undefined') return;
+  if (typeof indexedDB === 'undefined' || inShowcase) return;
   if (writing) clearTimeout(writing);
   writing = setTimeout(() => {
     writing = null;
@@ -99,6 +100,7 @@ export function writeCache(user: User, limits: Limits, snapshot: Snapshot) {
 
 /** Logout, a 401, or a different user. */
 export async function clearCache() {
+  if (inShowcase) return;
   if (writing) clearTimeout(writing);
   writing = null;
   if (typeof localStorage !== 'undefined') localStorage.removeItem(LAST_USER);

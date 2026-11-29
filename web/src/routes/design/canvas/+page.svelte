@@ -37,6 +37,7 @@
   import Tray from '#lib/app/viewers/Tray.svelte';
   import { Button, FolderIcon, Icon, type MenuEntry } from '#lib/components/index.ts';
   import PageHeader from '#lib/design/PageHeader.svelte';
+  import Scene from '#lib/design/Scene.svelte';
   import Section from '#lib/design/Section.svelte';
 
   const slotNames = ['tl', 'tc', 'tr', 'bl', 'br'] as const;
@@ -532,21 +533,12 @@
   title="Graph"
   description="The folder graph is the canvas itself: the current folder in the middle, its children as nodes joined by edges. Click a node to open it."
 >
-  <div class="graph" role="img" aria-label="Illustration of the folder graph">
-    <svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMid meet">
-      <g class="edges">
-        <line x1="200" y1="80" x2="80" y2="40" />
-        <line x1="200" y1="80" x2="90" y2="125" />
-        <line x1="200" y1="80" x2="320" y2="35" />
-        <line x1="200" y1="80" x2="325" y2="120" />
-      </g>
-      <circle class="node core" cx="200" cy="80" r="20" />
-      <circle class="node" cx="80" cy="40" r="13" />
-      <circle class="node" cx="90" cy="125" r="11" />
-      <circle class="node" cx="320" cy="35" r="12" />
-      <circle class="node" cx="325" cy="120" r="14" />
-    </svg>
-  </div>
+  <Scene
+    title="The folder graph, live"
+    src="/files/projects/acme"
+    parts={['Graph', 'FolderCanvas']}
+    note="The real canvas on fixture data. More states (peek, selection, menus) are on /design/screens."
+  />
   {@render code(`<FolderCanvas />   <!-- Graph + the folder's islands -->`)}
 </Section>
 
@@ -555,50 +547,12 @@
   title="Sheet"
   description="A pop-up window over the dimmed graph for anything that is not the graph: a file, settings, trash, a form builder."
 >
-  <p class="note">
-    Static mock of the header row, built from the same Tools. A real Sheet is fixed to the viewport
-    and registers Esc, f, j and k, so it is not mounted here.
-  </p>
-  <div class="mock-sheet">
-    <header class="mock-head">
-      <span class="mock-glyph"><Icon icon={FileText} size="sm" /></span>
-      <span class="mock-name"
-        ><h4>q3-review.md</h4>
-        <span class="mock-meta">Saved</span></span
-      >
-      <span class="mock-tools">
-        <span class="wnav">
-          <Tool label="Previous file" hint="Previous" shortcut="k" side="bottom" size="sm"
-            >{#snippet glyph()}<WindowGlyph name="prev" />{/snippet}</Tool
-          >
-          <Tool label="Next file" hint="Next" shortcut="j" side="bottom" size="sm"
-            >{#snippet glyph()}<WindowGlyph name="next" />{/snippet}</Tool
-          >
-        </span>
-        <span class="wctl">
-          <Tool label="Minimise" hint="Tuck it into the corner" shortcut="m" side="bottom" size="sm"
-            >{#snippet glyph()}<WindowGlyph name="min" />{/snippet}</Tool
-          >
-          <Tool
-            label="Maximise"
-            hint="Or drag to an edge to snap"
-            shortcut="f"
-            side="bottom"
-            size="sm">{#snippet glyph()}<WindowGlyph name="max" />{/snippet}</Tool
-          >
-          <Tool
-            label="Close"
-            hint="Back to the folder"
-            shortcut="escape"
-            side="bottom"
-            size="sm"
-            tone="danger">{#snippet glyph()}<WindowGlyph name="close" />{/snippet}</Tool
-          >
-        </span>
-      </span>
-    </header>
-    <div class="mock-body">content</div>
-  </div>
+  <Scene
+    title="A file window, live"
+    src="/files/projects/acme/q3-review.md"
+    parts={['Sheet', 'Tray', 'Tool', 'WindowGlyph']}
+    note="Every window and page is on /design/screens."
+  />
   <div class="glyph-row" aria-label="Window glyphs">
     {#each glyphs as g (g)}
       <span class="glyph-cell"><WindowGlyph name={g} /><span>{g}</span></span>
@@ -775,65 +729,6 @@
     font: var(--type-caption);
     color: var(--color-fg-muted);
   }
-  .graph {
-    padding: var(--space-4);
-    background: var(--color-bg-subtle);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-  }
-  .graph svg {
-    display: block;
-    width: 100%;
-    max-height: 14rem;
-  }
-  .edges line {
-    stroke: var(--color-border-strong);
-    stroke-width: 1.5;
-  }
-  .node {
-    fill: var(--color-surface);
-    stroke: var(--color-border-strong);
-    stroke-width: 1.5;
-  }
-  .node.core {
-    fill: var(--color-accent);
-    stroke: var(--color-accent);
-  }
-  .mock-sheet {
-    max-width: calc(var(--width-reading) + var(--space-12));
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-lg);
-  }
-  .mock-head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-  }
-  .mock-glyph,
-  .mock-tools {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    flex: none;
-  }
-  .mock-name {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-  .mock-name h4 {
-    font: var(--type-label);
-  }
-  .mock-meta {
-    font: var(--type-caption);
-    color: var(--color-fg-muted);
-  }
   .glyph-row {
     display: flex;
     flex-wrap: wrap;
@@ -847,12 +742,6 @@
     gap: var(--space-1);
     font: var(--type-caption);
     color: var(--color-fg-muted);
-  }
-  .mock-body {
-    padding: var(--space-8);
-    color: var(--color-fg-subtle);
-    font: var(--type-caption);
-    text-align: center;
   }
   @media (max-width: 1100px) {
     .split {

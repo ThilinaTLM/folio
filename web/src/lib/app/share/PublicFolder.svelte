@@ -37,7 +37,7 @@
   let view = $state<'grid' | 'list'>('grid');
 
   const listing = $derived(model.list(folder.id));
-  const items = $derived<Item[]>([...listing.folders, ...listing.files]);
+  const items = $derived<Item[]>([...listing.pinned, ...listing.folders, ...listing.files]);
   const crumbs = $derived([
     { label: root.name, href: `/s/${token}` },
     ...trail.map((f, i) => ({

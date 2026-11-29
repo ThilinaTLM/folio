@@ -10,6 +10,7 @@
  *
  *   wm.open('/trash')    wm.close(id)    wm.focus(id)    wm.minimize(id)    wm.snap(id, 'left')
  */
+import { inShowcase } from '#lib/showcase.ts';
 import { goto } from '$app/navigation';
 
 export type WinState = 'normal' | 'max' | 'left' | 'right';
@@ -88,7 +89,7 @@ class WindowManager {
   init(resolve: (href: string) => Target | null, folderHref: (folderId: string | null) => string) {
     this.#resolve = resolve;
     this.#folderHref = folderHref;
-    if (typeof localStorage === 'undefined') return;
+    if (typeof localStorage === 'undefined' || inShowcase) return;
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null') as {
         folderId: string | null;
@@ -115,7 +116,7 @@ class WindowManager {
     }
   }
   save() {
-    if (typeof localStorage === 'undefined') return;
+    if (typeof localStorage === 'undefined' || inShowcase) return;
     const windows = this.windows.map(({ origin: _o, ...w }) => w);
     localStorage.setItem(STORE_KEY, JSON.stringify({ folderId: this.folderId, windows }));
   }
@@ -222,7 +223,7 @@ class WindowManager {
   }
   setOpenMaximized(on: boolean) {
     this.openMaximized = on;
-    localStorage.setItem(MAX_KEY, on ? '1' : '0');
+    if (!inShowcase) localStorage.setItem(MAX_KEY, on ? '1' : '0');
   }
 
   /** The rectangle a window is drawn in, given its state. */

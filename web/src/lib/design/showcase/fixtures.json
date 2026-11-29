@@ -1,0 +1,618 @@
+{
+  "now": "2026-11-28T22:40:00.000Z",
+  "me": {
+    "user": {
+      "id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+      "email": "ada@folio.example",
+      "name": "Ada Lovelace",
+      "role": "admin",
+      "root_folder_id": "d_01M8H2B7J3FE5D5YW4YE6G2YSN",
+      "created_at": "2026-11-28T12:33:40.419Z"
+    },
+    "limits": {
+      "max_file_bytes": 26214400,
+      "max_bundle_bytes": 104857600,
+      "max_zip_upload_bytes": 20971520
+    }
+  },
+  "tree": {
+    "rev": 1,
+    "folders": [
+      {
+        "id": "d_01M8H2B7J3FE5D5YW4YE6G2YSN",
+        "parent_id": null,
+        "name": "",
+        "description": null,
+        "color": null,
+        "icon": null,
+        "pinned_at": null,
+        "sort": null,
+        "created_at": "2026-11-28T12:33:40.419Z",
+        "updated_at": "2026-11-28T12:33:40.419Z"
+      },
+      {
+        "id": "d_01M8H2B7MG2RYGAMQ38HAPT1JP",
+        "parent_id": "d_01M8H2B7J3FE5D5YW4YE6G2YSN",
+        "name": "projects",
+        "description": "Client work and internal tools",
+        "color": "blue",
+        "icon": "💼",
+        "pinned_at": "2026-11-28T12:40:00.000Z",
+        "sort": null,
+        "created_at": "2026-11-28T12:33:40.496Z",
+        "updated_at": "2026-11-28T16:53:47.471Z"
+      },
+      {
+        "id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+        "parent_id": "d_01M8H2B7MG2RYGAMQ38HAPT1JP",
+        "name": "acme",
+        "description": "Acme Corp engagement: reviews, plans and diagrams",
+        "color": "pink",
+        "icon": "🏢",
+        "pinned_at": null,
+        "sort": null,
+        "created_at": "2026-11-28T12:33:40.512Z",
+        "updated_at": "2026-11-28T16:53:47.480Z"
+      },
+      {
+        "id": "d_01M8H2B7Q8W4TEZ107MPRZFJ4N",
+        "parent_id": "d_01M8H2B7MG2RYGAMQ38HAPT1JP",
+        "name": "internal-tools",
+        "description": "Scripts and runbooks",
+        "color": "orange",
+        "icon": "🛠️",
+        "pinned_at": null,
+        "sort": null,
+        "created_at": "2026-11-28T12:33:40.584Z",
+        "updated_at": "2026-11-28T16:53:47.497Z"
+      },
+      {
+        "id": "d_01M8H2B7QZE0FBNG46DKYVDBES",
+        "parent_id": "d_01M8H2B7J3FE5D5YW4YE6G2YSN",
+        "name": "research",
+        "description": "Reading notes and experiments",
+        "color": "purple",
+        "icon": "🔬",
+        "pinned_at": null,
+        "sort": null,
+        "created_at": "2026-11-28T12:33:40.607Z",
+        "updated_at": "2026-11-28T16:53:47.506Z"
+      },
+      {
+        "id": "d_01M8H2B7RYPWRDVMK2830Z4R99",
+        "parent_id": "d_01M8H2B7J3FE5D5YW4YE6G2YSN",
+        "name": "site",
+        "description": "The public Acme microsite",
+        "color": "teal",
+        "icon": "🌐",
+        "pinned_at": null,
+        "sort": null,
+        "created_at": "2026-11-28T12:33:40.638Z",
+        "updated_at": "2026-11-28T22:07:27.324Z"
+      },
+      {
+        "id": "d_01M8H2B7TWPPAMAMV8QCXWM9GJ",
+        "parent_id": "d_01M8H2B7J3FE5D5YW4YE6G2YSN",
+        "name": "media",
+        "description": "An image, a PDF and a video",
+        "color": "green",
+        "icon": "🎞️",
+        "pinned_at": null,
+        "sort": null,
+        "created_at": "2026-11-28T12:33:40.700Z",
+        "updated_at": "2026-11-28T16:53:47.513Z"
+      },
+      {
+        "id": "d_01M8H2B7W6Z32PFH80ETGXQJAX",
+        "parent_id": "d_01M8H2B7J3FE5D5YW4YE6G2YSN",
+        "name": "personal",
+        "description": "Notes to self",
+        "color": "gray",
+        "icon": null,
+        "pinned_at": null,
+        "sort": null,
+        "created_at": "2026-11-28T12:33:40.742Z",
+        "updated_at": "2026-11-28T16:53:47.522Z"
+      },
+      {
+        "id": "d_01M8HHTK4J25MVEM32BDJZSE3D",
+        "parent_id": "d_01M8H2B7RYPWRDVMK2830Z4R99",
+        "name": "drafts",
+        "description": null,
+        "color": "red",
+        "icon": null,
+        "pinned_at": null,
+        "sort": null,
+        "created_at": "2026-11-28T17:04:12.442Z",
+        "updated_at": "2026-11-28T17:04:12.442Z"
+      }
+    ],
+    "files": [
+      {
+        "id": "f_01M8H2B7NG5Q2Z6BDP1JWRFH4Q",
+        "folder_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+        "name": "q3-review.md",
+        "kind": "markdown",
+        "hash": "d13b9c2845d5319937601aec2fde857315bfbd3ef92bd357298ceda0e9a46252",
+        "size": 570,
+        "content_type": "text/markdown; charset=utf-8",
+        "description": "Quarterly review with a Mermaid pipeline and growth formula",
+        "pinned_at": "2026-11-28T12:33:40.538Z",
+        "created_at": "2026-11-28T12:33:40.529Z",
+        "updated_at": "2026-11-28T16:53:47.489Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8H2B7P347ZNZTSQP9795BEY",
+        "folder_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+        "name": "revenue.csv",
+        "kind": "sheet",
+        "hash": "585e771090e0a7acdd9f05515cf5226c2eefb853fb75bd9ba949f0b855db8cff",
+        "size": 92,
+        "content_type": "text/csv; charset=utf-8",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.548Z",
+        "updated_at": "2026-11-28T12:33:40.548Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8H2B7PCWB08XMQV92VMB32K",
+        "folder_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+        "name": "architecture.excalidraw",
+        "kind": "excalidraw",
+        "hash": "f843ffabfe0cf1c42b05f29db728e5e94bcf0665001717be932b294e580fcbc8",
+        "size": 11567,
+        "content_type": "application/json",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.558Z",
+        "updated_at": "2026-11-28T18:15:52.577Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8H2B7PPM46K5GJ7HTH7X9WK",
+        "folder_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+        "name": "network.drawio",
+        "kind": "drawio",
+        "hash": "930b014ed5bc58b77d12729bb125e46b911b5031d67ee6c55d9b4a1672f8626f",
+        "size": 1804,
+        "content_type": "application/vnd.jgraph.mxfile",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.567Z",
+        "updated_at": "2026-11-28T12:33:40.567Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8H2B7PZFW19VKWBH461BHE2",
+        "folder_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+        "name": "README.md",
+        "kind": "markdown",
+        "hash": "497e93c85686d358741d513bee0e98a514be43bba05a5904d0354d07d750f6ff",
+        "size": 55,
+        "content_type": "text/markdown; charset=utf-8",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.577Z",
+        "updated_at": "2026-11-28T12:33:40.577Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8H2B7QNDVMMSMHG0RQD6QKF",
+        "folder_id": "d_01M8H2B7Q8W4TEZ107MPRZFJ4N",
+        "name": "runbook.md",
+        "kind": "markdown",
+        "hash": "ccffd6a4dcbf040258494d76e5c239a0d9115003420b3d64ecc2dd98b62335d4",
+        "size": 55,
+        "content_type": "text/markdown; charset=utf-8",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.599Z",
+        "updated_at": "2026-11-28T12:33:40.599Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8H2B7RDYAXM87JTW0JFMHGM",
+        "folder_id": "d_01M8H2B7QZE0FBNG46DKYVDBES",
+        "name": "reading-list.md",
+        "kind": "markdown",
+        "hash": "d352706811d9b3c45e659ed5c1e05d24d0dabd9c072dc6b97eeef27904e6748b",
+        "size": 85,
+        "content_type": "text/markdown; charset=utf-8",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.623Z",
+        "updated_at": "2026-11-28T12:33:40.623Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8H2B7RNYHPFS73DA57ZSHTA",
+        "folder_id": "d_01M8H2B7QZE0FBNG46DKYVDBES",
+        "name": "standup.html",
+        "kind": "html",
+        "hash": "6b7ffbb7b91307d286ba23d6eb1b1e732554b0ad37376524db2a6334e4eba8d6",
+        "size": 392,
+        "content_type": "text/html; charset=utf-8",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.631Z",
+        "updated_at": "2026-11-28T12:33:40.631Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8H2B7S5Q3KK12RM02CSYBCV",
+        "folder_id": "d_01M8H2B7RYPWRDVMK2830Z4R99",
+        "name": "acme-site.html",
+        "kind": "html",
+        "hash": "b1fbc78d223d0d131caf645c9f23e9c9c9bbbaae67c3f9ba52133358f55e56e4",
+        "size": 526,
+        "content_type": "application/vnd.folio.bundle+json",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.647Z",
+        "updated_at": "2026-11-28T12:33:40.690Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8H2B7VAA38DVVN819J90JJE",
+        "folder_id": "d_01M8H2B7TWPPAMAMV8QCXWM9GJ",
+        "name": "photo.png",
+        "kind": "file",
+        "hash": "23a0436db2029f9813131f2370b5bf5c7f790a850c3c893cb22dda2e1f8d3de6",
+        "size": 22863,
+        "content_type": "image/png",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.716Z",
+        "updated_at": "2026-11-28T12:33:40.716Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8H2B7VMH037SVXWD2XW5W3H",
+        "folder_id": "d_01M8H2B7TWPPAMAMV8QCXWM9GJ",
+        "name": "doc.pdf",
+        "kind": "file",
+        "hash": "00998edb005f80762de67a56f6a04e34b58a516afe9c46dd62f2e93a96869ccb",
+        "size": 665,
+        "content_type": "application/pdf",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.725Z",
+        "updated_at": "2026-11-28T12:33:40.725Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8H2B7VX6M262FDSGX3R8QCZ",
+        "folder_id": "d_01M8H2B7TWPPAMAMV8QCXWM9GJ",
+        "name": "clip.mp4",
+        "kind": "file",
+        "hash": "969cdb326470d2eeb225aaa6ee6ee3ef0c05acd2d2f9eb561d68c3938084ffbf",
+        "size": 3768,
+        "content_type": "video/mp4",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.734Z",
+        "updated_at": "2026-11-28T12:33:40.734Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      {
+        "id": "f_SHOWCASE0README00000000000",
+        "folder_id": "d_01M8H2B7J3FE5D5YW4YE6G2YSN",
+        "name": "README.md",
+        "kind": "markdown",
+        "hash": "e33303a19fb455ee0be117fe5f2ef4c8943d2ba484c3744997fd9151609e46ae",
+        "size": 120,
+        "content_type": "text/markdown; charset=utf-8",
+        "description": "What lives here",
+        "pinned_at": null,
+        "created_at": "2026-11-28T12:33:40.419Z",
+        "updated_at": "2026-11-28T20:10:00.000Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      }
+    ],
+    "shares": [
+      {
+        "id": "s_01M8J4VVFRRA9A54DT84QKQNX3",
+        "target_type": "folder",
+        "target_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+        "permission": "view",
+        "label": "Client review",
+        "expires_at": "2026-12-01T12:00:00.000Z"
+      },
+      {
+        "id": "s_01M8H3FD6E3VA6KMZNSAV4K9XW",
+        "target_type": "file",
+        "target_id": "f_01M8H2B7NG5Q2Z6BDP1JWRFH4Q",
+        "permission": "view",
+        "label": null,
+        "expires_at": null
+      }
+    ]
+  },
+  "trash": [
+    {
+      "item": {
+        "type": "file",
+        "id": "f_01M8J351K50QZC1GRC1DQEHHZY",
+        "folder_id": "d_01M8H2B7RYPWRDVMK2830Z4R99",
+        "name": "old-notes.md",
+        "kind": "markdown",
+        "hash": "d8fa2126027f170326da661f2b7e62c6d3558535ff198c22a9ee22e67978edd9",
+        "size": 11,
+        "content_type": "text/markdown; charset=utf-8",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T22:07:00.758Z",
+        "updated_at": "2026-11-28T22:07:00.758Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      "original_path": "/site",
+      "batch_id": "t_01M8J35BD4CZENJY5Q13X7M2SY",
+      "count": 1,
+      "deleted_at": "2026-11-28T22:07:10.756Z"
+    },
+    {
+      "item": {
+        "type": "file",
+        "id": "f_01M8J34C7YK37Z4FDFPZK1JBNT",
+        "folder_id": "d_01M8H2B7RYPWRDVMK2830Z4R99",
+        "name": "draft-plan.md",
+        "kind": "markdown",
+        "hash": "d8fa2126027f170326da661f2b7e62c6d3558535ff198c22a9ee22e67978edd9",
+        "size": 11,
+        "content_type": "text/markdown; charset=utf-8",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T22:06:38.900Z",
+        "updated_at": "2026-11-28T22:06:38.900Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
+      },
+      "original_path": "/site",
+      "batch_id": "t_01M8J34R9V2JFT80BHCBJ4DP07",
+      "count": 1,
+      "deleted_at": "2026-11-28T22:06:51.195Z"
+    }
+  ],
+  "shares": [
+    {
+      "id": "s_01M8J4VVFRRA9A54DT84QKQNX3",
+      "target_type": "folder",
+      "target_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+      "permission": "view",
+      "label": "Client review",
+      "expires_at": "2026-12-01T12:00:00.000Z",
+      "token_prefix": "fols_ACbX",
+      "revoked_at": null,
+      "created_at": "2026-11-28T22:36:56.696Z"
+    },
+    {
+      "id": "s_01M8H3FD6E3VA6KMZNSAV4K9XW",
+      "target_type": "file",
+      "target_id": "f_01M8H2B7NG5Q2Z6BDP1JWRFH4Q",
+      "permission": "view",
+      "label": null,
+      "expires_at": null,
+      "token_prefix": "fols_oH7U",
+      "revoked_at": null,
+      "created_at": "2026-11-28T12:53:25.838Z"
+    }
+  ],
+  "admin": {
+    "users": [
+      {
+        "id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "email": "ada@folio.example",
+        "name": "Ada Lovelace",
+        "role": "admin",
+        "root_folder_id": "d_01M8H2B7J3FE5D5YW4YE6G2YSN",
+        "created_at": "2026-11-28T12:33:40.419Z",
+        "used_bytes": 81108,
+        "file_count": 22
+      },
+      {
+        "id": "u_01M8H2VQDD85215MVGEPWJRSM8",
+        "email": "grace@folio.example",
+        "name": "Grace Hopper",
+        "role": "member",
+        "root_folder_id": "d_01M8H2VQDD85215MVGEPWJRSM7",
+        "created_at": "2026-11-28T12:42:40.941Z",
+        "used_bytes": 0,
+        "file_count": 0
+      },
+      {
+        "id": "u_01M8H3H604GCPY3MZZF7BCZXKJ",
+        "email": "alan@folio.example",
+        "name": "Alan Turing",
+        "role": "member",
+        "root_folder_id": "d_01M8H3H604GCPY3MZZF7BCZXKH",
+        "created_at": "2026-11-28T12:54:24.004Z",
+        "used_bytes": 0,
+        "file_count": 0
+      }
+    ],
+    "invites": [
+      {
+        "id": "i_01M8J4VVH5660B4A34JRZCXP0J",
+        "email": "katherine@example.com",
+        "note": "Joins the Acme project",
+        "created_by": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "expires_at": "2026-12-05T22:36:56.741Z",
+        "accepted_at": null
+      }
+    ]
+  },
+  "contents": {
+    "f_01M8H2B7NG5Q2Z6BDP1JWRFH4Q": "# Q3 review\n\nRevenue grew **18%** quarter over quarter; churn fell below the target.\n\n## Pipeline\n\n```mermaid\nflowchart LR\n  Lead --> Qualified --> Proposal --> Won\n  Proposal --> Lost\n```\n\n## Growth model\n\nCompound growth over $n$ quarters with rate $r$:\n\n$$ V_n = V_0 (1 + r)^n $$\n\nInline math works too: $e^{i\\pi} + 1 = 0$.\n\n## Code\n\n```ts\nexport function growth(v0: number, r: number, n: number) {\n  return v0 * (1 + r) ** n;\n}\n```\n\n| Region | Q2 | Q3 |\n|---|---:|---:|\n| EMEA | 1.2M | 1.4M |\n| AMER | 2.0M | 2.4M |\n\n- [x] Close the books\n- [ ] Share with the board\n",
+    "f_01M8H2B7P347ZNZTSQP9795BEY": "Region,Q2,Q3,Change\nEMEA,1200,1420,=C2/B2-1\nAMER,2010,2390,\nAPAC,860,1010,\nTotal,4070,4820,\n",
+    "f_01M8H2B7PCWB08XMQV92VMB32K": "{\n  \"type\": \"excalidraw\",\n  \"version\": 2,\n  \"source\": \"http://localhost:5173\",\n  \"elements\": [\n    {\n      \"id\": \"seed-1\",\n      \"type\": \"rectangle\",\n      \"x\": 80,\n      \"y\": 100,\n      \"width\": 180,\n      \"height\": 80,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"#a5d8ff\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"seed\": 1001,\n      \"version\": 2,\n      \"versionNonce\": 1277714039,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"index\": \"a0\"\n    },\n    {\n      \"id\": \"seed-2\",\n      \"type\": \"text\",\n      \"x\": 120,\n      \"y\": 128,\n      \"width\": 84,\n      \"height\": 25,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": null,\n      \"seed\": 1002,\n      \"version\": 2,\n      \"versionNonce\": 804006009,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"text\": \"Browser\",\n      \"fontSize\": 20,\n      \"fontFamily\": 1,\n      \"textAlign\": \"left\",\n      \"verticalAlign\": \"top\",\n      \"baseline\": 20,\n      \"containerId\": null,\n      \"originalText\": \"Browser\",\n      \"lineHeight\": 1.25,\n      \"autoResize\": true,\n      \"index\": \"a1\"\n    },\n    {\n      \"id\": \"seed-3\",\n      \"type\": \"rectangle\",\n      \"x\": 380,\n      \"y\": 100,\n      \"width\": 180,\n      \"height\": 80,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"#b2f2bb\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"seed\": 1003,\n      \"version\": 2,\n      \"versionNonce\": 849573783,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"index\": \"a2\"\n    },\n    {\n      \"id\": \"seed-4\",\n      \"type\": \"text\",\n      \"x\": 425,\n      \"y\": 128,\n      \"width\": 72,\n      \"height\": 25,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": null,\n      \"seed\": 1004,\n      \"version\": 2,\n      \"versionNonce\": 1428336985,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"text\": \"Worker\",\n      \"fontSize\": 20,\n      \"fontFamily\": 1,\n      \"textAlign\": \"left\",\n      \"verticalAlign\": \"top\",\n      \"baseline\": 20,\n      \"containerId\": null,\n      \"originalText\": \"Worker\",\n      \"lineHeight\": 1.25,\n      \"autoResize\": true,\n      \"index\": \"a3\"\n    },\n    {\n      \"id\": \"seed-5\",\n      \"type\": \"ellipse\",\n      \"x\": 380,\n      \"y\": 280,\n      \"width\": 180,\n      \"height\": 90,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"#ffec99\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": null,\n      \"seed\": 1005,\n      \"version\": 2,\n      \"versionNonce\": 144600247,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"index\": \"a4\"\n    },\n    {\n      \"id\": \"seed-6\",\n      \"type\": \"text\",\n      \"x\": 445,\n      \"y\": 310,\n      \"width\": 24,\n      \"height\": 25,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": null,\n      \"seed\": 1006,\n      \"version\": 2,\n      \"versionNonce\": 676666937,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"text\": \"D1\",\n      \"fontSize\": 20,\n      \"fontFamily\": 1,\n      \"textAlign\": \"left\",\n      \"verticalAlign\": \"top\",\n      \"baseline\": 20,\n      \"containerId\": null,\n      \"originalText\": \"D1\",\n      \"lineHeight\": 1.25,\n      \"autoResize\": true,\n      \"index\": \"a5\"\n    },\n    {\n      \"id\": \"seed-7\",\n      \"type\": \"ellipse\",\n      \"x\": 640,\n      \"y\": 280,\n      \"width\": 180,\n      \"height\": 90,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"#ffc9c9\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": null,\n      \"seed\": 1007,\n      \"version\": 2,\n      \"versionNonce\": 163429847,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"index\": \"a6\"\n    },\n    {\n      \"id\": \"seed-8\",\n      \"type\": \"text\",\n      \"x\": 715,\n      \"y\": 310,\n      \"width\": 24,\n      \"height\": 25,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": null,\n      \"seed\": 1008,\n      \"version\": 2,\n      \"versionNonce\": 1214705433,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"text\": \"R2\",\n      \"fontSize\": 20,\n      \"fontFamily\": 1,\n      \"textAlign\": \"left\",\n      \"verticalAlign\": \"top\",\n      \"baseline\": 20,\n      \"containerId\": null,\n      \"originalText\": \"R2\",\n      \"lineHeight\": 1.25,\n      \"autoResize\": true,\n      \"index\": \"a7\"\n    },\n    {\n      \"id\": \"seed-9\",\n      \"type\": \"arrow\",\n      \"x\": 260,\n      \"y\": 140,\n      \"width\": 120,\n      \"height\": 0,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": {\n        \"type\": 2\n      },\n      \"seed\": 1009,\n      \"version\": 2,\n      \"versionNonce\": 152431351,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"points\": [\n        [\n          0,\n          0\n        ],\n        [\n          120,\n          0\n        ]\n      ],\n      \"lastCommittedPoint\": null,\n      \"startBinding\": null,\n      \"endBinding\": null,\n      \"startArrowhead\": null,\n      \"endArrowhead\": \"arrow\",\n      \"index\": \"a8\"\n    },\n    {\n      \"id\": \"seed-10\",\n      \"type\": \"arrow\",\n      \"x\": 470,\n      \"y\": 180,\n      \"width\": 0,\n      \"height\": 100,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": {\n        \"type\": 2\n      },\n      \"seed\": 1010,\n      \"version\": 2,\n      \"versionNonce\": 734766073,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"points\": [\n        [\n          0,\n          0\n        ],\n        [\n          0,\n          100\n        ]\n      ],\n      \"lastCommittedPoint\": null,\n      \"startBinding\": null,\n      \"endBinding\": null,\n      \"startArrowhead\": null,\n      \"endArrowhead\": \"arrow\",\n      \"index\": \"a9\"\n    },\n    {\n      \"id\": \"seed-11\",\n      \"type\": \"arrow\",\n      \"x\": 560,\n      \"y\": 160,\n      \"width\": 150,\n      \"height\": 120,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": {\n        \"type\": 2\n      },\n      \"seed\": 1011,\n      \"version\": 2,\n      \"versionNonce\": 53179415,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"points\": [\n        [\n          0,\n          0\n        ],\n        [\n          150,\n          120\n        ]\n      ],\n      \"lastCommittedPoint\": null,\n      \"startBinding\": null,\n      \"endBinding\": null,\n      \"startArrowhead\": null,\n      \"endArrowhead\": \"arrow\",\n      \"index\": \"aA\"\n    },\n    {\n      \"id\": \"seed-12\",\n      \"type\": \"text\",\n      \"x\": 80,\n      \"y\": 40,\n      \"width\": 302.4,\n      \"height\": 35,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"roundness\": null,\n      \"seed\": 1012,\n      \"version\": 2,\n      \"versionNonce\": 780582105,\n      \"isDeleted\": false,\n      \"boundElements\": [],\n      \"updated\": 1795889693601,\n      \"link\": null,\n      \"locked\": false,\n      \"text\": \"Folio architecture\",\n      \"fontSize\": 28,\n      \"fontFamily\": 1,\n      \"textAlign\": \"left\",\n      \"verticalAlign\": \"top\",\n      \"baseline\": 28,\n      \"containerId\": null,\n      \"originalText\": \"Folio architecture\",\n      \"lineHeight\": 1.25,\n      \"autoResize\": true,\n      \"index\": \"aB\"\n    },\n    {\n      \"id\": \"nEHpOqHJqlaLtAr7DDzyi\",\n      \"type\": \"ellipse\",\n      \"x\": 924.5772705078125,\n      \"y\": 5.9256439208984375,\n      \"width\": 213.6640625,\n      \"height\": 168.13671875,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"index\": \"aC\",\n      \"roundness\": {\n        \"type\": 2\n      },\n      \"seed\": 1413985305,\n      \"version\": 641,\n      \"versionNonce\": 1306114807,\n      \"isDeleted\": false,\n      \"boundElements\": null,\n      \"updated\": 1795889733598,\n      \"link\": null,\n      \"locked\": false\n    },\n    {\n      \"id\": \"P6CDEMHfKt7pOux8NyxI1\",\n      \"type\": \"ellipse\",\n      \"x\": 854.5587768554688,\n      \"y\": 14.42633056640625,\n      \"width\": 178.3125,\n      \"height\": 165.4921875,\n      \"angle\": 0,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"strokeStyle\": \"solid\",\n      \"roughness\": 1,\n      \"opacity\": 100,\n      \"groupIds\": [],\n      \"frameId\": null,\n      \"index\": \"aD\",\n      \"roundness\": {\n        \"type\": 2\n      },\n      \"seed\": 1761733849,\n      \"version\": 73,\n      \"versionNonce\": 296895607,\n      \"isDeleted\": false,\n      \"boundElements\": null,\n      \"updated\": 1795889737889,\n      \"link\": null,\n      \"locked\": false\n    }\n  ],\n  \"appState\": {\n    \"gridSize\": 20,\n    \"gridStep\": 5,\n    \"gridModeEnabled\": false,\n    \"viewBackgroundColor\": \"#ffffff\"\n  },\n  \"files\": {}\n}",
+    "f_01M8H2B7PPM46K5GJ7HTH7X9WK": "<mxfile host=\"folio\" version=\"24.0.0\"><diagram id=\"net\" name=\"Network\"><mxGraphModel dx=\"800\" dy=\"600\" grid=\"1\" gridSize=\"10\" guides=\"1\" tooltips=\"1\" connect=\"1\" arrows=\"1\" fold=\"1\" page=\"1\" pageScale=\"1\" pageWidth=\"827\" pageHeight=\"1169\" math=\"0\" shadow=\"0\"><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/><mxCell id=\"a\" value=\"Client\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"80\" y=\"80\" width=\"120\" height=\"60\" as=\"geometry\"/></mxCell><mxCell id=\"b\" value=\"Edge (Worker)\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"320\" y=\"80\" width=\"140\" height=\"60\" as=\"geometry\"/></mxCell><mxCell id=\"c\" value=\"D1\" style=\"shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#fff2cc;strokeColor=#d6b656;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"270\" y=\"240\" width=\"60\" height=\"80\" as=\"geometry\"/></mxCell><mxCell id=\"d\" value=\"R2\" style=\"shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"450\" y=\"240\" width=\"60\" height=\"80\" as=\"geometry\"/></mxCell><mxCell id=\"e1\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;\" edge=\"1\" parent=\"1\" source=\"a\" target=\"b\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"e2\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;\" edge=\"1\" parent=\"1\" source=\"b\" target=\"c\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell><mxCell id=\"e3\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;\" edge=\"1\" parent=\"1\" source=\"b\" target=\"d\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell></root></mxGraphModel></diagram></mxfile>\n",
+    "f_01M8H2B7PZFW19VKWBH461BHE2": "# Acme\n\nEverything for the Acme engagement lives here.\n",
+    "f_01M8H2B7QNDVMMSMHG0RQD6QKF": "# Runbook\n\n1. Check the dashboards\n2. Page the on-call\n",
+    "f_01M8H2B7RDYAXM87JTW0JFMHGM": "# Reading list\n\n- *Designing Data-Intensive Applications*\n- *The Mythical Man-Month*\n",
+    "f_01M8H2B7RNYHPFS73DA57ZSHTA": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Standup</title><style>body{font:16px system-ui;margin:2rem;color:#222}button{padding:.4rem .8rem}</style></head>\n<body><h1>Standup notes</h1><p>A single-file HTML page, run in a sandbox.</p><button id=\"b\">Clicked 0 times</button>\n<script>let n=0;b.onclick=()=>{b.textContent='Clicked '+(++n)+' times'}</script></body></html>\n",
+    "f_01M8H2B7S5Q3KK12RM02CSYBCV": "{\"css/style.css\":{\"sha256\":\"30fbb0cf19a3aaa66bd8f4f9f45f61f6169b80847318960333efda2767ead137\",\"size\":203,\"content_type\":\"text/css\"},\"index.html\":{\"sha256\":\"bfa1a0c9d494b42bbc8b64a1b31a4339c71c9539f36cab22b9e6436f32d16586\",\"size\":356,\"content_type\":\"text/html\"},\"js/app.js\":{\"sha256\":\"2cf2b4e83a08efdc6b0a654db57cf957b7ef6aa04531b1812d285848c9f1e2cc\",\"size\":149,\"content_type\":\"text/javascript\"},\"logo.svg\":{\"sha256\":\"daa3fdd6604d5b32aff578dafdb0104bd5b102e51a0b546961c22fdc0874a90f\",\"size\":173,\"content_type\":\"image/svg+xml\"}}",
+    "f_SHOWCASE0README00000000000": "# My files\n\nClient work lives in **projects**, reading notes in **research**.\nAgents drop reports into `projects/acme`.\n"
+  },
+  "raw": {
+    "f_01M8H2B7VAA38DVVN819J90JJE": "photo.png",
+    "f_01M8H2B7VMH037SVXWD2XW5W3H": "doc.pdf",
+    "f_01M8H2B7VX6M262FDSGX3R8QCZ": "clip.mp4",
+    "f_01M8H2B7RNYHPFS73DA57ZSHTA": "standup.html",
+    "f_01M8H2B7S5Q3KK12RM02CSYBCV": "acme-site.html"
+  },
+  "public": {
+    "fols_showcase_folder": {
+      "share": {
+        "permission": "view",
+        "target_type": "folder",
+        "expires_at": null,
+        "label": null
+      },
+      "target": {
+        "id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+        "parent_id": null,
+        "name": "acme",
+        "description": "Acme Corp engagement: reviews, plans and diagrams",
+        "color": "pink",
+        "icon": "🏢",
+        "pinned_at": null,
+        "sort": null,
+        "created_at": "2026-11-28T12:33:40.512Z",
+        "updated_at": "2026-11-28T16:53:47.480Z",
+        "type": "folder"
+      },
+      "tree": {
+        "folders": [],
+        "files": [
+          {
+            "id": "f_01M8H2B7NG5Q2Z6BDP1JWRFH4Q",
+            "folder_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+            "name": "q3-review.md",
+            "kind": "markdown",
+            "hash": "d13b9c2845d5319937601aec2fde857315bfbd3ef92bd357298ceda0e9a46252",
+            "size": 570,
+            "content_type": "text/markdown; charset=utf-8",
+            "description": "Quarterly review with a Mermaid pipeline and growth formula",
+            "pinned_at": "2026-11-28T12:33:40.538Z",
+            "created_at": "2026-11-28T12:33:40.529Z",
+            "updated_at": "2026-11-28T16:53:47.489Z",
+            "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+            "updated_by_share_id": null
+          },
+          {
+            "id": "f_01M8H2B7P347ZNZTSQP9795BEY",
+            "folder_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+            "name": "revenue.csv",
+            "kind": "sheet",
+            "hash": "585e771090e0a7acdd9f05515cf5226c2eefb853fb75bd9ba949f0b855db8cff",
+            "size": 92,
+            "content_type": "text/csv; charset=utf-8",
+            "description": null,
+            "pinned_at": null,
+            "created_at": "2026-11-28T12:33:40.548Z",
+            "updated_at": "2026-11-28T12:33:40.548Z",
+            "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+            "updated_by_share_id": null
+          },
+          {
+            "id": "f_01M8H2B7PCWB08XMQV92VMB32K",
+            "folder_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+            "name": "architecture.excalidraw",
+            "kind": "excalidraw",
+            "hash": "f843ffabfe0cf1c42b05f29db728e5e94bcf0665001717be932b294e580fcbc8",
+            "size": 11567,
+            "content_type": "application/json",
+            "description": null,
+            "pinned_at": null,
+            "created_at": "2026-11-28T12:33:40.558Z",
+            "updated_at": "2026-11-28T18:15:52.577Z",
+            "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+            "updated_by_share_id": null
+          },
+          {
+            "id": "f_01M8H2B7PPM46K5GJ7HTH7X9WK",
+            "folder_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+            "name": "network.drawio",
+            "kind": "drawio",
+            "hash": "930b014ed5bc58b77d12729bb125e46b911b5031d67ee6c55d9b4a1672f8626f",
+            "size": 1804,
+            "content_type": "application/vnd.jgraph.mxfile",
+            "description": null,
+            "pinned_at": null,
+            "created_at": "2026-11-28T12:33:40.567Z",
+            "updated_at": "2026-11-28T12:33:40.567Z",
+            "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+            "updated_by_share_id": null
+          },
+          {
+            "id": "f_01M8H2B7PZFW19VKWBH461BHE2",
+            "folder_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+            "name": "README.md",
+            "kind": "markdown",
+            "hash": "497e93c85686d358741d513bee0e98a514be43bba05a5904d0354d07d750f6ff",
+            "size": 55,
+            "content_type": "text/markdown; charset=utf-8",
+            "description": null,
+            "pinned_at": null,
+            "created_at": "2026-11-28T12:33:40.577Z",
+            "updated_at": "2026-11-28T12:33:40.577Z",
+            "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+            "updated_by_share_id": null
+          }
+        ]
+      }
+    },
+    "fols_showcase_file": {
+      "share": {
+        "permission": "view",
+        "target_type": "file",
+        "expires_at": null,
+        "label": null
+      },
+      "target": {
+        "id": "f_01M8H2B7NG5Q2Z6BDP1JWRFH4Q",
+        "folder_id": "d_01M8H2B7N0NPDT5PWPX975EK1X",
+        "name": "q3-review.md",
+        "kind": "markdown",
+        "hash": "d13b9c2845d5319937601aec2fde857315bfbd3ef92bd357298ceda0e9a46252",
+        "size": 570,
+        "content_type": "text/markdown; charset=utf-8",
+        "description": "Quarterly review with a Mermaid pipeline and growth formula",
+        "pinned_at": "2026-11-28T12:33:40.538Z",
+        "created_at": "2026-11-28T12:33:40.529Z",
+        "updated_at": "2026-11-28T16:53:47.489Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null,
+        "type": "file"
+      },
+      "tree": {
+        "folders": [],
+        "files": []
+      }
+    }
+  },
+  "invite": {
+    "foli_showcase": {
+      "email": "katherine@example.com",
+      "note": "Joins the Acme project",
+      "invited_by_name": "Ada Lovelace",
+      "expires_at": "2026-12-05T22:36:56.741Z"
+    }
+  }
+}

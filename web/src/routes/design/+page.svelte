@@ -2,6 +2,7 @@
   import PageHeader from '#lib/design/PageHeader.svelte';
   import Section from '#lib/design/Section.svelte';
   import { designNav } from '#lib/design/nav.ts';
+  import { screenGroups } from '#lib/design/screens.ts';
   import { primitiveTokens, semanticTokens } from '#lib/tokens.ts';
 
   const pages = designNav.filter((n) => n.href !== '/design');
@@ -12,8 +13,10 @@
     '/design/typography': 'Font families and the type scale.',
     '/design/spacing': 'Space scale, radius, elevation and motion.',
     '/design/components': 'Every primitive the app uses, with the variants in use and where.',
+    '/design/screens':
+      'Every screen and state of the app, live: the real app in frames, on fixture data.',
     '/design/canvas':
-      'The canvas kit: islands, pods, tools with rich tooltips, trail, places and sheets.',
+      'The canvas kit: islands, pods, tools with rich tooltips, flyouts, chips and window chrome.',
     '/design/kinds': 'The seven file kinds and nine folder colors: icons, colors and extensions.',
     '/design/patterns':
       'Screen mocks that compose components, from the empty folder to the canvas.',
@@ -21,6 +24,11 @@
 
   /** Every UI pattern the app ships, and where its gallery entry lives. Keep in sync when adding or removing one. */
   const inventory = [
+    {
+      group: 'Screens and states',
+      href: '/design/screens',
+      items: screenGroups.flatMap((g) => g.scenes.map((sc) => `${g.title}: ${sc.title}`)),
+    },
     {
       group: 'Tokens',
       href: '/design/color',
