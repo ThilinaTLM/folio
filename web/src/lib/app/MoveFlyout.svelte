@@ -1,4 +1,4 @@
-<!-- "Move to…" / "Copy to…": pick a destination folder from a searchable list. -->
+<!-- "Move to" / "Copy to": pick a destination folder from a searchable list. -->
 <script lang="ts">
   import { Button, FolderIcon, SearchInput } from '#lib/components/index.ts';
   import { Flyout } from '#lib/canvas/index.ts';

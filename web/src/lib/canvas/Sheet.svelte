@@ -8,8 +8,10 @@
       {#snippet actions()}<Tool icon={…} label="Empty trash" side="bottom" … />{/snippet}
       …content…
     </Sheet>
-  Header: glyph · title · lead (a mode switch, right after the title) · meta (e.g. a save state) · actions ·
-  previous/next · minimise · maximise · close.
+  Header: glyph · title · lead (a mode switch, right after the title) · meta (e.g. a save state) · actions
+  (the few things done often: save, share) · More · minimise · maximise · close.
+  More (⋯) holds the rest: the page's `menu` (handled by `onmenu`), then a Window section (previous / next,
+  snap left / right). Every window has it, so the title bar reads the same everywhere.
   `onrename` makes the title editable in place: click it while the window is focused, or press F2; Enter commits,
   Esc cancels, blur commits; return a message to refuse the name (it shows under the title).
   No breadcrumb: the title is the window's name; the prompt says where it lives.
@@ -34,6 +36,8 @@
 <script lang="ts">
   import { onMount, tick, type Snippet } from 'svelte';
   import { ui } from '#lib/app/ui.svelte.ts';
+  import type { MenuEntry } from '#lib/components/index.ts';
+  import { ChevronLeft, ChevronRight, More, SnapLeft, SnapRight } from '#lib/icons/index.ts';
   import { defineShortcuts } from '#lib/app/shortcuts.ts';
   import { stage } from './stage.svelte.ts';
   import Tool from './Tool.svelte';
@@ -46,6 +50,8 @@
     meta,
     lead,
     actions,
+    menu = [],
+    onmenu,
     children,
     size = 'reading',
     flush = false,
@@ -63,6 +69,9 @@
     /** Controls on the left, right after the title (a mode switch). */
     lead?: Snippet;
     actions?: Snippet;
+    /** The page's entries for More (⋯), before the Window section. */
+    menu?: MenuEntry[];
+    onmenu?: (value: string) => void;
     children: Snippet;
     /** Body padding: roomy for reading, tighter for tables, sheets and diagrams. */
     size?: 'reading' | 'wide';
@@ -89,6 +98,48 @@
   const titleId = `win-title-${id}`;
 
   let el = $state<HTMLElement>();
+
+  // ---- More (⋯): the page's entries, then the window's own less-used controls ------------------
+  const tile = { group: 'tiles' } as const;
+  const moreMenu = $derived<MenuEntry[]>([
+    ...menu,
+    { type: 'label', label: 'Window' },
+    ...(prev || next
+      ? ([
+          {
+            value: 'win:prev',
+            label: 'Previous',
+            icon: ChevronLeft,
+            shortcut: 'k',
+            disabled: !prev,
+            ...tile,
+          },
+          {
+            value: 'win:next',
+            label: 'Next',
+            icon: ChevronRight,
+            shortcut: 'j',
+            disabled: !next,
+            ...tile,
+          },
+        ] as MenuEntry[])
+      : []),
+    { value: 'win:left', label: 'Snap left', icon: SnapLeft, shortcut: 'alt+arrowleft', ...tile },
+    {
+      value: 'win:right',
+      label: 'Snap right',
+      icon: SnapRight,
+      shortcut: 'alt+arrowright',
+      ...tile,
+    },
+  ]);
+  function onMore(v: string) {
+    if (v === 'win:prev') return prev?.go();
+    if (v === 'win:next') return next?.go();
+    if (v === 'win:left') return wm.snap(id, 'left');
+    if (v === 'win:right') return wm.snap(id, 'right');
+    onmenu?.(v);
+  }
 
   // ---- renaming the title in place ----------------------------------------------------------
   let nameDraft = $state('');
@@ -231,7 +282,17 @@
   } | null = null;
   let moving = $state(false);
 
+  /** Menus, tooltips and popovers opened from the header render inside it, but aren't part of the title bar. */
+  const POPUP =
+    '[data-slot$="-content"], [role="menu"], [role="dialog"], [role="listbox"], [role="tooltip"], [popover]';
+  /** Only popups inside the element that got the event: the window itself is a role="dialog" too. */
+  const inPopup = (e: Event) => {
+    const p = (e.target as Element).closest(POPUP);
+    return !!p && p !== e.currentTarget && (e.currentTarget as Element).contains(p);
+  };
+
   function begin(e: PointerEvent, kind: 'move' | Edge) {
+    if (inPopup(e)) return;
     titleDown = kind === 'move' && !!onrename && focused && !!(e.target as Element).closest('h1');
     if (e.button !== 0 || wm.narrow || !win) return;
     if (
@@ -321,7 +382,8 @@
       onpointercancel={end}
       ondblclick={(e) => {
         clearTimeout(renameTimer);
-        if (!(e.target as Element).closest('button, a, input') && !wm.narrow) wm.toggleMax(id);
+        if (!(e.target as Element).closest('button, a, input') && !inPopup(e) && !wm.narrow)
+          wm.toggleMax(id);
       }}
     >
       {#if glyph}<span class="glyph">{@render glyph()}</span>{/if}
@@ -366,31 +428,16 @@
       {#if meta}<span class="meta">{@render meta()}</span>{/if}
       <span class="tools">
         {#if actions}{@render actions()}{/if}
-        {#if prev || next}
-          <span class="wnav">
-            <Tool
-              label={prev ? prev.label : 'Nothing before this'}
-              hint="Previous"
-              shortcut="k"
-              side="bottom"
-              size="sm"
-              disabled={!prev}
-              onclick={() => prev?.go()}
-            >
-              {#snippet glyph()}<WindowGlyph name="prev" />{/snippet}
-            </Tool>
-            <Tool
-              label={next ? next.label : 'Nothing after this'}
-              hint="Next"
-              shortcut="j"
-              side="bottom"
-              size="sm"
-              disabled={!next}
-              onclick={() => next?.go()}
-            >
-              {#snippet glyph()}<WindowGlyph name="next" />{/snippet}
-            </Tool>
-          </span>
+        {#if !wm.narrow}
+          <Tool
+            icon={More}
+            label="More"
+            menu={moreMenu}
+            onAction={onMore}
+            menuAlign="end"
+            side="bottom"
+            size="sm"
+          />
         {/if}
         <span class="wctl">
           {#if full}
@@ -603,12 +650,6 @@
     display: inline-flex;
     flex: none;
   }
-  /* a narrow window drops previous / next from the header (j / k still work) */
-  @container window-head (max-width: 480px) {
-    .wnav {
-      display: none;
-    }
-  }
   /* a small window moves the lead (mode switch, viewer tools) to a second row under the title */
   @container window-head (max-width: 520px) {
     .head {
@@ -720,9 +761,6 @@
     }
     .frame {
       flex-direction: column;
-    }
-    .wnav {
-      display: none;
     }
     .head {
       padding-inline-start: var(--space-3);

@@ -12,11 +12,12 @@
     FileText,
     FolderPlus,
     Maximize,
-    Move,
+    FolderMove,
     More,
     MoreVertical,
     Pencil,
     Pin,
+    Restore,
     Share,
     Trash,
     Upload,
@@ -29,16 +30,23 @@
     InlineName,
     Places,
     Pod,
+    Row,
+    Rows,
     Tool,
     WindowGlyph,
     type ConfirmRequest,
   } from '#lib/canvas/index.ts';
   import { newMenu } from '#lib/app/actions.ts';
   import Tray from '#lib/app/viewers/Tray.svelte';
-  import { Button, FolderIcon, Icon, type MenuEntry } from '#lib/components/index.ts';
+  import { Button, FileIcon, FolderIcon, Icon, type MenuEntry } from '#lib/components/index.ts';
   import PageHeader from '#lib/design/PageHeader.svelte';
   import Scene from '#lib/design/Scene.svelte';
   import Section from '#lib/design/Section.svelte';
+  const rowMenu: MenuEntry[] = [
+    { value: 'open', label: 'Open', icon: ExternalLink },
+    { type: 'separator' },
+    { value: 'trash', label: 'Move to trash', icon: Trash, danger: true },
+  ];
 
   const slotNames = ['tl', 'tr', 'bl', 'br'] as const;
   const menu: MenuEntry[] = [
@@ -53,7 +61,7 @@
     { value: 'share', label: 'Share', icon: Share, group: 'tiles' },
     { value: 'download', label: 'Download', icon: Download, group: 'tiles' },
     { value: 'rename', label: 'Rename', icon: Pencil, shortcut: 'f2', group: 'tiles' },
-    { value: 'move', label: 'Move to', icon: Move, group: 'tiles' },
+    { value: 'move', label: 'Move to', icon: FolderMove, group: 'tiles' },
     { value: 'copy', label: 'Copy to', icon: Duplicate, group: 'tiles' },
     { value: 'trash', label: 'Move to trash', icon: Trash, danger: true, shortcut: 'delete' },
   ];
@@ -70,6 +78,7 @@
     { value: 'share', label: 'Share', icon: Share, group: 'tiles' },
     { value: 'rename', label: 'Rename', icon: Pencil, group: 'tiles' },
     { value: 'pin', label: 'Pin', icon: Pin, group: 'tiles' },
+    { type: 'label', label: 'Colour' },
     { value: 'color:', label: 'Default', group: 'swatches' },
     swatch('pink', true),
     swatch('red'),
@@ -328,7 +337,7 @@
 <Section
   id="action-grid"
   title="Action grid"
-  description="Entries with a group make a menu an action grid: tiles for safe actions, swatches for colours, rows (danger last). Tool menus and the context menu render it themselves."
+  description="Entries with a group make a menu an action grid: sections of icon-only buttons for safe actions (a label entry titles a section; the highlighted button is named in its header), swatches for colours, labelled rows last (danger). Tool menus and the context menu render it themselves."
 >
   <div class="tools">
     <div class="tool-cell">
@@ -372,7 +381,7 @@
   { value: 'color:pink', label: 'Pink', group: 'swatches', color: 'var(--color-folder-pink)', current: true },
   { value: 'trash', label: 'Move to trash', icon: Trash, danger: true },   // ungrouped = a row
 ];
-<Tool icon={More} label="More" {menu} onAction={run} />   // in the app: itemMenu(items) + runItemAction`)}
+<Tool icon={More} label="More" {menu} onAction={run} />   // in the app: itemMenu(items, { colors }) + runItemAction`)}
 </Section>
 
 <Section
@@ -473,6 +482,52 @@
   {@render code(
     `<Chips label="Expires" options={[{ value: 'week', label: '7 days' }, { value: 'custom', label: 'Custom' }]} bind:value />`,
   )}
+</Section>
+
+<Section
+  id="rows"
+  title="Rows"
+  description="Pages that list things (Recent, Trash, Shared links, Admin) use compact rows, not tables: icon, name, quiet meta, an aside on the right, and icon tools that show on hover. A row's menu is both its ⋯ and its right-click menu."
+>
+  <div class="stage" style:display="block" style:max-width="40rem">
+    <Rows title="Today" note="3 items">
+      <Row
+        name="q3-review.md"
+        meta="/projects/acme"
+        mono
+        aside="Ada · 2 h ago"
+        menu={rowMenu}
+        onAction={() => {}}
+      >
+        {#snippet lead()}<FileIcon kind="markdown" size={20} />{/snippet}
+      </Row>
+      <Row
+        name="old-notes.md"
+        meta="/site"
+        mono
+        aside="33 min ago"
+        menu={rowMenu}
+        onAction={() => {}}
+      >
+        {#snippet lead()}<FileIcon kind="markdown" size={20} />{/snippet}
+        {#snippet actions()}<Tool
+            icon={Restore}
+            label="Restore"
+            size="sm"
+            side="bottom"
+          />{/snippet}
+      </Row>
+      <Row name="acme" meta="Client review" aside="Can view · Expires in 3 h" tone="warning">
+        {#snippet lead()}<FolderIcon size={20} />{/snippet}
+      </Row>
+    </Rows>
+  </div>
+  {@render code(`<Rows title="Today">
+  <Row href={…} name={item.name} meta="/projects/acme" mono aside="2 h ago" menu={entries} onAction={run}>
+    {#snippet lead()}<ItemIcon {item} size={20} />{/snippet}
+    {#snippet actions()}<Tool icon={Restore} label="Restore" size="sm" side="bottom" />{/snippet}
+  </Row>
+</Rows>`)}
 </Section>
 
 <Section

@@ -9,6 +9,8 @@ export type Step =
   | ['click' | 'shiftclick' | 'dblclick' | 'contextmenu' | 'hover' | 'focus', string]
   | ['key', string]
   | ['type', string, string]
+  /** Press on the first target and move onto the second, without letting go (a drag in progress). */
+  | ['drag', string, string]
   | ['wait', number];
 
 export interface SceneSpec {
@@ -93,7 +95,26 @@ export async function runScene(spec: SceneSpec) {
     try {
       if (step[0] === 'wait') await sleep(step[1]);
       else if (step[0] === 'key') press(step[1]);
-      else if (step[0] === 'type') {
+      else if (step[0] === 'drag') {
+        const from = await waitFor(step[1]);
+        const to = await waitFor(step[2]);
+        const a = center(from);
+        const b = center(to);
+        const at = (k: number) => ({
+          ...a,
+          clientX: a.clientX + (b.clientX - a.clientX) * k,
+          clientY: a.clientY + (b.clientY - a.clientY) * k,
+          pointerId: 9,
+          pointerType: 'mouse',
+          button: 0,
+          buttons: 1,
+        });
+        from.dispatchEvent(new PointerEvent('pointerdown', at(0)));
+        for (let i = 1; i <= 10; i++) {
+          from.dispatchEvent(new PointerEvent('pointermove', at(i / 10)));
+          await sleep(16);
+        }
+      } else if (step[0] === 'type') {
         const el = (await waitFor(step[1])) as HTMLInputElement;
         el.focus();
         el.value = step[2];
@@ -104,7 +125,11 @@ export async function runScene(spec: SceneSpec) {
         if (step[0] === 'focus') el.focus();
         else if (step[0] === 'hover') {
           el.dispatchEvent(new PointerEvent('pointerover', { ...at, pointerType: 'mouse' }));
-          el.dispatchEvent(new PointerEvent('pointerenter', { ...at, pointerType: 'mouse' }));
+          // enter fires on the element and each ancestor it wasn't already in
+          for (let e: Element | null = el; e && e !== document.body; e = e.parentElement)
+            e.dispatchEvent(
+              new PointerEvent('pointerenter', { ...at, bubbles: false, pointerType: 'mouse' }),
+            );
           el.dispatchEvent(new MouseEvent('mouseover', at));
           el.dispatchEvent(new MouseEvent('mouseenter', at));
           el.dispatchEvent(new PointerEvent('pointermove', { ...at, pointerType: 'mouse' }));

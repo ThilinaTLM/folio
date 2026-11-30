@@ -42,17 +42,27 @@ and act. The canvas gives the whole window to content and brings controls in onl
    rich tooltip, optionally a menu), `Island` (placement), the graph node, the count bubble, the ghost "new" node.
 6. **Context menus wherever they mean something.** Right-click (or long press on touch, or the context-menu key /
    ⇧F10) opens the actions for what is under the pointer: graph nodes (open, rename, move, pin, share, download,
-   trash), the graph background (new, upload, paste), a selection (its dock tools), items in sheet lists and grids,
+   trash), the graph background (only New), a selection (its dock tools), items in sheet lists and grids,
    the window header (minimise, maximise, snap, close), dock tools and minimised windows. The menu holds the same
    actions as the dock and the prompt, never ones found only there. Built on the ui-sdk `Menu` in context mode.
-   **Item menus are action grids** (`ActionGrid`): a caption with the target ("gamma.md", "3 items"), tiles (icon over
-   a short label) for the frequent safe actions, a row of colour swatches for a folder, and the destructive or
-   secondary actions as rows at the bottom: danger is never a tile. The same grid opens from right-click and from a
-   window's More, so both show the same thing. Entries opt in with `group: 'tiles' | 'swatches' | 'rows'` on
-   `MenuEntry`; ungrouped menus (Account, row menus) stay plain lists. Shortcuts and hints live in tile tooltips.
+   **A menu only offers what you pointed at**: an item's actions (and a folder's colours) appear only when you
+   right-clicked that item or opened its own More; the empty canvas offers New and nothing about the folder.
+   **Item menus are action grids** (`ActionGrid`): sections of **icon-only buttons**, each titled (the item's name,
+   "3 items", "New", "Colour"), with the highlighted button's name and shortcut shown at the right of its section's
+   title, so no tooltips are needed. New has one button per thing you can make: a folder, a file of each kind
+   (Markdown, CSV, HTML, Excalidraw, draw.io), each named by its file type, drawn as its kind icon, and upload. A folder's colour swatches
+   follow its actions; the destructive or secondary actions come last as labelled rows: danger is never an icon among
+   safe ones. The same grid opens from right-click and from a window's More. Entries opt in with
+   `group: 'tiles' | 'swatches' | 'rows'` on `MenuEntry` (`art` draws a folder or file kind instead of `icon`);
+   ungrouped menus (Account, row menus) stay plain lists.
+   **Action labels never end in an ellipsis**: "Move to", "Copy to", "Rename", not "Move to…". The ellipsis is
+   only for progress ("Saving…") and truncated text.
+   **The window title bar keeps what is done often**: the mode switch, save (while editing), share, then More (⋯)
+   and minimise / maximise / close. More holds the rest: the page's own actions, then a Window section (previous /
+   next, snap left / right).
    On the folder canvas the context menu **replaces** the "more" (…) tool: an item's share, rename, move, copy,
-   pin, color, copy path and trash live in its menu, and the folder's own (with new, upload and share) is on the
-   background and the focus node. The dock keeps only creation; there is no share button in it.
+   pin, colour, copy path and trash live in its menu, and the folder's own (with New) is on the focus node. The
+   dock keeps only creation; there is no share button in it.
 7. **No tables in sheets.** Sheets that list things (Recent, Shared links, Trash, Admin) use a
    **list** or a **grid** view, with a toggle where both make sense. The only table-like surface is the CSV sheet
    editor, because there the grid is the content.
@@ -127,6 +137,10 @@ becomes a card at the bottom of the screen.
 | A short fixed choice           | `Chips`: the chosen chip is raised, not coloured                                                  | Permission, expiry, filters                                     |
 | Reference or longer content    | A window                                                                                          | Keyboard shortcuts (`?`, `/shortcuts`), Settings                |
 
+Windows open at a size for what they hold (`WinSize` in `wm.svelte.ts`): `reading` (820 px) for a document, `wide` for
+sheets, drawings and editors, `list` (720 × at most 560 px) for lists and short forms: Recent, Trash, Shared links,
+Admin, Settings, Keyboard shortcuts.
+
 ## Kit
 
 | Part                                       | Job                                                                                                                                                                                                                          |
@@ -138,6 +152,7 @@ becomes a card at the bottom of the screen.
 | `Tray`, `HeaderTools`                      | A soft tray of sm `Tool`s (mode switch, a viewer's tools); how a viewer puts its tools in its host's header                                                                                                                  |
 | `ActionGrid`                               | Item menus: tiles, swatches, rows; rendered automatically for grouped `MenuEntry`s                                                                                                                                           |
 | `Flyout`, `Confirm`, `InlineName`, `Chips` | The overlay patterns above                                                                                                                                                                                                   |
+| `Rows`, `Row`                              | Lists on pages (Recent, Trash, Shared links, Admin), never tables: one 36 px line of icon, name, quiet meta and a right-aligned aside; icon tools show on hover; a row's `menu` is its ⋯ and its right-click menu            |
 | `WindowGlyph`                              | The window controls' glyphs: prev, next, min, max, restore, close, search                                                                                                                                                    |
 | `Windows`, `wm`                            | The window manager: renders the windows, the snap preview and the tray of minimised windows                                                                                                                                  |
 | `Prompt`                                   | The ⌘K pill that expands in place                                                                                                                                                                                            |
@@ -146,23 +161,42 @@ becomes a card at the bottom of the screen.
 
 ## The folder graph
 
-- The folder you're in is the **focus** node. Its ancestors run in a line to the left (the breadcrumb, drawn).
-  Up to three sibling folders on each side hang off the parent with dashed edges, so you can step sideways.
-  Children fan out to the right, edges in the folder's colour.
-- **Travel**: click a folder node. Columns are depths from the root, so surviving nodes keep their place and only
-  the camera glides. Folder ↔ file morphs the node into the sheet (a view transition).
-- **Peek**: a child folder's count bubble expands its children one column further, without travelling.
+Layouts and routing live in `lib/canvas/graph.ts` (tested in `graph.test.ts`); `Graph.svelte` draws them.
+
+- **Nodes are tiles.** Every item is an icon tile, folders rounded squares and files circles, with its name in up to
+  two lines under it (beside it in the tree). The focus has a bigger tile ringed in its folder's colour. Pinned and
+  shared show as small badges on the tile's corner; a folder's count bubble sits on its outer upper corner.
+- **Radial (the default).** The focus sits in the middle and its children ring it clockwise from the top left. Past
+  eight items, folders and pinned items take the inner ring and files an outer one; a ring that runs out of room
+  grows, then spills into the next. Few items get a short arc on the right; many wrap all the way round. The parent
+  sits left of the centre with up to two sibling folders stacked over and under it (dashed), and the rest of the path
+  runs on to the left. Placement is collision-checked, so nothing overlaps however the rings fill. An outer slot
+  slides a little to where the centre can see it, which staggers outer rings into the gaps of the inner one.
+- **Tree.** Columns are depths from the root: ancestors in a line on the left, up to three siblings over and under
+  the focus, children to the right. `l`, the View pod (bottom right) or the prompt switches; the choice is remembered.
+- **Links are curves**, in the folder's colour. Side by side they leave and enter level, like a mind map; stacked,
+  they leave from the top or bottom. Each picks, from a handful of bows, the one that passes behind the fewest
+  nodes, weighed against how far it bends. Names sit on the canvas colour, so a link that does pass behind one
+  doesn't cut through the text. Links to an outer ring are drawn quieter.
+- **Hover** a node and its path to the centre lights up; the rest steps back.
+- **Travel**: click a folder node. The nodes glide to their new places (the clicked folder to the centre) and the
+  camera follows. Folder ↔ file morphs the node into the sheet (a view transition).
+- **Peek**: a child folder's count bubble shows its children without travelling: a fan on the folder's far side
+  (radial) or one column further (tree).
 - **Select**: ⇧ or ⌘ click, space, ⌘A. The dock turns into the selection's tools (count, move, pin,
   download, trash, clear); right-click a selected node for the rest, applied to the whole selection.
-- **Keyboard**: ← parent, → expand or first child, ↑ ↓ along the column, enter open, space select, F2 rename,
-  backspace up a level, 0 recentre, = and - zoom, r README.
-- **Camera**: the wheel (or a pinch) zooms around the pointer; drag the background to pan, Shift + wheel pans vertically, sideways swipes pan horizontally. The view re-frames on arrival:
-  the parent, the focus and everything to its right, plus ancestors while they fit.
-
-- **Large folders.** One column of 36 px nodes reads well up to about 40 children. Beyond that, the children wrap
-  into a grid cluster under one edge.
-- **Drag and drop.** Drag nodes (or a selection) onto a folder node to move them (`dnd.svelte.ts`). Drop files from
-  the desktop on the canvas to upload into the focused folder, or on a folder node to upload there.
+- **Drag and drop.** Drag a node, or the selection, onto any folder on the graph: the path, a sibling, a peeked or a
+  child folder. The target lights up with its path and a chip under the pointer names it ("Move into research").
+  Holding over a closed folder peeks into it; near the window's edge the view scrolls; Esc cancels. The toast's Undo
+  and ⌘Z put things back (⌘Z takes back the last move or trash). Drop files from the desktop on the canvas to upload
+  into the focused folder.
+- **Large folders.** A folder shows 59 items and a "+N more" node; a peek shows 23. Opening "more" shows the rest.
+- **Keyboard**: ← parent, → expand or first child, ↑ ↓ along the column (around the ring), enter open, space select,
+  F2 rename, backspace up a level, 0 recentre, = and - zoom, l layout, r README.
+- **Camera**: the wheel (or a pinch) zooms around the pointer; drag the background to pan, Shift + wheel pans
+  vertically, sideways swipes pan horizontally. The view re-frames on arrival and on a layout switch: radial frames
+  the focus with its rings, peeks and parent (centred on the focus when that doesn't fit); the tree frames the parent,
+  the focus and everything to its right, plus ancestors while they fit.
 - **Touch.** Pinch zooms, drag pans, and a long press selects the node and opens its context menu.
 - **Public share pages** use the same canvas, read-only, rooted at the shared folder. Edit shares get the tools
   their permission allows ([security.md](security.md#share-links)).

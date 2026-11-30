@@ -172,37 +172,20 @@
     box-shadow: 0 0 0 2px var(--color-surface);
   }
 
-  /* Window controls (Sheet header): quiet buttons on a soft tray. Same corners as the islands: the tray is
-     a surface (--radius), its buttons are nested (--radius-sm). Glyphs are WindowGlyph. Close tints danger. */
-  .wnav,
+  /* Window controls (Sheet header): the same quiet tools as the page's, after a hairline. Glyphs are WindowGlyph.
+     Close tints danger on hover. */
   .wctl {
     display: inline-flex;
     align-items: center;
     flex: none;
-  }
-  .wnav {
     gap: var(--space-1);
-    margin-inline-start: var(--space-2);
-  }
-  .wctl {
-    gap: 2px; /* intrinsic: the buttons sit as a tight cluster */
     margin-inline-start: var(--space-1);
-    padding: 2px; /* intrinsic: the tray's lip, so the tray stays a 28 px control */
-    background: var(--color-bg-subtle);
-    border-radius: var(--radius);
-  }
-  .wctl .tool {
-    width: calc(var(--control-sm) - 4px); /* intrinsic: fits the tray */
-    height: calc(var(--control-sm) - 4px);
-  }
-  .wctl .tool:hover {
-    background: var(--color-surface);
+    padding-inline-start: var(--space-2);
+    border-inline-start: 1px solid var(--color-border);
   }
   .wctl .tool[data-tone='danger']:hover {
     background: var(--color-danger-subtle);
-  }
-  .wctl .tool:active {
-    background: var(--color-surface-active);
+    color: var(--color-danger);
   }
 
   /* Rich tooltip: a small card, not an inverted label --------------------------------- */
@@ -246,7 +229,7 @@
     color: var(--color-fg-muted);
   }
 
-  /* Action grid: item menus as tiles, colour swatches and rows (components/ActionGrid.svelte) ---- */
+  /* Action grid: item menus as sections of icon buttons, colour swatches and rows (components/ActionGrid.svelte) */
   [data-slot='menu-content']:has(.action-grid) {
     min-width: 0;
     padding: var(--space-2);
@@ -254,51 +237,73 @@
   .action-grid {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    min-width: 15rem; /* menu geometry: four tiles of 4.5rem fit a row */
+    gap: var(--space-1);
+    min-width: 13rem;
   }
-  .ag-title {
+  /* a section's header: its title, and the highlighted button's name on the right */
+  .ag-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 1.25rem;
     padding-inline: var(--space-1);
     font: var(--type-caption);
+  }
+  .ag-head:not(:first-child) {
+    margin-top: var(--space-1);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+  }
+  .ag-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 12rem;
+    overflow: hidden;
     color: var(--color-fg-muted);
     white-space: nowrap;
-    overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 18rem;
+  }
+  .ag-now {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+    color: var(--color-fg);
+    white-space: nowrap;
+  }
+  .ag-now kbd {
+    font: var(--type-caption);
+    font-family: var(--font-mono);
+    color: var(--color-fg-subtle);
   }
   .ag-block {
     display: grid;
     gap: var(--space-1);
   }
-  .ag-block + .ag-block {
-    padding-top: var(--space-2);
+  .ag-block[data-block='rows']:not(:first-child) {
+    margin-top: var(--space-1);
+    padding-top: var(--space-1);
     border-top: 1px solid var(--color-border);
   }
-  .ag-title + .ag-block {
-    border-top: 0;
-    padding-top: 0;
-  }
   .ag-block[data-block='tiles'] {
-    grid-template-columns: repeat(var(--_cols), minmax(4.5rem, 1fr));
+    grid-template-columns: repeat(var(--_cols), var(--control-md));
   }
   .ag-block[data-block='tiles'] [data-slot='menu-item'] {
-    flex-direction: column;
     justify-content: center;
-    gap: var(--space-1);
-    padding: var(--space-2) var(--space-1);
-    min-height: 3.75rem;
-    font: var(--type-caption);
-    text-align: center;
-    white-space: nowrap;
+    width: var(--control-md);
+    height: var(--control-md);
+    min-height: 0;
+    padding: 0;
+    color: var(--color-fg-muted);
     transition: background-color var(--duration-fast) var(--ease-standard);
   }
-  .ag-block[data-block='tiles'] [data-slot='menu-item-icon'] {
-    color: var(--color-fg-muted);
-  }
-  .ag-block[data-block='tiles']
-    [data-slot='menu-item'][data-highlighted]
-    [data-slot='menu-item-icon'] {
+  .ag-block[data-block='tiles'] [data-slot='menu-item'][data-highlighted] {
     color: var(--color-fg);
+  }
+  .ag-block[data-block='tiles'] [data-slot='menu-item-icon'] {
+    margin: 0;
+    color: inherit;
   }
   /* keyboard focus is the quiet fill plus a neutral ring, not the accent ring */
   .ag-block [data-slot='menu-item']:focus-visible {

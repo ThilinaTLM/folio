@@ -37,7 +37,14 @@ export interface Win {
 /** What a URL shows: the folder graph, or a window. Supplied by views.ts (kept out of here to avoid import cycles). */
 export type Target =
   | { type: 'folder'; folderId: string }
-  | { type: 'window'; key: string; size: 'reading' | 'wide'; state?: WinState; folderId?: string };
+  | { type: 'window'; key: string; size: WinSize; state?: WinState; folderId?: string };
+
+/**
+ * A new window's size: `reading` a document's measure, `wide` sheets, drawings and editors, `list` the pages that
+ * list things or hold a short form (Recent, Trash, Shared links, Admin, Settings, Keyboard shortcuts,
+ * Not found): narrow and only as tall as a short list needs.
+ */
+export type WinSize = 'reading' | 'wide' | 'list';
 
 const STORE_KEY = 'folio-windows';
 const MAX_KEY = 'folio-open-maximized';
@@ -277,14 +284,14 @@ class WindowManager {
     this.save();
   }
   /** A new window's floating rect: centred in the area, cascading from the last open one. */
-  #place(size: 'reading' | 'wide'): Rect {
+  #place(size: WinSize): Rect {
     const areaW = this.vw - EDGE.side - EDGE.right;
     const areaH = this.vh - EDGE.top - EDGE.bottom;
-    const w = Math.min(areaW, size === 'wide' ? Math.max(720, Math.round(areaW * 0.78)) : 820);
-    const h = Math.min(
-      areaH,
-      size === 'wide' ? Math.round(areaH * 0.92) : Math.round(areaH * 0.92),
+    const w = Math.min(
+      areaW,
+      size === 'wide' ? Math.max(720, Math.round(areaW * 0.78)) : size === 'list' ? 720 : 820,
     );
+    const h = Math.min(areaH, Math.round(areaH * 0.92), size === 'list' ? 560 : Infinity);
     const n = this.visible.filter((x) => x.state === 'normal').length;
     const step = 28 * (n % 6);
     return this.clamp({

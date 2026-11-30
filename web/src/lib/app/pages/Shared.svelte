@@ -1,14 +1,23 @@
 <!-- Shared with links: every share link of the signed-in user, with filters and quick actions. -->
 <script lang="ts">
-  import { Chips, Confirm, Sheet, Tool, type ConfirmRequest } from '#lib/canvas/index.ts';
+  import {
+    Chips,
+    Confirm,
+    Row,
+    Rows,
+    Sheet,
+    Tool,
+    type ConfirmRequest,
+    type FlyoutAnchor,
+  } from '#lib/canvas/index.ts';
   import { onMount } from 'svelte';
   import { Link, Sliders, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
-  import { relativeTime } from '#lib/app/format.ts';
+  import { formatDateTime, relativeTime } from '#lib/app/format.ts';
   import ItemIcon from '#lib/app/ItemIcon.svelte';
-  import { expiryLabel, permissionTone, shareStatus } from '#lib/app/share/share.ts';
-  import { ui } from '#lib/app/ui.svelte.ts';
-  import { Badge, EmptyState, Icon, Table } from '#lib/components/index.ts';
+  import { expiryLabel, shareStatus } from '#lib/app/share/share.ts';
+  import { anchorFor, ui } from '#lib/app/ui.svelte.ts';
+  import { EmptyState, Icon, type MenuEntry } from '#lib/components/index.ts';
   import { store, type Share } from '#lib/store/index.ts';
 
   type Filter = 'all' | 'soon' | 'ended';
@@ -54,7 +63,19 @@
         : rows.filter((r) => r.status === 'expired' || r.status === 'revoked'),
   );
 
-  function askRevoke(s: Share, anchor: Element) {
+  const rowMenu: MenuEntry[] = [
+    { value: 'edit', label: 'Edit links', icon: Sliders },
+    { type: 'separator' },
+    { value: 'revoke', label: 'Revoke link', icon: Trash, danger: true },
+  ];
+  /** Expiry, or when it ended. */
+  function when(s: Share, status: string) {
+    if (status === 'revoked') return `Revoked ${relativeTime(s.revokedAt!)}`;
+    if (status === 'expired') return `Expired ${expiryLabel(s.expiresAt)}`;
+    return s.expiresAt ? `Expires ${expiryLabel(s.expiresAt)}` : 'No expiry';
+  }
+
+  function askRevoke(s: Share, anchor: FlyoutAnchor) {
     ask = {
       anchor,
       side: 'left',
@@ -94,71 +115,43 @@
   {/snippet}
   <div class="page">
     {#if shown.length}
-      <Table aria-label="Share links">
-        <thead>
-          <tr>
-            <th scope="col">Shared item</th>
-            <th scope="col">Permission</th>
-            <th scope="col">Label</th>
-            <th scope="col">Expires</th>
-            <th scope="col">Created</th>
-            <th scope="col"><span class="visually-hidden">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each shown as { share, item, status } (share.id)}
-            {#if item}
-              <tr data-status={status}>
-                <td>
-                  <a class="target" href={store.hrefOf(item)}>
-                    <ItemIcon {item} size={20} />
-                    <span class="names">
-                      <span class="name">{item.name}</span>
-                      <span class="path">{store.pathOf(item)}</span>
-                    </span>
-                  </a>
-                </td>
-                <td><Badge tone={permissionTone[share.permission]}>{share.permission}</Badge></td>
-                <td class="label" data-muted>{share.label ?? '—'}</td>
-                <td>
-                  {#if status === 'revoked'}
-                    <Badge tone="danger" dot>Revoked {relativeTime(share.revokedAt!)}</Badge>
-                  {:else if status === 'expired'}
-                    <Badge tone="danger" dot>Expired {expiryLabel(share.expiresAt)}</Badge>
-                  {:else if status === 'expiring'}
-                    <Badge tone="warning" dot>{expiryLabel(share.expiresAt)}</Badge>
-                  {:else}
-                    <span class="muted"
-                      >{share.expiresAt ? expiryLabel(share.expiresAt) : 'Never'}</span
-                    >
-                  {/if}
-                </td>
-                <td data-muted>{relativeTime(share.createdAt)}</td>
-                <td data-align="end">
-                  <span class="actions">
-                    {#if status === 'active' || status === 'expiring'}
-                      <Tool
-                        size="sm"
-                        icon={Sliders}
-                        label="Edit links"
-                        hint="Permission, expiry, new links for {item.name}"
-                        onclick={(e) => ui.shareItem(item, e.currentTarget as Element)}
-                      />
-                      <Tool
-                        size="sm"
-                        icon={Trash}
-                        tone="danger"
-                        label="Revoke link"
-                        onclick={(e) => askRevoke(share, e.currentTarget as Element)}
-                      />
-                    {/if}
-                  </span>
-                </td>
-              </tr>
-            {/if}
-          {/each}
-        </tbody>
-      </Table>
+      <Rows label="Share links">
+        {#each shown as { share, item, status } (share.id)}
+          {#if item}
+            {@const ended = status === 'expired' || status === 'revoked'}
+            <Row
+              href={store.hrefOf(item)}
+              name={item.name}
+              meta={share.label ?? store.pathOf(item)}
+              mono={!share.label}
+              aside="{share.permission === 'edit' ? 'Can edit' : 'Can view'} · {when(
+                share,
+                status,
+              )}"
+              tone={ended ? 'danger' : status === 'expiring' ? 'warning' : undefined}
+              title="Created {formatDateTime(share.createdAt)}"
+              dim={ended}
+              menu={ended ? undefined : rowMenu}
+              onAction={(v) =>
+                v === 'edit' ? ui.shareItem(item, anchorFor()) : askRevoke(share, anchorFor())}
+            >
+              {#snippet lead()}<ItemIcon {item} size={20} />{/snippet}
+              {#snippet actions()}
+                {#if !ended}
+                  <Tool
+                    size="sm"
+                    side="bottom"
+                    icon={Sliders}
+                    label="Edit links"
+                    hint="Permission, expiry, new links for {item.name}"
+                    onclick={(e) => ui.shareItem(item, e.currentTarget as Element)}
+                  />
+                {/if}
+              {/snippet}
+            </Row>
+          {/if}
+        {/each}
+      </Rows>
     {:else if !loaded || loadError}
       <EmptyState
         title={loadError ? 'Could not load the links' : 'Loading…'}
@@ -188,52 +181,6 @@
   .page {
     display: flex;
     flex-direction: column;
-    gap: var(--space-6);
-  }
-  td {
-    padding-block: var(--space-2); /* two-line item cells need air */
-  }
-  tr[data-status='expired'] .target,
-  tr[data-status='revoked'] .target {
-    opacity: 0.6;
-  }
-  .target {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: inherit;
-    text-decoration: none;
-  }
-  .names {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .name {
-    font: var(--type-label);
-  }
-  .path,
-  .muted {
-    font: var(--type-caption);
-    color: var(--color-fg-subtle);
-  }
-  .label {
-    max-width: var(--width-tile); /* long labels truncate */
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .actions {
-    display: inline-flex;
-    gap: var(--space-1);
-  }
-
-  /* Phones: item, permission and the actions (expiry and status are in the share dialog and on wider screens) */
-  @media (max-width: 640px) {
-    .path {
-      display: none;
-    }
-    .page :global(:is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(5))) {
-      display: none;
-    }
+    gap: var(--space-4);
   }
 </style>

@@ -1,9 +1,18 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Confirm, Sheet, Tool, type ConfirmRequest } from '#lib/canvas/index.ts';
+  import {
+    Confirm,
+    Row,
+    Rows,
+    Sheet,
+    Tool,
+    type ConfirmRequest,
+    type FlyoutAnchor,
+  } from '#lib/canvas/index.ts';
+  import { anchorFor } from '#lib/app/ui.svelte.ts';
   import { Restore, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
-  import { Button, EmptyState, Icon, Table } from '#lib/components/index.ts';
+  import { EmptyState, Icon } from '#lib/components/index.ts';
   import { formatDateTime, plural, relativeTime } from '#lib/app/format.ts';
   import ItemIcon from '#lib/app/ItemIcon.svelte';
   import { store, type TrashEntry } from '#lib/store/index.ts';
@@ -27,7 +36,7 @@
       run: () => void store.emptyTrash().done.then((ok) => ok && toast('Trash emptied')),
     };
   }
-  function askDelete(e: TrashEntry, anchor: Element) {
+  function askDelete(e: TrashEntry, anchor: FlyoutAnchor) {
     ask = {
       anchor,
       side: 'bottom',
@@ -53,6 +62,7 @@
       label="Empty trash"
       hint="Delete everything here for good"
       tone="danger"
+      size="sm"
       side="bottom"
       disabled={!entries.length}
       onclick={(e) => askEmpty(e.currentTarget as Element)}
@@ -60,43 +70,35 @@
   {/snippet}
   <div class="page">
     {#if entries.length}
-      <Table aria-label="Trashed items">
-        <thead>
-          <tr
-            ><th scope="col">Name</th><th scope="col">Original location</th><th scope="col"
-              >Deleted</th
-            ><th scope="col"><span class="visually-hidden">Actions</span></th></tr
+      <Rows label="Trashed items" note="Items here are deleted for good after 30 days.">
+        {#each entries as e (e.item.id)}
+          <Row
+            name={e.item.name}
+            meta={e.count > 1 ? `${e.originalPath} · +${e.count - 1} inside` : e.originalPath}
+            mono
+            aside={relativeTime(e.item.deletedAt!)}
+            title="Deleted {formatDateTime(e.item.deletedAt!)}"
+            menu={[
+              { value: 'restore', label: 'Restore', icon: Restore },
+              { type: 'separator' },
+              { value: 'delete', label: 'Delete forever', icon: Trash, danger: true },
+            ]}
+            onAction={(v) => (v === 'restore' ? restore(e) : askDelete(e, anchorFor()))}
           >
-        </thead>
-        <tbody>
-          {#each entries as e (e.item.id)}
-            <tr>
-              <td class="name">
-                <div class="cell">
-                  <ItemIcon item={e.item} size={20} />
-                  <span>{e.item.name}</span>
-                  {#if e.count > 1}<span class="count">+{e.count - 1} inside</span>{/if}
-                </div>
-              </td>
-              <td data-mono data-muted>{e.originalPath}</td>
-              <td data-muted title={formatDateTime(e.item.deletedAt!)}
-                >{relativeTime(e.item.deletedAt!)}</td
-              >
-              <td data-align="end">
-                <Button size="sm" variant="ghost" icon={Restore} onclick={() => restore(e)}
-                  >Restore</Button
-                >
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  icon={Trash}
-                  onclick={(ev) => askDelete(e, ev.currentTarget as Element)}>Delete forever</Button
-                >
-              </td>
-            </tr>
-          {/each}
-        </tbody>
-      </Table>
+            {#snippet lead()}<ItemIcon item={e.item} size={20} />{/snippet}
+            {#snippet actions()}
+              <Tool
+                icon={Restore}
+                label="Restore"
+                hint="Back to {e.originalPath}"
+                size="sm"
+                side="bottom"
+                onclick={() => restore(e)}
+              />
+            {/snippet}
+          </Row>
+        {/each}
+      </Rows>
     {:else if !store.trashLoaded}
       <EmptyState
         title={loadError ? 'Could not load the trash' : 'Loading…'}
@@ -116,27 +118,6 @@
   .page {
     display: flex;
     flex-direction: column;
-    gap: var(--space-6);
-  }
-  .name {
-    width: 100%;
-    color: var(--color-fg);
-    font: var(--type-label);
-  }
-  .cell {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .count {
-    font: var(--type-caption);
-    color: var(--color-fg-subtle);
-  }
-
-  /* Phones: the original location is for wider screens */
-  @media (max-width: 640px) {
-    .page :global(:is(th, td):nth-child(2)) {
-      display: none;
-    }
+    gap: var(--space-4);
   }
 </style>

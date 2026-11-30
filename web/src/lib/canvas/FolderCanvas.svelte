@@ -1,11 +1,11 @@
 <!--
   A folder on the canvas: the graph, plus islands that appear only when they apply:
-    br  the dock, a column in the corner: create; with a selection it turns into the selection's tools.
-        Zoom and recentre sit beside it (after you pan or zoom)
-  Everything else about an item (share, rename, move, pin, color, trash) is in its context menu: right click a
-  node, or the background for this folder's own menu.
-    bl  README toggle and note (when the folder has one)
+    bl  the dock, a column in the corner: create; with a selection it turns into the selection's tools.
+        The README toggle and note sit beside it (when the folder has one)
+    br  the view: radial or tree layout; zoom and recentre once you pan or zoom
     tr  link status (when the folder is shared)
+  Everything else about an item (share, rename, move, pin, color, trash) is in its context menu: right click a
+  node, or the background for this folder's own menu. Or drag nodes onto a folder to move them.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -14,11 +14,13 @@
     ArrowUp,
     BookOpen,
     Close,
-    Copy,
+    Path,
     Download,
     ExternalLink,
     FilePlus,
     FolderPlus,
+    LayoutRadial,
+    LayoutTree,
     Link,
     Minus,
     Move,
@@ -36,7 +38,10 @@
   import {
     download,
     itemMenu,
+    isNew,
+    moveInto,
     runItemAction,
+    type NewKind,
     setPinned,
     trashItems,
     uploadFiles,
@@ -50,10 +55,9 @@
   import { useText } from '#lib/store/content.svelte.ts';
   import { wm } from './wm.svelte.ts';
   import Graph from './Graph.svelte';
-  import { NODE_H, NODE_W } from './graph.ts';
   import Island from './Island.svelte';
   import InlineName from './InlineName.svelte';
-  import { newDocument, openItem } from './nav.ts';
+  import { newDocument, newFile, openItem } from './nav.ts';
   import Pod from './Pod.svelte';
   import Tool from './Tool.svelte';
 
@@ -98,19 +102,34 @@
     readmeOpen = false;
   });
 
-  const onNew = (v: string) =>
-    v === 'folder' ? ui.newFolder(folder.id) : v === 'doc' ? newDocument() : uploadFiles();
+  /** The New section's buttons (`new:<kind>`, actions.ts newMenu). */
+  function onNew(v: string) {
+    const kind = v.slice(4) as NewKind;
+    if (kind === 'folder') return ui.newFolder(folder.id);
+    if (kind === 'upload') return uploadFiles();
+    newFile(kind);
+  }
 
-  /** The folder's own menu (background and focus node): create, then what you can do to the folder itself. */
-  const folderMenu = $derived<MenuEntry[]>([
-    ...newMenu,
-    { type: 'separator' },
-    ...(isRoot
-      ? [{ value: 'copy-path', label: 'Copy path', icon: Copy } as MenuEntry]
-      : itemMenu([folder]).filter((e) => !('value' in e) || e.value !== 'open')),
-  ]);
+  /**
+   * Right click on the empty canvas: only New. On the folder's own node (the focus): New, then what you can do to
+   * the folder itself, colours included. Item actions never show up unless you right-clicked that item.
+   */
+  const folderMenu = (onNode: boolean): MenuEntry[] =>
+    !onNode
+      ? newMenu
+      : [
+          ...newMenu,
+          ...(isRoot
+            ? [
+                { type: 'label', label: 'My files' } as MenuEntry,
+                { value: 'copy-path', label: 'Copy path', icon: Path, group: 'tiles' } as MenuEntry,
+              ]
+            : itemMenu([folder], { colors: true }).filter(
+                (e) => !('value' in e) || e.value !== 'open',
+              )),
+        ];
   function onFolderMenu(v: string) {
-    if (v === 'folder' || v === 'doc' || v === 'upload') return onNew(v);
+    if (isNew(v)) return onNew(v);
     if (v === 'trash') {
       const parent = store.folder(folder.parentId);
       trashItems([folder]);
@@ -119,15 +138,16 @@
     }
     runItemAction(v, [folder]);
   }
-  /** Right click: the background or the focus is this folder; a selected node stands for the whole selection. */
+  /** Right click: the background (New only), the focus (this folder), or a node; a selected node stands for the whole selection. */
   function onMenu(e: MouseEvent, item: Item | null) {
-    if (!item || item.id === folder.id) return ctx?.show(e, folderMenu, onFolderMenu);
+    if (!item || item.id === folder.id) return ctx?.show(e, folderMenu(!!item), onFolderMenu);
     if (item.id === store.rootId) {
       return ctx?.show(
         e,
         [
-          { value: 'open', label: 'Open', icon: ExternalLink },
-          { value: 'copy-path', label: 'Copy path', icon: Copy },
+          { type: 'label', label: 'My files' },
+          { value: 'open', label: 'Open', icon: ExternalLink, group: 'tiles' },
+          { value: 'copy-path', label: 'Copy path', icon: Path, group: 'tiles' },
         ],
         (v) => (v === 'open' ? openItem(item) : runItemAction(v, [item])),
       );
@@ -135,7 +155,7 @@
     const targets = picked.length > 1 && picked.some((p) => p.id === item.id) ? picked : [item];
     // Ancestors hold the folder you're in: trashing one from here would pull the floor away.
     const isAncestor = store.ancestors(folder).some((a) => a.id === item.id);
-    const entries = itemMenu(targets).filter(
+    const entries = itemMenu(targets, { colors: true }).filter(
       (en) => !isAncestor || !('value' in en) || en.value !== 'trash',
     );
     ctx?.show(e, entries, (v) => {
@@ -145,6 +165,9 @@
     });
   }
   const allPinned = $derived(picked.length > 0 && picked.every((i) => i.pinnedAt));
+
+  const radial = $derived(ui.graphLayout === 'radial');
+  const toggleLayout = () => ui.setGraphLayout(radial ? 'tree' : 'radial');
 
   const on = (defs: ShortcutDef[]) =>
     defs.map((d) => ({ ...d, when: () => active && (d.when?.() ?? true) }));
@@ -228,6 +251,12 @@
         },
         { keys: '-', description: 'Zoom out', group: 'Canvas', run: () => graph?.zoomBy(1 / 1.2) },
         {
+          keys: 'l',
+          description: 'Switch between the radial and tree layouts',
+          group: 'Canvas',
+          run: toggleLayout,
+        },
+        {
           keys: 'r',
           description: 'Show or hide the README',
           group: 'Canvas',
@@ -258,6 +287,13 @@
               when: () => !!readmeText,
             },
             {
+              id: 'canvas:layout',
+              label: radial ? 'Show as a tree' : 'Show as a radial graph',
+              icon: radial ? LayoutTree : LayoutRadial,
+              shortcut: 'l',
+              run: toggleLayout,
+            },
+            {
               id: 'canvas:recenter',
               label: 'Recentre the view',
               icon: Recenter,
@@ -276,13 +312,15 @@
   bind:selected
   bind:cursor
   bind:camera
+  layout={ui.graphLayout}
   onopen={openItem}
+  onmove={active ? (items, to) => moveInto(items, to) : undefined}
   onmenu={active ? onMenu : undefined}
 >
   {#snippet ghost()}
     {#if creating}
-      <div class="naming" style:width="{NODE_W}px" style:height="{NODE_H}px">
-        <FolderIcon size={20} />
+      <div class="naming" data-layout={ui.graphLayout}>
+        <span class="naming-tile"><FolderIcon size={ui.graphLayout === 'radial' ? 24 : 20} /></span>
         <InlineName
           label="Folder name"
           placeholder="Folder name"
@@ -415,17 +453,25 @@
     </Island>
   {/if}
 
-  <!-- bottom right, in the corner: view controls, only once the view was moved -->
-  {#if camera.moved}
-    <Island at="br" id="zoom" order={1}>
-      <Pod label="View">
+  <!-- bottom right, in the corner: the view. The layout switch; zoom and recentre once the view was moved -->
+  <Island at="br" id="zoom" order={1}>
+    <Pod label="View">
+      {#if camera.moved}
         <Tool icon={Minus} label="Zoom out" shortcut="-" onclick={() => graph?.zoomBy(1 / 1.2)} />
         <span class="zoom">{Math.round(camera.scale * 100)}%</span>
         <Tool icon={Plus} label="Zoom in" shortcut="=" onclick={() => graph?.zoomBy(1.2)} />
         <Tool icon={Recenter} label="Recentre" shortcut="0" onclick={() => graph?.recenter()} />
-      </Pod>
-    </Island>
-  {/if}
+        <span class="sep"></span>
+      {/if}
+      <Tool
+        icon={radial ? LayoutTree : LayoutRadial}
+        label={radial ? 'Tree layout' : 'Radial layout'}
+        hint={radial ? 'Show the folder left to right' : 'Show the folder in rings around it'}
+        shortcut="l"
+        onclick={toggleLayout}
+      />
+    </Pod>
+  </Island>
 
   <!-- top right: link status -->
   {#if shares.length}
@@ -452,20 +498,36 @@
     align-items: center;
     height: var(--control-md);
   }
-  /* The naming node: same metrics as a graph node (Graph.svelte .main), solid focus border instead of dashes. */
+  /* The naming node: a folder tile like the graph's (Graph.svelte .tile), solid border instead of dashes, and the
+     field where the name goes: below the tile on a ring, beside it in the tree. */
   .naming {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: 0 var(--space-3) 0 var(--space-2);
+    width: var(--node-w);
+    height: var(--node-h);
     font: var(--type-ui);
     color: var(--color-fg);
+    cursor: text;
+  }
+  .naming[data-layout='radial'] {
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 200px;
+    height: auto;
+    align-self: flex-start;
+  }
+  .naming-tile {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--tile);
+    height: var(--tile);
     background: var(--color-surface);
     border: 1px solid var(--color-fg-muted);
     border-radius: var(--radius);
-    cursor: text;
   }
-  .naming:has(:global([data-invalid])) {
+  .naming:has(:global([data-invalid])) .naming-tile {
     border-color: var(--color-danger);
   }
   .ghost-node :global(.tool) {

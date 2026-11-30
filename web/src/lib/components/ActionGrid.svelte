@@ -1,16 +1,20 @@
 <!--
-  The action grid: item menus drawn as icon-over-label tiles, a row of colour swatches and compact rows for the rest.
-  Renders inside a ui-sdk MenuContent (MenuEntries picks it when entries carry a `group`), so it keeps the menu's roles,
-  typeahead, Enter/Space and Esc; this adds 2D arrows: ←/→ along a block, ↑/↓ to the nearest item in the next row.
-    tiles     frequent, safe actions. The shortcut lives in the tile's tooltip.
+  The action grid: item menus as sections of icon-only buttons, a row of colour swatches and labelled rows for the
+  rest. Renders inside a ui-sdk MenuContent (MenuEntries picks it when entries carry a `group`), so it keeps the
+  menu's roles, typeahead, Enter/Space and Esc; this adds 2D arrows: ←/→ along a section, ↑/↓ to the nearest item in
+  the next row.
+    tiles     frequent, safe actions, icon only. A `label` entry before them titles the section; the highlighted
+              button's name (and shortcut) shows at the right of that title, so nothing needs a tooltip.
     swatches  one-tap choices by colour (folder colour).
-    rows      everything else, last: destructive or secondary, so danger is never a tile beside safe ones.
-  `label` entries become caption headers; separators are ignored (blocks are separated by the grid itself).
+    rows      everything else, last and labelled: destructive or secondary, so danger is never an icon beside safe
+              ones.
+  Separators are ignored (sections are separated by the grid itself).
 -->
 <script lang="ts">
   import { MenuItem, MenuItemIcon } from '@ui-sdk/svelte/menu';
-  import { Tooltip, TooltipContent, TooltipShortcut, TooltipTrigger } from '@ui-sdk/svelte/tooltip';
   import { displayKey } from '#lib/keys.ts';
+  import FileIcon from './FileIcon.svelte';
+  import FolderIcon from './FolderIcon.svelte';
   import Icon from './Icon.svelte';
   import type { MenuEntry, MenuGroup } from './Menu.svelte';
 
@@ -39,6 +43,29 @@
       out.push({ group: 'rows', title: out.length ? undefined : title, items: rows });
     return out;
   });
+
+  /** One column count for every icon section of the menu (at most 4; 5 swatches), so sections line up. */
+  const tileCols = $derived(
+    Math.min(
+      4,
+      Math.max(1, ...blocks.filter((b) => b.group === 'tiles').map((b) => b.items.length)),
+    ),
+  );
+  const columns = (b: Block) => (b.group === 'swatches' ? Math.min(5, b.items.length) : tileCols);
+
+  /** The highlighted button (pointer or keyboard), named in its section's header. */
+  let now = $state<{ block: number; value: string } | null>(null);
+  const nowItem = $derived(
+    now ? blocks[now.block]?.items.find((i) => i.value === now!.value) : null,
+  );
+  function track(e: Event) {
+    const el = (e.target as Element).closest<HTMLElement>('[data-slot="menu-item"]');
+    const block = el?.closest<HTMLElement>('[data-index]');
+    if (!el || !block) return;
+    const i = Number(block.dataset.index);
+    if (blocks[i]?.group === 'rows') return void (now = null);
+    now = { block: i, value: el.dataset.value ?? '' };
+  }
 
   const ITEM = '[data-slot="menu-item"]:not([data-disabled])';
 
@@ -89,63 +116,53 @@
 {#snippet face(it: Item, group: MenuGroup)}
   {#if group === 'swatches'}
     <span class="swatch" style:--_c={it.color} data-none={it.color ? undefined : ''}></span>
+  {:else if group === 'tiles'}
+    {#if it.art === 'folder'}<FolderIcon size={20} />
+    {:else if it.art}<FileIcon kind={it.art} size={20} />
+    {:else if it.icon}<MenuItemIcon><Icon icon={it.icon} size="md" /></MenuItemIcon>{/if}
   {:else}
     {#if it.icon}<MenuItemIcon><Icon icon={it.icon} size="sm" /></MenuItemIcon>{/if}
     {it.label}
-    {#if group === 'rows' && it.shortcut}<span data-slot="menu-shortcut"
-        >{displayKey(it.shortcut)}</span
-      >{/if}
+    {#if it.shortcut}<span data-slot="menu-shortcut">{displayKey(it.shortcut)}</span>{/if}
   {/if}
 {/snippet}
 
 {#snippet item(it: Item, group: MenuGroup)}
-  {@const tip = group !== 'rows' && (group === 'swatches' || it.shortcut || it.hint)}
-  {#if tip}
-    <Tooltip delay={400} shortcut={it.shortcut}>
-      <TooltipTrigger>
-        {#snippet render({ props })}
-          <MenuItem
-            {...props}
-            value={it.value}
-            label={it.label}
-            disabled={it.disabled}
-            aria-label={group === 'swatches' ? it.label : undefined}
-            aria-keyshortcuts={it.shortcut}
-            data-current={it.current ? '' : undefined}
-          >
-            {@render face(it, group)}
-          </MenuItem>
-        {/snippet}
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={6} collisionPadding={12} data-rich="">
-        <span class="tip-head"
-          ><span class="tip-title">{it.label}</span>{#if it.shortcut}<TooltipShortcut />{/if}</span
-        >
-        {#if it.hint}<span class="tip-hint">{it.hint}</span>{/if}
-      </TooltipContent>
-    </Tooltip>
-  {:else}
-    <MenuItem
-      value={it.value}
-      label={it.label}
-      disabled={it.disabled}
-      data-variant={it.danger ? 'danger' : undefined}
-      aria-keyshortcuts={it.shortcut}
-    >
-      {@render face(it, group)}
-    </MenuItem>
-  {/if}
+  <MenuItem
+    value={it.value}
+    label={it.label}
+    disabled={it.disabled}
+    aria-label={group === 'rows' ? undefined : it.label}
+    aria-keyshortcuts={it.shortcut}
+    data-value={it.value}
+    data-variant={it.danger ? 'danger' : undefined}
+    data-current={it.current ? '' : undefined}
+  >
+    {@render face(it, group)}
+  </MenuItem>
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="action-grid" {onkeydown}>
+<div
+  class="action-grid"
+  {onkeydown}
+  onpointerover={track}
+  onfocusin={track}
+  onpointerleave={() => (now = null)}
+>
   {#each blocks as b, i (i)}
-    {#if b.title}<div class="ag-title">{b.title}</div>{/if}
-    <div
-      class="ag-block"
-      data-block={b.group}
-      style:--_cols={Math.min(b.items.length, b.group === 'swatches' ? 5 : 4)}
-    >
+    {#if b.group !== 'rows'}
+      <div class="ag-head">
+        {#if b.title}<span class="ag-title">{b.title}</span>{/if}
+        {#if now?.block === i && nowItem}
+          <span class="ag-now" aria-hidden="true"
+            >{nowItem.label}{#if nowItem.shortcut}<kbd>{displayKey(nowItem.shortcut)}</kbd
+              >{/if}</span
+          >
+        {/if}
+      </div>
+    {/if}
+    <div class="ag-block" data-block={b.group} data-index={i} style:--_cols={columns(b)}>
       {#each b.items as it (it.value)}{@render item(it, b.group)}{/each}
     </div>
   {/each}

@@ -30,3 +30,5 @@ export { default as Flyout, type FlyoutAnchor } from './Flyout.svelte';
 export { default as Confirm, type ConfirmRequest } from './Confirm.svelte';
 export { default as InlineName } from './InlineName.svelte';
 export { default as Chips } from './Chips.svelte';
+export { default as Rows } from './Rows.svelte';
+export { default as Row } from './Row.svelte';

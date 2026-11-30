@@ -15,16 +15,30 @@ export function backdrop() {
 }
 
 /** Creates an empty Markdown document in the current folder, opens it and starts editing. */
-export function newDocument() {
+const NEW_FILES = {
+  markdown: { name: 'untitled.md', content: '# Untitled\n', edit: true },
+  sheet: { name: 'untitled.csv', edit: true },
+  html: { name: 'untitled.html', edit: true },
+  excalidraw: { name: 'untitled.excalidraw', edit: false },
+  drawio: { name: 'untitled.drawio', edit: false },
+} as const;
+export type NewFileKind = keyof typeof NEW_FILES;
+
+/** A new file of a kind, from its template, in the folder on screen; it opens (text kinds ready to edit). */
+export function newFile(kind: NewFileKind) {
   const folderId = ui.currentFolderId ?? store.rootId;
-  const res = store.createFile({
-    folderId,
-    name: store.uniqueName(folderId, 'untitled.md'),
-    content: '# Untitled\n',
-  });
+  const spec = NEW_FILES[kind];
+  const name = store.uniqueName(folderId, spec.name);
+  const res =
+    'content' in spec
+      ? store.createFile({ folderId, name, content: spec.content })
+      : store.createFromTemplate(folderId, name);
   if (!res.ok) return void toast.error(res.error);
-  void goto(store.hrefOf(res.value) + '?edit');
+  void goto(store.hrefOf(res.value) + (spec.edit ? '?edit' : ''));
 }
+
+/** A new Markdown document (the most common "new"). */
+export const newDocument = () => newFile('markdown');
 
 export function toggleTheme() {
   const dark = document.documentElement.style.colorScheme

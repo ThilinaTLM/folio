@@ -34,7 +34,7 @@ export const screenGroups: ScreenGroup[] = [
     scenes: [
       {
         title: 'Home',
-        note: 'Home and the prompt (top left), places and account (top right), the dock (bottom left) with the Notes pod beside it when the folder has a README, and the + node for new things. Islands are tabs on the window edges.',
+        note: 'Home and the prompt (top left), places and account (top right), the dock (bottom left) with the Notes pod beside it when the folder has a README, the View pod (bottom right), and the + node for new things. The folder sits in the middle, its contents ring it: icon tiles (folders square, files round) named underneath. Islands are tabs on the window edges.',
         src: '/files',
         parts: [
           'Stage',
@@ -51,19 +51,46 @@ export const screenGroups: ScreenGroup[] = [
       },
       {
         title: 'Inside a folder',
-        note: 'The path to the folder on the left, its contents on the right, every file kind. The Links pod appears because the folder is shared.',
+        note: 'The path to the folder on the left (the parent with its sibling folders stacked over and under it), its contents all around, every file kind. Curved links steer round the tiles. The Links pod appears because the folder is shared.',
         src: ACME,
         parts: ['Graph', 'Pod', 'Tool'],
       },
       {
         title: 'Peek and README',
-        note: 'A count bubble peeks into a folder without opening it (dashed nodes); R opens the README panel.',
+        note: 'A count bubble peeks into a folder without opening it: its contents fan outward, away from the centre. R opens the README panel.',
         src: '/files',
         steps: [
           ['click', 'button@Peek into projects'],
           ['click', 'button@README'],
         ],
         parts: ['Graph', 'Pod shape="panel"', 'Markdown'],
+      },
+      {
+        title: 'Tree layout',
+        note: 'L (or the View pod) switches to the left-to-right tree: the same tiles, named beside them. The choice is remembered.',
+        src: '/files',
+        steps: [
+          ['click', 'button@Tree layout'],
+          ['click', 'button@Peek into projects'],
+        ],
+        parts: ['Graph', 'Pod', 'Tool'],
+      },
+      {
+        title: 'Path to the centre',
+        note: 'Hovering a node lights its way back to the folder in the middle and quiets the rest.',
+        src: '/files',
+        steps: [
+          ['click', 'button@Peek into projects'],
+          ['hover', node('acme')],
+        ],
+        parts: ['Graph'],
+      },
+      {
+        title: 'Drag to move',
+        note: 'Drag a node (or the selection) onto any folder on the graph: the path, a sibling, a peek. The target lights up with its path; holding over a closed folder peeks into it; Esc cancels. Moves can be undone from the toast or with ⌘Z.',
+        src: '/files',
+        steps: [['drag', node('personal'), node('research')]],
+        parts: ['Graph'],
       },
       {
         title: 'Selection',
@@ -77,7 +104,7 @@ export const screenGroups: ScreenGroup[] = [
       },
       {
         title: 'Zoomed',
-        note: 'Once the view moves, the View pod (zoom and recentre) joins the dock.',
+        note: 'Once the view moves, zoom and recentre join the layout switch in the View pod.',
         src: '/files',
         steps: [
           ['click', 'body'],
@@ -101,6 +128,7 @@ export const screenGroups: ScreenGroup[] = [
     scenes: [
       {
         title: 'New',
+        note: 'A folder, a file of each type (Markdown, CSV, HTML, Excalidraw, draw.io) or an upload: icon buttons in a 4 × 2 grid, the highlighted one named in the header.',
         src: '/files',
         steps: [['click', '[data-slot=menu-trigger]@New']],
         parts: ['Tool menu', 'ActionGrid'],
@@ -115,7 +143,7 @@ export const screenGroups: ScreenGroup[] = [
       },
       {
         title: 'Folder menu',
-        note: 'Folders add colour swatches.',
+        note: 'Right-click a folder node: its actions as icon buttons, then its colours.',
         src: '/files',
         steps: [['contextmenu', node('projects')]],
         parts: ['ActionGrid (swatches)'],
@@ -123,7 +151,7 @@ export const screenGroups: ScreenGroup[] = [
       },
       {
         title: 'Canvas menu',
-        note: 'Right-click the background.',
+        note: 'Right-click the empty canvas: only New. The folder’s own actions are on its node.',
         src: ACME,
         steps: [['contextmenu', '.viewport']],
         parts: ['app/ContextMenu', 'MenuEntries'],
@@ -209,7 +237,7 @@ export const screenGroups: ScreenGroup[] = [
         src: '/files',
         steps: [
           ['click', '[data-slot=menu-trigger]@New'],
-          ['click', menuItem('New folder')],
+          ['click', menuItem('Folder')],
         ],
         parts: ['InlineName (ghost node)'],
         ...POP,
@@ -276,7 +304,7 @@ export const screenGroups: ScreenGroup[] = [
     title: 'Pages',
     note: 'Everything that is not a file is a window too.',
     scenes: [
-      { title: 'Recent', src: '/recent', parts: ['Sheet', 'ItemList'] },
+      { title: 'Recent', src: '/recent', parts: ['Sheet', 'Rows', 'Row'] },
       { title: 'Shared links', src: '/shared', parts: ['Sheet', 'Chips', 'Table', 'Badge'] },
       { title: 'Trash', src: '/trash', parts: ['Sheet', 'Table', 'Confirm'] },
       {

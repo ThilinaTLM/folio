@@ -3,8 +3,8 @@
   its tools live in the window header, so every open file carries its own; on phones, where the header has no room,
   they fall back to the dock (bottom left).
   Header: icon · name (click or F2 to rename in place) · mode switch and the viewer's own tools (device sizes,
-  row/column actions: viewers/HeaderTools) · save · share · more (download, rename, move, trash…) ·
-  previous/next file · window controls.
+  row/column actions: viewers/HeaderTools) · save (while editing) · share · More (the file's other actions, then
+  previous / next and snapping, from Sheet) · window controls.
   Keys: e edit · mod+s save · F2 rename · j k next/previous file · f full viewport · esc close.
 -->
 <script lang="ts">
@@ -193,7 +193,7 @@
       (e) => !('value' in e) || !['open', 'share'].includes(e.value),
     );
     // dropping entries can leave a separator at either end or two in a row
-    const isSep = (e?: MenuEntry) => !!e && !('value' in e);
+    const isSep = (e?: MenuEntry) => !!e && 'type' in e && e.type === 'separator';
     const tidy = kept.filter(
       (e, i) => !isSep(e) || (i > 0 && i < kept.length - 1 && !isSep(kept[i - 1])),
     );
@@ -325,6 +325,8 @@
   canEscape={() => !editorOn}
   prev={step(at - 1)}
   next={step(at + 1)}
+  {menu}
+  onmenu={onMenu}
 >
   {#snippet glyph()}<FileIcon kind={file.kind} name={file.name} size={16} />{/snippet}
   {#snippet lead()}
@@ -333,7 +335,6 @@
   {#snippet actions()}
     {#if !wm.narrow}
       {@render fileTools('sm', 'bottom')}
-      <span class="sep"></span>
     {/if}
   {/snippet}
   {#if waiting}
@@ -482,7 +483,9 @@
     {size}
     {side}
   />
-  <Tool icon={More} label="More" {menu} onAction={onMenu} menuAlign="end" {size} {side} />
+  {#if wm.narrow}
+    <Tool icon={More} label="More" {menu} onAction={onMenu} menuAlign="end" {size} {side} />
+  {/if}
 {/snippet}
 
 <!-- Phones only: the header has no room, so the tools stay in the dock (bottom left). -->
@@ -540,13 +543,5 @@
     .save :global(svg) {
       animation: none !important;
     }
-  }
-
-  /* separators in the header (the Pod styles them in islands) */
-  :global(.head) .sep {
-    width: 1px;
-    height: var(--icon-sm);
-    margin-inline: var(--space-1);
-    background: var(--color-border);
   }
 </style>

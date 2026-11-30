@@ -42,7 +42,7 @@ Content in components: `useText(() => file)` and `useRawUrl(() => file)` from `s
 ## Parts
 
 - The canvas kit (graph, sheets, islands, tools, prompt) is in `lib/canvas`; this folder holds what screens share.
-- `UploadTray` (transfers in flight), `ItemList` (flat rows with path, used by Recent), `ItemIcon`, `ContextMenu`, `Markdown`.
+- `UploadTray` (transfers in flight), `ItemIcon`, `ContextMenu`, `Markdown`.
 - Flyouts (anchored cards, no dialogs): `MoveFlyout` (move/copy), `ShareFlyout`; new folders are named on the graph (`new-folder.ts`), shortcuts are a window (`pages/Shortcuts.svelte`, `/shortcuts`). Open with `ui.*` (`ui.svelte.ts`); the prompt is `ui.palette`.
 - `actions.ts`: every item operation with its toast (`trashItems` with undo, `moveInto`, `copyPath`, `itemMenu`/`runItemAction`, `uploadFiles`...). Use these instead of calling the store from UI so feedback stays consistent.
 - `selection.svelte.ts`, `list-context.ts` (what rows need from their list), `dnd.svelte.ts` (drag onto a folder to move; Alt copies).
@@ -56,12 +56,12 @@ Content in components: `useText(() => file)` and `useRawUrl(() => file)` from `s
 `defineShortcut({ keys, description, group, run, when })` inside `onMount`; returns the unregister function. Keys are ui-sdk strings (`mod+k`), several alternatives
 (`['j','arrowdown']`), or a two-key chord (`'g t'`). The `?` dialog lists whatever is registered at the time, grouped by `group`.
 
-| Where          | Keys                                                                                                                                                                                                                                |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Everywhere     | `mod+k` / `/` prompt · `?` shortcuts · `n` new folder · `mod+z` undo last trash · `g h` My files · `g r` Recent · `g s` Shared · `g t` Trash                                                                                        |
-| Folder graph   | arrows travel the edges (← parent, → peek / children) · `enter` open · `space` select · `f2` rename · `delete` trash · `mod+a` select all · `escape` clear · `backspace` up · `u` upload · `0` recentre · `=` `-` zoom · `r` README |
-| Focused window | `escape` close · `f` maximise · `m` minimise · `alt+←` / `alt+→` snap · `j` / `k` next / previous file · `` ` `` next window / graph                                                                                                |
-| File sheet     | `e` edit · `mod+s` save                                                                                                                                                                                                             |
+| Where          | Keys                                                                                                                                                                                                                                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Everywhere     | `mod+k` / `/` prompt · `?` shortcuts · `n` new folder · `mod+z` undo last move or trash · `g h` My files · `g r` Recent · `g s` Shared · `g t` Trash                                                                                                                                           |
+| Folder graph   | arrows travel the edges (← parent, → peek / children) · `enter` open · `space` select · `f2` rename · `delete` trash · `mod+a` select all · `escape` clear · `backspace` up · `u` upload · `0` recentre · `=` `-` zoom · `l` radial / tree · `r` README · drag a node onto a folder to move it |
+| Focused window | `escape` close · `f` maximise · `m` minimise · `alt+←` / `alt+→` snap · `j` / `k` next / previous file · `` ` `` next window / graph                                                                                                                                                           |
+| File sheet     | `e` edit · `mod+s` save                                                                                                                                                                                                                                                                        |
 
 ## Prompt action registry (`palette-actions.svelte.ts`)
 

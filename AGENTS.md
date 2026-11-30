@@ -17,6 +17,9 @@ while they apply. Build screens from the kit in `#lib/canvas/index.ts`; rules in
 you add a screen, an island, a menu or a popup, add a scene to `lib/design/screens.ts` (see `lib/design/showcase/`). A new page is a component in `lib/app/pages/` that renders `<Sheet title=…>` (the window chrome) plus a
 case in `lib/canvas/views.ts`; every URL lands on `routes/(app)/[...rest]` and the layout opens its window.
 
+Action labels (menus, tools, buttons) never end in an ellipsis: "Move to", not "Move to…". An ellipsis is only
+for progress ("Saving…") and truncated text.
+
 ## Styling rules
 
 - Plain CSS driven by design tokens in `web/src/lib/styles/tokens.css`. No Tailwind, no shadcn.

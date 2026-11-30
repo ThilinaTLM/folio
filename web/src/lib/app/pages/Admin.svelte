@@ -1,7 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { Chips, Confirm, Flyout, Sheet, type ConfirmRequest } from '#lib/canvas/index.ts';
-  import { More, ShieldCheck, ShieldOff, Trash, UserPlus } from '#lib/icons/index.ts';
+  import {
+    Chips,
+    Confirm,
+    Flyout,
+    Row,
+    Rows,
+    Sheet,
+    Tool,
+    type ConfirmRequest,
+    type FlyoutAnchor,
+  } from '#lib/canvas/index.ts';
+  import { anchorFor } from '#lib/app/ui.svelte.ts';
+  import { expiryLabel } from '#lib/app/share/share.ts';
+  import { Mail, ShieldCheck, ShieldOff, Trash, UserPlus } from '#lib/icons/index.ts';
   import { goto } from '$app/navigation';
   import { toast } from '@ui-sdk/svelte/toast';
   import {
@@ -11,13 +23,11 @@
     CopyField,
     EmptyState,
     Icon,
-    Menu,
-    Table,
     TextField,
     type MenuEntry,
   } from '#lib/components/index.ts';
   import { inviteState } from '#lib/app/account/account.svelte.ts';
-  import { formatDateTime, formatSize, relativeTime } from '#lib/app/format.ts';
+  import { formatDateTime, formatSize, plural, relativeTime } from '#lib/app/format.ts';
   import {
     adminUsers,
     createInvite,
@@ -85,14 +95,11 @@
       toast.error(errorTitle(e), { description: e instanceof Error ? e.message : undefined });
     }
   }
-  /** The ⋯ button of that user's row: the menu closed, the confirmation opens where it was. */
   function askRemove(id: string) {
     const u = users.find((x) => x.id === id);
     if (!u) return;
     ask = {
-      anchor: [...document.querySelectorAll('[aria-label^="Actions for "]')].find(
-        (b) => b.getAttribute('aria-label') === `Actions for ${u.name}`,
-      ),
+      anchor: anchorFor(),
       side: 'left',
       align: 'center',
       message: `${u.name} loses access right away and their files are deleted. This can’t be undone.`,
@@ -158,7 +165,7 @@
       busy = false;
     }
   }
-  function askRevokeInvite(inv: Invite, anchor: Element) {
+  function askRevokeInvite(inv: Invite, anchor: FlyoutAnchor) {
     ask = {
       anchor,
       side: 'left',
@@ -178,11 +185,20 @@
       },
     };
   }
-
-  const stateTone = { pending: 'info', accepted: 'success', expired: 'neutral' } as const;
 </script>
 
 <svelte:head><title>Admin · folio</title></svelte:head>
+
+{#snippet inviteTool()}
+  <Tool
+    icon={UserPlus}
+    label="Invite someone"
+    hint="Get a sign-up link to send them"
+    size="sm"
+    side="bottom"
+    onclick={openInvite}
+  />
+{/snippet}
 
 <Sheet title="Admin" size="wide">
   {#snippet glyph()}<Icon icon={ShieldCheck} size="sm" />{/snippet}
@@ -205,130 +221,65 @@
             description={loadError}
           />
         {/if}
-        <section aria-labelledby="users-h">
-          <header>
-            <div>
-              <h2 id="users-h">Users</h2>
-              <p>People on this instance. Removing a person deletes their files.</p>
-            </div>
-          </header>
-          <Table aria-label="Users">
-            <thead>
-              <tr><th>Name</th><th>Role</th><th>Created</th><th>Storage</th><th></th></tr>
-            </thead>
-            <tbody>
-              {#each users as u (u.id)}
-                <tr>
-                  <td>
-                    <div class="who">
-                      <Avatar name={u.name} size="sm" />
-                      <span>
-                        <span class="name"
-                          >{u.name}
-                          {#if u.id === me?.id}<Badge>You</Badge>{/if}
-                        </span>
-                        <small>{u.email}</small>
-                      </span>
-                    </div>
-                  </td>
-                  <td
-                    ><Badge tone={u.role === 'admin' ? 'accent' : 'neutral'}
-                      >{u.role === 'admin' ? 'Admin' : 'Member'}</Badge
-                    ></td
-                  >
-                  <td data-muted title={formatDateTime(u.createdAt)}>{relativeTime(u.createdAt)}</td
-                  >
-                  <td data-muted
-                    >{formatSize(u.usedBytes)} · {u.fileCount}
-                    {u.fileCount === 1 ? 'file' : 'files'}</td
-                  >
-                  <td data-align="end">
-                    <Menu
-                      variant="ghost"
-                      size="sm"
-                      iconOnly
-                      icon={More}
-                      align="end"
-                      aria-label="Actions for {u.name}"
-                      items={userMenu(u)}
-                      onAction={(a) => onUserAction(u.id, a)}
-                    />
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </Table>
-        </section>
-
-        <section aria-labelledby="invites-h">
-          <header>
-            <div>
-              <h2 id="invites-h">Invites</h2>
-              <p>Folio is invite-only. {pendingCount} pending.</p>
-            </div>
-            <Button icon={UserPlus} onclick={openInvite}>Invite someone</Button>
-          </header>
-          {#if invites.length}
-            <Table aria-label="Invites">
-              <thead>
-                <tr><th>Email</th><th>Status</th><th>Invited by</th><th>Expires</th><th></th></tr>
-              </thead>
-              <tbody>
-                {#each invites as inv (inv.id)}
-                  {@const st = inviteState(inv)}
-                  <tr>
-                    <td>
-                      <div class="who">
-                        <span>
-                          <span class="name">{inv.email}</span>
-                          {#if inv.note}<small>{inv.note}</small>{/if}
-                        </span>
-                      </div>
-                    </td>
-                    <td
-                      ><Badge tone={stateTone[st]} dot
-                        >{st === 'pending'
-                          ? 'Pending'
-                          : st === 'accepted'
-                            ? 'Accepted'
-                            : 'Expired'}</Badge
-                      ></td
-                    >
-                    <td data-muted>{nameOf(inv.createdBy)}</td>
-                    <td data-muted>
-                      {#if st === 'accepted'}Accepted {relativeTime(inv.acceptedAt!)}
-                      {:else if st === 'expired'}{relativeTime(inv.expiresAt)}
-                      {:else}in {Math.max(
-                          1,
-                          Math.round((new Date(inv.expiresAt).getTime() - Date.now()) / 86_400_000),
-                        )} d{/if}
-                    </td>
-                    <td data-align="end">
-                      {#if st !== 'accepted'}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          icon={Trash}
-                          aria-label="Revoke invite for {inv.email}"
-                          onclick={(e) => askRevokeInvite(inv, e.currentTarget as Element)}
-                        >
-                          {st === 'pending' ? 'Revoke' : 'Delete'}
-                        </Button>
-                      {/if}
-                    </td>
-                  </tr>
-                {/each}
-              </tbody>
-            </Table>
-          {:else}
-            <EmptyState
-              title="No invites yet"
-              description="Invite a teammate by email. You get a link to send them."
+        <Rows title="Users" note="Removing a person deletes their files.">
+          {#each users as u (u.id)}
+            <Row
+              name={u.name}
+              meta={u.email}
+              aside={`${u.role === 'admin' ? 'Admin' : 'Member'} · ${formatSize(u.usedBytes)} · ${plural(u.fileCount, 'file')}`}
+              title="Joined {formatDateTime(u.createdAt)}"
+              menu={userMenu(u)}
+              onAction={(a) => onUserAction(u.id, a)}
             >
-              {#snippet illustration()}<Icon icon={UserPlus} size="md" />{/snippet}
-            </EmptyState>
-          {/if}
-        </section>
+              {#snippet lead()}<Avatar name={u.name} size="sm" />{/snippet}
+              {#snippet tag()}{#if u.id === me?.id}<Badge>You</Badge>{/if}{/snippet}
+            </Row>
+          {/each}
+        </Rows>
+
+        {#if invites.length}
+          <Rows title="Invites" note="Folio is invite-only. {pendingCount} pending.">
+            {#snippet tools()}{@render inviteTool()}{/snippet}
+            {#each invites as inv (inv.id)}
+              {@const st = inviteState(inv)}
+              <Row
+                name={inv.email}
+                meta={inv.note ?? undefined}
+                aside={st === 'accepted'
+                  ? `Accepted ${relativeTime(inv.acceptedAt!)}`
+                  : st === 'expired'
+                    ? `Expired ${relativeTime(inv.expiresAt)}`
+                    : `Pending · expires ${expiryLabel(inv.expiresAt)}`}
+                tone={st === 'accepted' ? 'success' : st === 'pending' ? 'info' : undefined}
+                title="Invited by {nameOf(inv.createdBy)}"
+                dim={st === 'expired'}
+                menu={st === 'accepted'
+                  ? undefined
+                  : [
+                      {
+                        value: 'revoke',
+                        label: st === 'pending' ? 'Revoke invite' : 'Delete invite',
+                        icon: Trash,
+                        danger: true,
+                      },
+                    ]}
+                onAction={() => askRevokeInvite(inv, anchorFor())}
+              >
+                {#snippet lead()}<Icon icon={Mail} size="sm" />{/snippet}
+              </Row>
+            {/each}
+          </Rows>
+        {:else}
+          <Rows title="Invites" note="Folio is invite-only.">
+            {#snippet tools()}{@render inviteTool()}{/snippet}
+          </Rows>
+          <EmptyState
+            title="No invites yet"
+            description="Invite a teammate by email. You get a link to send them."
+          >
+            {#snippet illustration()}<Icon icon={UserPlus} size="md" />{/snippet}
+          </EmptyState>
+        {/if}
       </div>
     </div>
 
@@ -395,49 +346,7 @@
   .sections {
     display: flex;
     flex-direction: column;
-    gap: var(--space-12);
-  }
-  section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-  header {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--space-4);
-  }
-  h2 {
-    margin: 0;
-    font: var(--type-heading);
-  }
-  header p {
-    margin: 0;
-    font: var(--type-ui);
-    color: var(--color-fg-muted);
-  }
-  .name {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  td {
-    padding-block: var(--space-2); /* two-line identity cells need air */
-  }
-  .who {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-  .who > span {
-    display: flex;
-    flex-direction: column;
-  }
-  .who small {
-    font: var(--type-caption);
-    color: var(--color-fg-muted);
+    gap: var(--space-6);
   }
   .stack {
     display: flex;
@@ -457,13 +366,5 @@
   .actions {
     display: flex;
     justify-content: flex-end;
-  }
-
-  /* Phones: keep who, role and the actions; the rest is in the details of a wider screen */
-  @media (max-width: 640px) {
-    section[aria-labelledby='users-h'] :global(:is(th, td):nth-child(n + 3):nth-child(-n + 4)),
-    section[aria-labelledby='invites-h'] :global(:is(th, td):nth-child(n + 3):nth-child(-n + 4)) {
-      display: none;
-    }
   }
 </style>

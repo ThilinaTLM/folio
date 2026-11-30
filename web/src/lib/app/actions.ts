@@ -11,13 +11,11 @@ import { store, type FolderColor, type Item, type TrashedBatch } from '#lib/stor
 import { loadBlob } from '#lib/store/content.ts';
 import { pickAndUpload } from '#lib/store/upload.svelte.ts';
 import {
-  Copy,
-  FilePlus,
-  FolderPlus,
+  FolderMove,
   Download,
   Duplicate,
   ExternalLink,
-  Move,
+  Path,
   Pencil,
   Pin,
   PinOff,
@@ -28,7 +26,18 @@ import {
 import { plural } from './format.ts';
 import { ui } from './ui.svelte.ts';
 
-let lastTrash: TrashedBatch | null = null;
+/** The last change ⌘Z takes back: a trash or a move. Each undo runs at most once (toast or key). */
+let lastUndo: (() => void) | null = null;
+function once(run: () => void) {
+  let done = false;
+  const undo = () => {
+    if (done) return;
+    done = true;
+    if (lastUndo === undo) lastUndo = null;
+    run();
+  };
+  return undo;
+}
 
 export function open(item: Item) {
   goto(store.hrefOf(item));
@@ -38,28 +47,30 @@ export function trashItems(items: Item[]) {
   if (!items.length) return;
   const batch = store.trash(items);
   if (!batch.entries.length) return;
-  lastTrash = batch;
+  const undo = once(() => undoTrash(batch));
+  lastUndo = undo;
   // The confirmation waits for the server, so it can never be followed by an error about the same action.
   void batch.done.then((ok) => {
     if (!ok) {
-      if (lastTrash === batch) lastTrash = null;
+      if (lastUndo === undo) lastUndo = null;
       return;
     }
     toast(
       items.length === 1
         ? `Moved “${items[0].name}” to trash`
         : `Moved ${plural(items.length, 'item')} to trash`,
-      { action: { label: 'Undo', onAction: () => undoTrash(batch) } },
+      { action: { label: 'Undo', onAction: undo } },
     );
   });
 }
 
-/** Restores the last trash action (⌘Z); also the Undo toast. */
-export function undoTrash(batch = lastTrash) {
-  if (!batch) return;
-  const restored = store.restoreTrashed(batch);
-  if (batch === lastTrash) lastTrash = null;
-  void restored.then((ok) => ok && toast('Restored from trash'));
+function undoTrash(batch: TrashedBatch) {
+  void store.restoreTrashed(batch).then((ok) => ok && toast('Restored from trash'));
+}
+
+/** Takes back the last trash or move (⌘Z; the toasts' Undo does the same). */
+export function undoLast() {
+  lastUndo?.();
 }
 
 export async function copyText(text: string, what: string) {
@@ -120,45 +131,86 @@ export function setPinned(items: Item[], pinned: boolean) {
   void Promise.all(dones).then((r) => r.every(Boolean) && toast(pinned ? 'Pinned' : 'Unpinned'));
 }
 
+/** Moves (or copies) items into a folder; a move can be undone from its toast or with ⌘Z. */
 export function moveInto(items: Item[], targetId: string, copy = false) {
+  const from = items.map((i) => ({ id: i.id, parentId: store.parentId(store.item(i.id) ?? i) }));
   const res = copy ? store.copy(items, targetId) : store.move(items, targetId);
   if (!res.ok) toast.error(res.error);
   else {
     const where = store.folder(targetId)?.name || 'My files';
+    const what = items.length === 1 ? `“${items[0].name}”` : plural(items.length, 'item');
+    const undo = copy ? undefined : once(() => moveBack(from));
+    if (undo) lastUndo = undo;
     void res.done?.then(
       (ok) =>
-        ok && toast(`${copy ? 'Copied' : 'Moved'} ${plural(items.length, 'item')} to ${where}`),
+        ok &&
+        toast(
+          `${copy ? 'Copied' : 'Moved'} ${what} to ${where}`,
+          undo && { action: { label: 'Undo', onAction: undo } },
+        ),
     );
   }
   return res.ok;
 }
 
-/** The + menu: three tiles. Pass to `Tool menu` and run with `onNew` (FolderCanvas owns the handlers). */
-export const newMenu: MenuEntry[] = [
-  { value: 'folder', label: 'New folder', icon: FolderPlus, shortcut: 'n', group: 'tiles' },
-  { value: 'doc', label: 'New document', icon: FilePlus, group: 'tiles' },
-  { value: 'upload', label: 'Upload files', icon: Upload, shortcut: 'u', group: 'tiles' },
-];
+function moveBack(from: { id: string; parentId: string | null }[]) {
+  const back = new Map<string, Item[]>();
+  for (const f of from) {
+    const it = store.item(f.id);
+    if (!it || !f.parentId || store.parentId(it) === f.parentId) continue;
+    back.set(f.parentId, [...(back.get(f.parentId) ?? []), it]);
+  }
+  const dones: Promise<boolean>[] = [];
+  for (const [parentId, its] of back) {
+    const r = store.move(its, parentId);
+    if (!r.ok) return void toast.error(r.error);
+    if (r.done) dones.push(r.done);
+  }
+  void Promise.all(dones).then((r) => r.every(Boolean) && toast('Moved back'));
+}
+
+/** What "New" can make: a folder, a file of each kind that has a template, or an upload. */
+export type NewKind = 'folder' | 'markdown' | 'sheet' | 'html' | 'excalidraw' | 'drawio' | 'upload';
 
 /**
- * Context/“more” menu for one or more items, as an action grid: tiles for the safe actions, colour swatches for a
- * folder, then rows (Move to trash). Pair with `runItemAction`.
+ * The New section: a folder, one button per file kind, upload. Values are `new:<NewKind>`; pass the menu to
+ * `Tool menu` (or spread it into a context menu) and run it with `onNew` (FolderCanvas owns the handlers).
  */
-export function itemMenu(items: Item[]): MenuEntry[] {
+export const newMenu: MenuEntry[] = [
+  { type: 'label', label: 'New' },
+  { value: 'new:folder', label: 'Folder', art: 'folder', shortcut: 'n', group: 'tiles' },
+  { value: 'new:markdown', label: 'Markdown', art: 'markdown', group: 'tiles' },
+  { value: 'new:sheet', label: 'CSV', art: 'sheet', group: 'tiles' },
+  { value: 'new:html', label: 'HTML', art: 'html', group: 'tiles' },
+  { value: 'new:excalidraw', label: 'Excalidraw', art: 'excalidraw', group: 'tiles' },
+  { value: 'new:drawio', label: 'draw.io', art: 'drawio', group: 'tiles' },
+  { value: 'new:upload', label: 'Upload files', icon: Upload, shortcut: 'u', group: 'tiles' },
+];
+export const isNew = (value: string) => value.startsWith('new:');
+
+/**
+ * Context/“more” menu for one or more items, as an action grid: a section of icon buttons titled with the item's
+ * name, the colour swatches (with `colors`, for a folder you right-clicked), then Move to trash as a row. Pair with
+ * `runItemAction`.
+ */
+export function itemMenu(items: Item[], opts: { colors?: boolean } = {}): MenuEntry[] {
   const one = items.length === 1 ? items[0] : null;
   const allPinned = items.every((i) => i.pinnedAt);
   const folderOnly = items.length === 1 && items[0].type === 'folder';
   const tile = { group: 'tiles' } as const;
   const current = folderOnly ? ((items[0] as { color?: string }).color ?? '') : null;
   return [
-    { type: 'label', label: one ? one.name : plural(items.length, 'item') },
+    {
+      type: 'label',
+      label: one ? (one.id === store.rootId ? 'My files' : one.name) : plural(items.length, 'item'),
+    },
     ...(one ? [{ value: 'open', label: 'Open', icon: ExternalLink, ...tile } as MenuEntry] : []),
     { value: 'share', label: 'Share', icon: Share, disabled: !one, ...tile },
     { value: 'download', label: 'Download', icon: Download, ...tile },
     ...(one
       ? [{ value: 'rename', label: 'Rename', icon: Pencil, shortcut: 'f2', ...tile } as MenuEntry]
       : []),
-    { value: 'move', label: 'Move to', icon: Move, ...tile },
+    { value: 'move', label: 'Move to', icon: FolderMove, ...tile },
     { value: 'copy', label: 'Copy to', icon: Duplicate, ...tile },
     {
       value: allPinned ? 'unpin' : 'pin',
@@ -166,9 +218,10 @@ export function itemMenu(items: Item[]): MenuEntry[] {
       icon: allPinned ? PinOff : Pin,
       ...tile,
     },
-    ...(one ? [{ value: 'copy-path', label: 'Copy path', icon: Copy, ...tile } as MenuEntry] : []),
-    ...(folderOnly
+    ...(one ? [{ value: 'copy-path', label: 'Copy path', icon: Path, ...tile } as MenuEntry] : []),
+    ...(folderOnly && opts.colors
       ? [
+          { type: 'label', label: 'Colour' } as MenuEntry,
           {
             value: 'color:',
             label: 'Default',

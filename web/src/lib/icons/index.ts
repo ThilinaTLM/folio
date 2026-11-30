@@ -52,6 +52,19 @@ export const Loader = g(
 
 // Arrows and chevrons ---------------------------------------------------------------------------
 export const ChevronDown = g('chevron-down', '<path d="M7 10l5 5 5-5"/>');
+/** Move to a folder: the folder with an arrow going in. */
+export const FolderMove = g('folder-move', FOLDER + '<path d="M9 14.75h6M13 12.75l2 2-2 2"/>');
+/** A path, as its separators: copy path. */
+export const Path = g('path', '<path d="M10.5 5.5 7 18.5M17 5.5l-3.5 13"/>');
+export const ChevronLeft = g('chevron-left', '<path d="M14 7l-5 5 5 5"/>');
+export const SnapLeft = g(
+  'snap-left',
+  '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 5v14M9.5 10 7.5 12l2 2"/>',
+);
+export const SnapRight = g(
+  'snap-right',
+  '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M12 5v14M14.5 10l2 2-2 2"/>',
+);
 export const ChevronRight = g('chevron-right', '<path d="M10 7l5 5-5 5"/>');
 export const ChevronsUpDown = g(
   'chevrons-up-down',
@@ -260,6 +273,17 @@ export const Columns = g(
 export const Rows = g(
   'rows',
   '<rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M4 9.5h16M4 14.5h16"/>',
+);
+export const LayoutRadial = g(
+  'layout-radial',
+  '<circle cx="12" cy="12" r="2.25"/>' +
+    '<circle cx="19.25" cy="12" r="1.75"/><circle cx="15.62" cy="18.28" r="1.75"/><circle cx="8.38" cy="18.28" r="1.75"/><circle cx="4.75" cy="12" r="1.75"/><circle cx="8.37" cy="5.72" r="1.75"/><circle cx="15.62" cy="5.72" r="1.75"/>' +
+    '<path d="M15 12L17.5 12 M13.5 14.6L14.75 16.76 M10.5 14.6L9.25 16.76 M9 12L6.5 12 M10.5 9.4L9.25 7.24 M13.5 9.4L14.75 7.24"/>',
+);
+export const LayoutTree = g(
+  'layout-tree',
+  '<rect x="3.5" y="10" width="6" height="4" rx="1.25"/><rect x="14.5" y="4" width="6" height="4" rx="1.25"/><rect x="14.5" y="10" width="6" height="4" rx="1.25"/><rect x="14.5" y="16" width="6" height="4" rx="1.25"/>' +
+    '<path d="M9.5 12h5M12 6v12M12 6h2.5M12 18h2.5"/>',
 );
 export const PictureInPicture = g(
   'picture-in-picture',

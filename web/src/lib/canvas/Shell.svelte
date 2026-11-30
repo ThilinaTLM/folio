@@ -13,7 +13,7 @@
   import { Keyboard, Settings, Shield, SignOut, SunMoon } from '#lib/icons/index.ts';
   import { Avatar, LogoMark, type MenuEntry } from '#lib/components/index.ts';
   import { formatSize } from '#lib/app/format.ts';
-  import { undoTrash } from '#lib/app/actions.ts';
+  import { undoLast } from '#lib/app/actions.ts';
   import MoveFlyout from '#lib/app/MoveFlyout.svelte';
   import ShareFlyout from '#lib/app/ShareFlyout.svelte';
   import { defineShortcuts } from '#lib/app/shortcuts.ts';
@@ -123,9 +123,9 @@
       { keys: 'n', description: 'New folder', group: 'General', run: () => ui.newFolder() },
       {
         keys: 'mod+z',
-        description: 'Undo the last trash',
+        description: 'Undo the last move or trash',
         group: 'General',
-        run: () => undoTrash(),
+        run: () => undoLast(),
       },
       {
         keys: 'g h',

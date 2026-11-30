@@ -22,7 +22,7 @@ import Shared from '#lib/app/pages/Shared.svelte';
 import Trash from '#lib/app/pages/Trash.svelte';
 import { store, type Item } from '#lib/store/index.ts';
 import FileSheet from './FileSheet.svelte';
-import type { Target, WinState } from './wm.svelte.ts';
+import type { Target, WinSize, WinState } from './wm.svelte.ts';
 
 export interface View {
   key: string;
@@ -30,7 +30,7 @@ export interface View {
   title: string;
   icon?: IconGlyph;
   item?: Item;
-  size: 'reading' | 'wide';
+  size: WinSize;
   state?: WinState;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   component: Component<any>;
@@ -39,16 +39,16 @@ export interface View {
 
 type Page = Omit<View, 'key' | 'props'> & { props?: Record<string, unknown> };
 const pages: Record<string, Page> = {
-  '/recent': { title: 'Recent', icon: Clock, size: 'reading', component: Recent },
-  '/shared': { title: 'Shared links', icon: Link, size: 'wide', component: Shared },
-  '/trash': { title: 'Trash', icon: Trash2, size: 'wide', component: Trash },
+  '/recent': { title: 'Recent', icon: Clock, size: 'list', component: Recent },
+  '/shared': { title: 'Shared links', icon: Link, size: 'list', component: Shared },
+  '/trash': { title: 'Trash', icon: Trash2, size: 'list', component: Trash },
   '/shortcuts': {
     title: 'Keyboard shortcuts',
     icon: Keyboard,
-    size: 'reading',
+    size: 'list',
     component: Shortcuts,
   },
-  '/admin': { title: 'Admin', icon: ShieldCheck, size: 'wide', component: Admin },
+  '/admin': { title: 'Admin', icon: ShieldCheck, size: 'list', component: Admin },
 };
 const sections = ['profile', 'password', 'appearance'];
 
@@ -85,7 +85,7 @@ export function resolveView(
       key: 'settings',
       title: 'Settings',
       icon: SettingsIcon,
-      size: 'wide',
+      size: 'list',
       component: Settings,
       props: { section },
     };
@@ -99,7 +99,7 @@ function notFound(path: string) {
     key: `missing:${path}`,
     title: 'Not found',
     icon: FileX,
-    size: 'reading' as const,
+    size: 'list' as const,
     component: NotFound,
     props: { path },
   };

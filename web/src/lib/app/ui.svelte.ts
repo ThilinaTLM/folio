@@ -7,6 +7,7 @@
 import { goto } from '$app/navigation';
 import type { FlyoutAnchor } from '#lib/canvas/Flyout.svelte';
 import { wm } from '#lib/canvas/wm.svelte.ts';
+import { inShowcase } from '#lib/showcase.ts';
 import type { Id, Item } from '#lib/store/index.ts';
 
 /** The last thing the user did, to anchor flyouts that have no trigger of their own (palette, keys, menus). */
@@ -49,6 +50,13 @@ export function anchorFor(item?: Item | null): FlyoutAnchor {
   return null;
 }
 
+export type GraphLayoutKind = 'radial' | 'tree';
+const LAYOUT_KEY = 'folio-graph-layout';
+const savedLayout = (): GraphLayoutKind =>
+  typeof localStorage !== 'undefined' && !inShowcase && localStorage.getItem(LAYOUT_KEY) === 'tree'
+    ? 'tree'
+    : 'radial';
+
 class AppUi {
   palette = $state(false);
   /** Mobile sidebar drawer. */
@@ -68,6 +76,8 @@ class AppUi {
   currentFolderId = $state<Id | null>(null);
   /** Item that should enter inline rename (consumed by the listing). */
   renamingId = $state<Id | null>(null);
+  /** How the folder graph is drawn: around the folder (radial) or left to right (tree). Remembered. */
+  graphLayout = $state<GraphLayoutKind>(savedLayout());
 
   /** Shortcuts are a window now: `ui.shortcuts = true` (the old dialog flag) opens it. */
   get shortcuts() {
@@ -95,6 +105,10 @@ class AppUi {
   }
   rename(item: Item) {
     this.renamingId = item.id;
+  }
+  setGraphLayout(kind: GraphLayoutKind) {
+    this.graphLayout = kind;
+    if (typeof localStorage !== 'undefined' && !inShowcase) localStorage.setItem(LAYOUT_KEY, kind);
   }
 }
 
