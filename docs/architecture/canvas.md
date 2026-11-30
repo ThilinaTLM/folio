@@ -58,6 +58,15 @@ they apply.
   snap, maximise and minimise. Open windows and their geometry persist in `localStorage` (`folio-windows`); windows
   that no longer resolve are dropped on load. Windows open at a size for their content (`WinSize`: `reading`, `wide`,
   `list`), assigned in `views.ts`.
+- **File viewers** (`web/src/lib/app/viewers`, chosen by kind in `FileSheet.svelte` and `share/PublicFile.svelte`).
+  Heavy engines load lazily, so only that kind pays. Files keep their bytes: no viewer reformats on save.
+  - Markdown: Read, Live (CodeMirror with the syntax hidden off the caret line; the default for `e`) and Source. A
+    rich-text editor would rewrite the Markdown on save (principle 4), so there is none.
+  - Sheets (`.csv`, `.tsv`): RevoGrid. Row 1 is frozen, sort and filter are views ("Apply sort" is an edit), undo is
+    per session.
+  - Other files: images (zoom and pan, our own), PDF (PDF.js, our header tools), text and code (read-only
+    CodeMirror), video, audio.
+  - Excalidraw and draw.io use their own editors.
 - **Adding a page:** a component in `web/src/lib/app/pages/` that renders `<Sheet title=…>`, plus a case in
   `web/src/lib/canvas/views.ts`.
 - **The graph** (layouts in `graph.ts`, tested in `graph.test.ts`; drawn by `Graph.svelte`): radial by default, tree

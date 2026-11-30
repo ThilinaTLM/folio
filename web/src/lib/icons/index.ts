@@ -81,6 +81,14 @@ export const ArrowRightToLine = g(
   'arrow-right-to-line',
   '<path d="M4.5 12H15M10.5 7.5 15 12l-4.5 4.5M19.5 5.5v13"/>',
 );
+export const ArrowLeftToLine = g(
+  'arrow-left-to-line',
+  '<path d="M19.5 12H9M13.5 7.5 9 12l4.5 4.5M4.5 5.5v13"/>',
+);
+export const ArrowUpToLine = g(
+  'arrow-up-to-line',
+  '<path d="M12 19.5V9M7.5 13.5 12 9l4.5 4.5M5.5 4.5h13"/>',
+);
 export const CornerUpRight = g(
   'corner-up-right',
   '<path d="M5.5 19v-5a5 5 0 0 1 5-5h8.5M15 5l4 4-4 4"/>',
@@ -88,6 +96,10 @@ export const CornerUpRight = g(
 export const Undo = g(
   'undo',
   '<path d="M8.5 5 4.5 9l4 4"/><path d="M4.5 9h10a4.75 4.75 0 0 1 0 9.5H11"/>',
+);
+export const Redo = g(
+  'redo',
+  '<path d="M15.5 5l4 4-4 4"/><path d="M19.5 9h-10a4.75 4.75 0 0 0 0 9.5H13"/>',
 );
 export const Move = g(
   'move',
@@ -318,3 +330,12 @@ export const Bold = g(
 );
 export const Italic = g('italic', '<path d="M10.5 5.5h7M6.5 18.5h7M14 5.5l-4 13"/>');
 export const Code = g('code', '<path d="M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5"/>');
+export const Heading = g('heading', '<path d="M6.5 5.5v13M17.5 5.5v13M6.5 12h11"/>');
+export const WrapText = g(
+  'wrap-text',
+  '<path d="M4.5 7h15M4.5 17h4.5M4.5 12h12.5a2.5 2.5 0 0 1 0 5H14"/><path d="m15.5 15 -2 2 2 2"/>',
+);
+export const Braces = g(
+  'braces',
+  '<path d="M9 4.5H8a2 2 0 0 0-2 2v2.25A2 2 0 0 1 4.5 12 2 2 0 0 1 6 15.25v2.25a2 2 0 0 0 2 2h1M15 4.5h1a2 2 0 0 1 2 2v2.25A2 2 0 0 0 19.5 12a2 2 0 0 0-1.5 3.25v2.25a2 2 0 0 1-2 2h-1"/>',
+);

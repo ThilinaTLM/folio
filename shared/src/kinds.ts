@@ -10,6 +10,7 @@ export const EXTENSION_KINDS: Readonly<Record<string, FileKind>> = {
   '.excalidraw': 'excalidraw',
   '.drawio': 'drawio',
   '.csv': 'sheet',
+  '.tsv': 'sheet',
   '.html': 'html',
   '.htm': 'html',
 };
@@ -31,6 +32,9 @@ export const DEFAULT_CONTENT_TYPES: Readonly<Record<FileKind, string>> = {
   html: 'text/html; charset=utf-8',
   file: 'application/octet-stream',
 };
+
+/** `.tsv` is a sheet too (tab-separated); every other sheet is `text/csv`. */
+const TSV_CONTENT_TYPE = 'text/tab-separated-values; charset=utf-8';
 
 const FILE_CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.png': 'image/png',
@@ -56,6 +60,7 @@ const FILE_CONTENT_TYPES: Readonly<Record<string, string>> = {
 
 /** Content type to store for a new file: by kind, or by extension for kind `file`. */
 export function defaultContentType(kind: FileKind, name?: string): string {
+  if (kind === 'sheet' && name && extensionOf(name) === '.tsv') return TSV_CONTENT_TYPE;
   if (kind === 'file' && name)
     return FILE_CONTENT_TYPES[extensionOf(name)] ?? DEFAULT_CONTENT_TYPES.file;
   return DEFAULT_CONTENT_TYPES[kind];

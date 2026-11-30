@@ -33,6 +33,8 @@ setup and secrets are in the [deploy guide](../deploy.md).
   `build` is a dry-run bundle.
 - **Generated assets:** `pnpm --filter web assets` (also `predev`/`prebuild`) downloads the pinned draw.io release
   into `web/static/drawio/` and copies the Excalidraw fonts into `web/static/excalidraw-assets/`. Both are gitignored.
+  PDF.js's fonts, character maps and JS decoders are served at `/_app/pdfjs/` by the `folio:pdfjs-assets` plugin in
+  `web/vite.config.ts` (middleware in dev, emitted in the build); nothing to copy by hand.
   The draw.io webapp is several thousand files, within the Workers static asset limits; unused folders are pruned
   before the build.
 - **Local dev:** `pnpm dev` applies local migrations, then runs the Worker (8787) and Vite (5173). Local D1 and R2

@@ -2,6 +2,9 @@
   CodeMirror 6 source editor themed with our tokens. The EditorView theme only references CSS
   variables (--color-*, --type-code, --space-*), so light/dark follow the app with no JS.
   `value` is two-way; `onsave` fires on mod+s from inside the editor. `errorLines` (1-based) get a danger tint.
+  Every language gets find (and replace when editable) on mod+f, only while the editor has focus, and bracket closing.
+  `filename` picks a grammar from @codemirror/language-data, loaded on demand; `fold` adds a fold gutter;
+  `wrap` toggles soft wrap; `find()` opens the find panel (for a header button).
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -15,10 +18,15 @@
     keymap,
     lineNumbers,
   } from '@codemirror/view';
+  import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+  import { openSearchPanel, search, searchKeymap } from '@codemirror/search';
   import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
   import {
     HighlightStyle,
+    LanguageDescription,
     bracketMatching,
+    foldGutter,
+    foldKeymap,
     indentOnInput,
     syntaxHighlighting,
   } from '@codemirror/language';
@@ -26,6 +34,7 @@
   import { html } from '@codemirror/lang-html';
   import { yaml } from '@codemirror/lang-yaml';
   import { tags as t } from '@lezer/highlight';
+  import { languages } from '@codemirror/language-data';
   import { cspNonceExtension } from '../csp.ts';
 
   let {
@@ -37,6 +46,9 @@
     autofocus = true,
     readonly = false,
     onchange,
+    filename,
+    wrap = true,
+    fold = false,
   }: {
     value?: string;
     language?: 'markdown' | 'html' | 'yaml' | 'text';
@@ -48,16 +60,31 @@
     readonly?: boolean;
     /** Called with the new text after each edit made in the editor (not for external `value` changes). */
     onchange?: (value: string) => void;
+    /** File name: when `language` is 'text', a grammar is chosen from it and loaded lazily. */
+    filename?: string;
+    /** Soft wrap long lines. */
+    wrap?: boolean;
+    /** Show a fold gutter (and fold shortcuts). */
+    fold?: boolean;
   } = $props();
 
   let host: HTMLDivElement;
   let view: EditorView | undefined;
   const errors = new Compartment();
   const ro = new Compartment();
+  const wrapping = new Compartment();
+  const grammar = new Compartment();
+
+  /** Opens the find panel (focusing the editor), as mod+f does. */
+  export function find() {
+    if (!view) return;
+    view.focus();
+    openSearchPanel(view);
+  }
   let external = false;
 
   /** Wraps the selection (or inserts the markers); a second press unwraps. */
-  function wrap(before: string, after = before) {
+  function wrapSelection(before: string, after = before) {
     return (v: EditorView) => {
       v.dispatch(
         v.state.changeByRange((r) => {
@@ -85,10 +112,10 @@
     };
   }
   const markdownKeys = [
-    { key: 'Mod-b', run: wrap('**'), preventDefault: true },
-    { key: 'Mod-i', run: wrap('*'), preventDefault: true },
-    { key: 'Mod-e', run: wrap('`'), preventDefault: true },
-    { key: 'Mod-k', run: wrap('[', '](url)'), preventDefault: true },
+    { key: 'Mod-b', run: wrapSelection('**'), preventDefault: true },
+    { key: 'Mod-i', run: wrapSelection('*'), preventDefault: true },
+    { key: 'Mod-e', run: wrapSelection('`'), preventDefault: true },
+    { key: 'Mod-k', run: wrapSelection('[', '](url)'), preventDefault: true },
   ];
 
   function errorExtension(lines: number[]) {
@@ -138,6 +165,83 @@
     },
   });
 
+  // The find panel (@codemirror/search) and the fold gutter, in our tokens. The theme is injected as a nonce'd <style>.
+  const panels = EditorView.theme({
+    '.cm-panels': {
+      backgroundColor: 'var(--color-bg-subtle)',
+      color: 'var(--color-fg)',
+      font: 'var(--type-body)',
+    },
+    '.cm-panels-top': { borderBottom: '1px solid var(--color-border)' },
+    '.cm-panels-bottom': { borderTop: '1px solid var(--color-border)' },
+    '.cm-panel.cm-search': {
+      padding: 'var(--space-2) var(--space-8) var(--space-2) var(--space-3)',
+    },
+    '.cm-search input, .cm-search button, .cm-search label': { font: 'inherit', fontSize: '0.9em' },
+    '.cm-textfield': {
+      color: 'var(--color-fg)',
+      backgroundColor: 'var(--color-input)',
+      border: '1px solid var(--color-border-strong)',
+      borderRadius: 'var(--radius-sm)',
+      padding: 'var(--space-1) var(--space-2)',
+      margin: '0 var(--space-1)',
+    },
+    '.cm-textfield:focus-visible': {
+      outline: '2px solid var(--color-focus)',
+      outlineOffset: '-1px',
+    },
+    '.cm-button': {
+      color: 'var(--color-fg)',
+      backgroundColor: 'var(--color-surface)',
+      backgroundImage: 'none',
+      border: '1px solid var(--color-border-strong)',
+      borderRadius: 'var(--radius-sm)',
+      padding: 'var(--space-1) var(--space-2)',
+      margin: '0 var(--space-1)',
+      cursor: 'pointer',
+    },
+    '.cm-button:hover': { backgroundColor: 'var(--color-surface-hover)' },
+    '.cm-button:active': {
+      backgroundColor: 'var(--color-surface-active)',
+      backgroundImage: 'none',
+    },
+    '.cm-button:focus-visible': { outline: '2px solid var(--color-focus)', outlineOffset: '1px' },
+    '.cm-panel.cm-search [name=close]': {
+      color: 'var(--color-fg-muted)',
+      background: 'none',
+      border: 'none',
+      cursor: 'pointer',
+    },
+    '.cm-searchMatch': {
+      backgroundColor: 'var(--color-warning-subtle)',
+      outline: '1px solid var(--color-warning)',
+    },
+    '.cm-searchMatch-selected': {
+      backgroundColor: 'var(--color-accent-subtle)',
+      outline: '1px solid var(--color-accent)',
+    },
+    '.cm-selectionMatch': { backgroundColor: 'var(--color-accent-subtle)' },
+    '.cm-foldGutter .cm-gutterElement': {
+      cursor: 'pointer',
+      color: 'var(--color-fg-subtle)',
+      padding: '0 var(--space-1)',
+    },
+    '.cm-foldGutter .cm-gutterElement:hover': { color: 'var(--color-fg)' },
+    '.cm-foldPlaceholder': {
+      backgroundColor: 'var(--color-surface-active)',
+      color: 'var(--color-fg-muted)',
+      border: 'none',
+      borderRadius: 'var(--radius-sm)',
+      padding: '0 var(--space-1)',
+    },
+    '.cm-tooltip': {
+      backgroundColor: 'var(--color-surface)',
+      color: 'var(--color-fg)',
+      border: '1px solid var(--color-border-strong)',
+      borderRadius: 'var(--radius-sm)',
+    },
+  });
+
   const highlight = HighlightStyle.define([
     {
       tag: [t.heading1, t.heading2, t.heading3, t.heading4],
@@ -153,7 +257,23 @@
     { tag: [t.tagName, t.keyword], color: 'var(--color-accent-text)' },
     { tag: [t.attributeName, t.propertyName], color: 'var(--color-info)' },
     { tag: [t.attributeValue, t.number], color: 'var(--color-warning)' },
+    { tag: [t.bool, t.null, t.atom], color: 'var(--color-warning)' },
+    { tag: [t.typeName, t.className, t.namespace], color: 'var(--color-info)' },
+    { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--color-info)' },
+    { tag: [t.regexp, t.escape, t.special(t.string)], color: 'var(--color-warning)' },
+    { tag: [t.operator, t.punctuation], color: 'var(--color-fg-muted)' },
+    { tag: t.invalid, color: 'var(--color-danger)' },
   ]);
+
+  /** Grammar for a file name from language-data; the parser's chunk is fetched only when the file is shown. */
+  async function grammarFor(name: string | undefined) {
+    const d = name ? LanguageDescription.matchFilename(languages, name) : null;
+    try {
+      return d ? await d.load() : [];
+    } catch {
+      return [];
+    }
+  }
 
   onMount(() => {
     view = new EditorView({
@@ -168,7 +288,11 @@
           history(),
           indentOnInput(),
           bracketMatching(),
-          EditorView.lineWrapping,
+          closeBrackets(),
+          search({ top: true }),
+          wrapping.of(wrap ? EditorView.lineWrapping : []),
+          grammar.of([]),
+          fold ? [foldGutter()] : [],
           // CodeMirror injects its own <style>; the strict CSP only lets it through with our nonce
           cspNonceExtension(),
           EditorView.contentAttributes.of({ 'aria-label': label, 'aria-multiline': 'true' }),
@@ -183,10 +307,14 @@
           ro.of(EditorState.readOnly.of(readonly)),
           syntaxHighlighting(highlight),
           theme,
+          panels,
           keymap.of([
             { key: 'Mod-s', run: () => (onsave?.(), true), preventDefault: true },
             ...(language === 'markdown' ? markdownKeys : []),
             indentWithTab,
+            ...closeBracketsKeymap,
+            ...searchKeymap,
+            ...(fold ? foldKeymap : []),
             ...defaultKeymap,
             ...historyKeymap,
           ]),
@@ -203,6 +331,19 @@
     return () => view?.destroy();
   });
 
+  $effect(() => {
+    const w = wrap;
+    view?.dispatch({ effects: wrapping.reconfigure(w ? EditorView.lineWrapping : []) });
+  });
+  $effect(() => {
+    const name = language === 'text' ? filename : undefined;
+    if (!name) return;
+    let live = true;
+    grammarFor(name).then((g) => live && view?.dispatch({ effects: grammar.reconfigure(g) }));
+    return () => {
+      live = false;
+    };
+  });
   $effect(() => {
     const r = readonly;
     view?.dispatch({ effects: ro.reconfigure(EditorState.readOnly.of(r)) });

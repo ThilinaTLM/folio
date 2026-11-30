@@ -9,6 +9,7 @@ const TYPES: Record<string, string> = {
   txt: 'text/plain; charset=utf-8',
   md: 'text/markdown; charset=utf-8',
   csv: 'text/csv; charset=utf-8',
+  tsv: 'text/tab-separated-values; charset=utf-8',
   xml: 'application/xml',
   svg: 'image/svg+xml',
   png: 'image/png',

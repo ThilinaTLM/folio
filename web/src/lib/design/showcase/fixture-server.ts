@@ -36,8 +36,10 @@ const publics = data.public as Record<string, unknown>;
 const invites = data.invite as Record<string, unknown>;
 const files = data.tree.files as { id: string; content_type: string; hash: string }[];
 
-function content(id: string) {
+async function content(id: string) {
   const text = contents[id];
+  // Binary files (the PDF) are the static showcase files, the same bytes the raw URL serves.
+  if (text === undefined && raw[id]) return fetch(`/showcase/${raw[id]}`);
   if (text === undefined) return error(404, 'not_found', 'No content in the showcase');
   const file = files.find((f) => f.id === id);
   return new Response(text, {

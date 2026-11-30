@@ -1,15 +1,25 @@
 <!--
-  Rendered Markdown in a card (`Markdown`: GFM, highlighting, Mermaid, KaTeX; sanitized).
-  Pure: `source` in, nothing out.
+  Rendered Markdown in a card (`Markdown`: GFM, highlighting, Mermaid, KaTeX; sanitized; front matter as a small
+  properties block; relative images through `resolveAsset`).
+  Pure: `source` in. With `onedit`, task boxes are clickable: it receives the whole source with that one box flipped
+  (a light edit; the host decides whether that starts a draft).
 -->
 <script lang="ts">
   import Markdown from '#lib/app/Markdown.svelte';
 
-  let { source }: { source: string } = $props();
+  let {
+    source,
+    onedit,
+    resolveAsset,
+  }: {
+    source: string;
+    onedit?: (next: string) => void;
+    resolveAsset?: (path: string) => Promise<string | undefined>;
+  } = $props();
 </script>
 
 <div class="md-view">
-  <Markdown class="md-content" {source} />
+  <Markdown class="md-content" {source} {onedit} {resolveAsset} />
 </div>
 
 <style>

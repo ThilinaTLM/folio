@@ -18,6 +18,8 @@ describe('kinds', () => {
     expect(kindOf('x.excalidraw')).toBe('excalidraw');
     expect(kindOf('x.drawio')).toBe('drawio');
     expect(kindOf('x.csv')).toBe('sheet');
+    expect(kindOf('x.tsv')).toBe('sheet');
+    expect(kindOf('X.TSV')).toBe('sheet');
     expect(kindOf('x.html')).toBe('html');
     expect(kindOf('x.htm')).toBe('html');
     expect(kindOf('x.png')).toBe('file');
@@ -32,6 +34,9 @@ describe('kinds', () => {
   });
   it('content types', () => {
     expect(defaultContentType('markdown')).toMatch(/^text\/markdown/);
+    expect(defaultContentType('sheet', 'a.csv')).toBe('text/csv; charset=utf-8');
+    expect(defaultContentType('sheet', 'a.tsv')).toBe('text/tab-separated-values; charset=utf-8');
+    expect(defaultContentType('sheet')).toBe('text/csv; charset=utf-8');
     expect(defaultContentType('file', 'a.png')).toBe('image/png');
     expect(defaultContentType('file', 'a.xyz')).toBe('application/octet-stream');
   });

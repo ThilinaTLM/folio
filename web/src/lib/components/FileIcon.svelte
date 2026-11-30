@@ -8,13 +8,35 @@
   /** Sub-types of the generic `file` kind, guessed from the file name. */
   export type FileSubtype = 'image' | 'pdf' | 'video' | 'audio' | 'archive' | 'text' | 'none';
 
+  /** Text and code by extension; kinds with their own viewer (markdown, html, csv) are not here. */
+  const TEXT_EXT = new RegExp(
+    '\\.(' +
+      [
+        'txt|text|log|out|rst|adoc|org|srt|vtt|diff|patch|tex|bib',
+        'json|jsonc|json5|geojson|ndjson|jsonl|ya?ml|toml|xml|plist|ini|cfg|conf|properties|env|lock',
+        'ts|tsx|mts|cts|js|jsx|mjs|cjs|vue|svelte|astro',
+        'css|scss|sass|less|styl',
+        'py|pyi|rb|php|pl|pm|lua|r|jl|ex|exs|erl|hs|clj|cljs|ml|nix|zig|dart',
+        'rs|go|java|kt|kts|scala|groovy|gradle|swift|cs|fs|vb',
+        'c|h|cc|cpp|cxx|hh|hpp|hxx|m|mm',
+        'sh|bash|zsh|fish|ps1|bat|cmd',
+        'sql|graphql|gql|proto|tf|tfvars|hcl',
+      ].join('|') +
+      ')$',
+    'i',
+  );
+  /** Text files known by their whole name. */
+  const TEXT_NAME =
+    /(^|\/)(Dockerfile(\..+)?|Makefile|makefile|GNUmakefile|Gemfile|Rakefile|Procfile|Justfile|LICENSE|README|CODEOWNERS|\.env(\..+)?|\.(git(ignore|attributes)|dockerignore|editorconfig|npmrc|nvmrc|prettierrc|eslintrc|prettierignore|eslintignore))$/;
+
   const SUBTYPES: [FileSubtype, RegExp][] = [
     ['image', /\.(png|jpe?g|gif|webp|avif|svg|bmp|ico|heic)$/i],
     ['pdf', /\.pdf$/i],
     ['video', /\.(mp4|webm|mov|mkv|avi|m4v)$/i],
     ['audio', /\.(mp3|wav|ogg|flac|m4a|aac)$/i],
     ['archive', /\.(zip|tar|gz|tgz|bz2|xz|7z|rar)$/i],
-    ['text', /\.(txt|log|json|ya?ml|toml|xml|ini|env|ts|js|py|rs|go|sh|sql)$/i],
+    ['text', TEXT_EXT],
+    ['text', TEXT_NAME],
   ];
 
   export function subtypeOf(name?: string): FileSubtype {

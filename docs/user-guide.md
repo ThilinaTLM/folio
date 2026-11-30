@@ -34,14 +34,29 @@ Download a folder as a zip from its menu.
 
 | Kind                | Files                | View                                   | Edit (`e`)                           |
 | ------------------- | -------------------- | -------------------------------------- | ------------------------------------ |
-| Markdown            | `.md`                | rendered (GFM, Mermaid, math, code)    | source editor with live preview      |
+| Markdown            | `.md`                | rendered (GFM, Mermaid, math, code, front matter) | Live (formatting drawn in place) or Source |
 | Excalidraw          | `.excalidraw`        | drawing                                | Excalidraw                           |
 | draw.io             | `.drawio`            | diagram                                | embedded draw.io                     |
-| Sheet               | `.csv`               | grid                                   | cells, add and remove rows/columns   |
+| Sheet               | `.csv`, `.tsv`       | grid with frozen header, sort, filter, find | cells, paste, undo, insert and remove rows/columns |
 | HTML                | `.html`, `.htm`, site | sandboxed page                        | source with live preview (single file only) |
-| Other               | anything else        | image, PDF, video, text inline         | not editable; download               |
+| Other               | anything else        | image (zoom), PDF, text and code, video, audio | not editable; download   |
 
-The kind is fixed by the extension: renaming a file to a different kind is refused. Save with `Ctrl/⌘ S`. If a save
+- **Markdown:** **Live** shows headings, emphasis, links, task boxes, images, Mermaid and math in place; the syntax
+  appears only on the line you are on. **Source** is the plain text. The header has bold, italic, link, heading, list
+  and code, and a word count shows while editing. Ticking a task box in Read mode edits the file. YAML front matter
+  shows as a small properties block, and relative images such as `![](./chart.png)` load from the document's folder.
+- **Sheets:** row 1 stays in view. Sorting and filtering only change the view; **Apply sort** writes the order to the
+  file. `Ctrl/⌘ Z` undoes, `Alt Enter` adds a line break in a cell, paste works from any spreadsheet, right-click a
+  row or column header for insert and delete, and double-click a column edge to fit it. The separator (`,`, `;` or
+  tab), line endings and quoting are kept when you save.
+- **Images:** `+`/`-` zoom, `0` fits, `1` shows actual size; scroll or pinch zooms, drag pans, double-click toggles fit
+  and actual size. The header switches the background (useful for transparent images).
+- **PDF:** page number, zoom, fit width or page, and find in the header. Links open only for web and email addresses.
+- **Text and code:** shown with line numbers and highlighting; find with `Ctrl/⌘ F`. JSON has a **Formatted** view
+  that changes only the display. Files over 5 MB show their start, with a download for the rest.
+
+Files are saved exactly as written: Folio never reformats them. The kind is fixed by the extension: renaming a file
+to a different kind is refused. Save with `Ctrl/⌘ S`. If a save
 fails, your text stays and you can retry. Saves overwrite: if two people edit the same file, the last save wins, and
 there is no version history. Pages run scripts in a sandbox and cannot reach your account.
 

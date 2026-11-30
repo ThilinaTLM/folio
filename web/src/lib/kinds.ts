@@ -36,9 +36,9 @@ export const kinds: KindInfo[] = [
   {
     kind: 'sheet',
     label: 'Sheet',
-    extensions: ['.csv'],
+    extensions: ['.csv', '.tsv'],
     token: '--color-kind-sheet',
-    description: 'Tabular data as RFC 4180 CSV, with A1 cell addressing.',
+    description: 'Tabular data as RFC 4180 CSV (or tab-separated), with A1 cell addressing.',
   },
   {
     kind: 'html',
@@ -61,7 +61,7 @@ export function kindOf(name: string): FileKind {
   if (n.endsWith('.md')) return 'markdown';
   if (n.endsWith('.excalidraw')) return 'excalidraw';
   if (n.endsWith('.drawio')) return 'drawio';
-  if (n.endsWith('.csv')) return 'sheet';
+  if (n.endsWith('.csv') || n.endsWith('.tsv')) return 'sheet';
   if (n.endsWith('.html')) return 'html';
   return 'file';
 }

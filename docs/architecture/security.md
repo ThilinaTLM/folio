@@ -20,8 +20,14 @@ Secrets and one-time setup: [deploy guide](../deploy.md).
   (`isInlineSafeContentType` in `shared/src/kinds.ts`).
 - **MUST: the app runs under a strict, nonce-only CSP** (`appCsp` in `server/src/routes/shell.ts`):
   `style-src`/`script-src` take a per-response nonce, `frame-ancestors 'none'`, and fonts and assets are same-origin.
-  Libraries that style inline (KaTeX, Mermaid, CodeMirror) go through CSSOM or nonced `<style>` (`web/src/lib/app/csp.ts`,
+  Libraries that style inline (KaTeX, Mermaid, CodeMirror, RevoGrid via `setNonce`) go through CSSOM or nonced `<style>` (`web/src/lib/app/csp.ts`,
   tested in `csp.test.ts`). _Why:_ rendered Markdown and HTML previews show untrusted content in the app.
+- **MUST: PDFs render in the app with PDF.js, eval and scripting off; the CSP stays unchanged.** PDF.js (`pdfjs-dist`,
+  pinned) parses the bytes loaded through `loadBlob` (same origin), in a module worker served from our own origin.
+  PDF JavaScript is never run (no scripting manager), the annotation layer has no forms, links are live only for
+  `http(s)` and `mailto` and open with `rel="noopener noreferrer"`, and WebAssembly is off (`useWasm: false`), so JPEG 2000
+  and JBIG2 use PDF.js's JS fallbacks and ICC profiles are skipped, rather than adding `'wasm-unsafe-eval'`. Fonts, character
+  maps and decoders come from `/_app/pdfjs/` (`vite.config.ts`). _Why:_ a PDF is data, not a page; nothing in it executes.
 - **MUST: secrets and tokens are stored only as hashes** (share tokens `fols_…` and invite tokens: SHA-256), and are
   shown once.
 - **MUST: rendered Markdown is sanitized** (DOMPurify after rendering), Mermaid runs with `securityLevel: 'strict'`,
@@ -69,10 +75,10 @@ Secrets and one-time setup: [deploy guide](../deploy.md).
 
 ## Change risk
 
-| Area                                             | Risk | Why                       | Required care                                                     |
-| ------------------------------------------------ | ---- | ------------------------- | ----------------------------------------------------------------- |
-| Raw serving, sandbox CSP, user-content origin    | High | account takeover via XSS  | `server/test/raw.test.ts`; never add `allow-same-origin`           |
-| App CSP, nonce injection                         | High | XSS, or a blank app       | `server/test/shell.test.ts`, `web/src/lib/app/csp.test.ts`         |
-| Sessions, CSRF, password hashing                 | High | auth bypass, mass logout  | `server/test/auth.test.ts`; a hash format change needs migration  |
-| Share permissions and 404 semantics              | High | data exposure             | `server/test/shares.test.ts`                                       |
-| Rate limits, size limits                         | Medium | abuse, cost             | keep server checks authoritative                                  |
+| Area                                          | Risk   | Why                      | Required care                                                    |
+| --------------------------------------------- | ------ | ------------------------ | ---------------------------------------------------------------- |
+| Raw serving, sandbox CSP, user-content origin | High   | account takeover via XSS | `server/test/raw.test.ts`; never add `allow-same-origin`         |
+| App CSP, nonce injection                      | High   | XSS, or a blank app      | `server/test/shell.test.ts`, `web/src/lib/app/csp.test.ts`       |
+| Sessions, CSRF, password hashing              | High   | auth bypass, mass logout | `server/test/auth.test.ts`; a hash format change needs migration |
+| Share permissions and 404 semantics           | High   | data exposure            | `server/test/shares.test.ts`                                     |
+| Rate limits, size limits                      | Medium | abuse, cost              | keep server checks authoritative                                 |

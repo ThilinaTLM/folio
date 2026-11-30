@@ -1,10 +1,11 @@
 <!--
   A shared file. Uses the same viewers as the file window (lib/app/viewers): read-only by default, with a
-  Read/Edit toggle (markdown, sheet, html) on edit links. The header carries the same icon tools as the window's:
+  Read/Edit toggle (sheet, html) on edit links; Markdown has Read / Live / Source as in the window, and ticking a
+  task box in Read is a light edit that starts a draft. The header carries the same icon tools as the window's:
   the mode tray, the viewers' own tools (device sizes, row/column actions), layout, save, download.
 -->
 <script lang="ts">
-  import { Download, Eye, Loader, Pencil, Save } from '#lib/icons/index.ts';
+  import { Code, Download, Eye, Loader, Pencil, Save } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { saveBlob } from '#lib/app/actions.ts';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
@@ -23,6 +24,7 @@
   import FileIcon from '#lib/components/FileIcon.svelte';
   import type { FileItem } from '#lib/store/index.ts';
   import { loadBlob } from '#lib/store/content.ts';
+  import { resolveAssetPath } from '#lib/app/viewers/markdown-assets.ts';
   import ContentState from '#lib/app/ContentState.svelte';
   import { useRawUrl, useText } from '#lib/store/content.svelte.ts';
   import type { PublicModel } from '#lib/store/public.svelte.ts';
@@ -32,7 +34,11 @@
 
   const hdr = provideHeader();
   let layout = $state<'split' | 'source'>('split');
-  const sourceKind = $derived(file.kind === 'markdown' || file.kind === 'html');
+  const sourceKind = $derived(file.kind === 'html');
+  const isMarkdown = $derived(file.kind === 'markdown');
+  /** Markdown: which editor the edit modes use, and whether a draft is being shown through Read. */
+  let mdLayout = $state<'live' | 'source'>('live');
+  let viewing = $state(false);
 
   const bundle = $derived(file.contentType === BUNDLE_CONTENT_TYPE);
   const content = useText(
@@ -70,11 +76,52 @@
   let saving = $state(false);
   const dirty = $derived(editing && draft !== (text ?? ''));
   const source = $derived(editing ? draft : (text ?? ''));
+  /** The editor is on screen (not Read, and not a draft shown through Read). */
+  const editorOn = $derived(editing && !viewing);
 
   function setMode(v: 'read' | 'edit') {
     if ((v === 'edit') === editing) return;
     if (v === 'edit') draft = text ?? '';
     editing = v === 'edit';
+  }
+  function setMarkdown(m: 'read' | 'live' | 'source') {
+    if (m === 'read') {
+      viewing = true;
+      if (!dirty) editing = false;
+      return;
+    }
+    if (!editing) draft = text ?? '';
+    editing = true;
+    viewing = false;
+    mdLayout = m;
+  }
+  /** Ticking a task box in Read: a light edit that starts (or continues) a draft without opening the editor. */
+  function tick(next: string) {
+    if (!canEdit) return;
+    if (!editing) {
+      draft = text ?? '';
+      editing = true;
+      viewing = true;
+    }
+    draft = next;
+  }
+  $effect(() => {
+    if (viewing && editing && !dirty) editing = false;
+  });
+  /** A relative image path of the document, resolved in the shared tree. */
+  const assets = new Map<string, Promise<{ url: string; expiresAt: number } | undefined>>();
+  async function resolveAsset(src: string): Promise<string | undefined> {
+    const path = resolveAssetPath(model.pathOf(model.folder(file.folderId) ?? model.root), src);
+    if (!path) return undefined;
+    const known = await assets.get(path);
+    if (known && known.expiresAt - 30_000 > Date.now()) return known.url;
+    const item = model.resolve(path);
+    const minted =
+      item?.type === 'file'
+        ? model.rawUrl(item.id).catch(() => undefined)
+        : Promise.resolve(undefined);
+    assets.set(path, minted);
+    return (await minted)?.url;
   }
   /** A failed save keeps the editor as it is: the text stays and "Retry" saves again. */
   let saveError = $state('');
@@ -96,6 +143,7 @@
   $effect(() => {
     void file.id;
     editing = false;
+    viewing = false;
   });
 </script>
 
@@ -107,7 +155,36 @@
       <p>{formatSize(file.size)} · updated {relativeTime(file.updatedAt)}</p>
     </div>
     <div class="actions">
-      {#if canEdit}
+      {#if canEdit && isMarkdown}
+        <Tray label="Mode">
+          <Tool
+            icon={Eye}
+            label="Read"
+            pressed={!editorOn}
+            onclick={() => setMarkdown('read')}
+            size="sm"
+            side="bottom"
+          />
+          <Tool
+            icon={Pencil}
+            label="Live"
+            hint="Edit with the formatting shown in place"
+            pressed={editorOn && mdLayout === 'live'}
+            onclick={() => setMarkdown('live')}
+            size="sm"
+            side="bottom"
+          />
+          <Tool
+            icon={Code}
+            label="Source"
+            hint="Plain Markdown, saved exactly as typed"
+            pressed={editorOn && mdLayout === 'source'}
+            onclick={() => setMarkdown('source')}
+            size="sm"
+            side="bottom"
+          />
+        </Tray>
+      {:else if canEdit}
         <Tray label="Mode">
           <Tool
             icon={Eye}
@@ -150,13 +227,19 @@
   {#if waiting}
     <ContentState name={file.name} error={content.error} onretry={content.reload} />
   {:else if file.kind === 'markdown'}
-    {#if editing}
-      <MarkdownEditor bind:value={draft} bind:layout bar={false} onsave={save} />
+    {#if editorOn}
+      {#key file.id}
+        <MarkdownEditor bind:value={draft} bind:layout={mdLayout} {resolveAsset} onsave={save} />
+      {/key}
     {:else}
-      <MarkdownViewer source={text ?? ''} />
+      <MarkdownViewer {source} {resolveAsset} onedit={canEdit ? tick : undefined} />
     {/if}
   {:else if file.kind === 'sheet'}
-    <SheetViewer bind:value={() => source, (v) => editing && (draft = v)} editable={editing} />
+    <SheetViewer
+      bind:value={() => source, (v) => editing && (draft = v)}
+      editable={editing}
+      delimiter={/\.tsv$/i.test(file.name) ? '\t' : undefined}
+    />
   {:else if file.kind === 'html'}
     {#if editing}
       <HtmlEditor
@@ -189,6 +272,7 @@
       url={raw.url}
       onerror={raw.refresh}
       ondownload={download}
+      load={() => loadBlob(model.source(file.id), file.id, file.hash)}
     />
   {/if}
 </section>

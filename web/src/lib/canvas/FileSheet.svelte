@@ -42,6 +42,8 @@
   import { store, type FileItem } from '#lib/store/index.ts';
   import ContentState from '#lib/app/ContentState.svelte';
   import { useRawUrl, useText } from '#lib/store/content.svelte.ts';
+  import { loadBlob } from '#lib/store/content.ts';
+  import { resolveAssetPath } from '#lib/app/viewers/markdown-assets.ts';
   import { BUNDLE_CONTENT_TYPE } from '@folio/shared';
   import Island from './Island.svelte';
   import Pod from './Pod.svelte';
@@ -92,11 +94,11 @@
   // ---- editing ----------------------------------------------------------------------------------
   // `editing` is a draft session; `mode` is what the window shows. Going back to the preview with unsaved changes
   // keeps the draft (the preview shows it, the save tool still says so); a clean preview ends the session.
-  type Mode = 'view' | 'edit' | 'split' | 'source';
+  type Mode = 'view' | 'edit' | 'live' | 'split' | 'source';
   let editing = $state(false);
   let mode = $state<Mode>('view');
   /** The edit mode `e` returns to: the layout last used. */
-  let lastEdit = $state<Exclude<Mode, 'view'>>('split');
+  let lastEdit = $state<Exclude<Mode, 'view'>>('live');
   let draft = $state('');
   let baseText = $state('');
   let saving = $state(false);
@@ -105,8 +107,14 @@
   const dirty = $derived(editing && draft !== baseText);
   /** The editor is on screen (not the preview of a draft). */
   const editorOn = $derived(editing && mode !== 'view');
-  /** Markdown and HTML edit as source, alone or beside a live preview; the rest edit in place. */
+  /** HTML edits as source, alone or beside a live preview; Markdown as Live or Source; the rest edit in place. */
   const sourceKind = $derived(file.kind === 'markdown' || file.kind === 'html');
+  /** The edit mode `e` opens: the one last used, if this kind has it (Markdown: Live or Source; HTML: Split or Source). */
+  const editMode = $derived.by<Mode>(() => {
+    if (!sourceKind) return 'edit';
+    if (file.kind === 'markdown') return lastEdit === 'source' ? 'source' : 'live';
+    return lastEdit === 'source' ? 'source' : 'split';
+  });
   /** A document you read keeps its measure and padding; every other kind runs to the window's edges. */
   const reading = $derived(file.kind === 'markdown' && !editorOn);
   /** What the viewers show: the draft while there is one. */
@@ -130,12 +138,33 @@
   }
   function toggleEdit() {
     if (!canEdit) return;
-    setMode(editorOn ? 'view' : sourceKind ? (lastEdit === 'edit' ? 'split' : lastEdit) : 'edit');
+    setMode(editorOn ? 'view' : editMode);
   }
   function discard() {
     editing = false;
     mode = 'view';
     saveError = '';
+  }
+  /** Ticking a task box in Read mode is a light edit: it starts (or continues) a draft without opening the editor. */
+  function tick(next: string) {
+    if (!canEdit) return;
+    if (!editing) begin();
+    draft = next;
+  }
+  /** A relative image path of the document, as a signed URL of the file it points to in the tree. */
+  const assets = new Map<string, Promise<{ url: string; expiresAt: number } | undefined>>();
+  async function resolveAsset(src: string): Promise<string | undefined> {
+    const path = resolveAssetPath(store.pathOf(parent), src);
+    if (!path) return undefined;
+    const known = await assets.get(path);
+    if (known && known.expiresAt - 30_000 > Date.now()) return known.url;
+    const item = store.resolve(path);
+    const minted =
+      item?.type === 'file'
+        ? store.rawUrl(item.id).catch(() => undefined)
+        : Promise.resolve(undefined);
+    assets.set(path, minted);
+    return (await minted)?.url;
   }
   /** A failed save keeps the editor as it is: the text stays and the state says "retry". */
   let saveError = $state('');
@@ -180,7 +209,7 @@
   $effect(() => {
     if (wantsEdit && canEdit) {
       wantsEdit = false;
-      untrack(() => setMode(sourceKind ? 'split' : 'edit'));
+      untrack(() => setMode(editMode));
     }
   });
   $effect(() => {
@@ -341,17 +370,23 @@
     <ContentState name={file.name} error={content.error} onretry={content.reload} />
   {:else if file.kind === 'markdown'}
     {#if editorOn}
-      <MarkdownEditor
-        bind:value={draft}
-        bind:layout={() => (mode === 'source' ? 'source' : 'split'), (l) => setMode(l)}
-        flush
-        onsave={save}
-      />
+      {#key file.id}
+        <MarkdownEditor
+          bind:value={draft}
+          bind:layout={() => (mode === 'source' ? 'source' : 'live'), (l) => setMode(l)}
+          {resolveAsset}
+          onsave={save}
+        />
+      {/key}
     {:else}
-      <MarkdownViewer source={shown} />
+      <MarkdownViewer source={shown} {resolveAsset} onedit={canEdit ? tick : undefined} />
     {/if}
   {:else if file.kind === 'sheet'}
-    <SheetViewer bind:value={() => shown, (v) => editing && (draft = v)} editable={editorOn} />
+    <SheetViewer
+      bind:value={() => shown, (v) => editing && (draft = v)}
+      editable={editorOn}
+      delimiter={/\.tsv$/i.test(file.name) ? '\t' : undefined}
+    />
   {:else if file.kind === 'html'}
     {#if editorOn}
       <HtmlEditor
@@ -389,6 +424,7 @@
       url={raw.url}
       onerror={raw.refresh}
       ondownload={() => download([file])}
+      load={() => loadBlob({ base: `/api/files/${file.id}` }, file.id, file.hash)}
     />
   {/if}
 </Sheet>
@@ -398,7 +434,40 @@
 {#snippet leadTools(size: 'sm' | 'md', side: 'right' | 'bottom')}
   {#if canEdit}
     <Tray label="Mode">
-      {#if sourceKind}
+      {#if file.kind === 'markdown'}
+        <Tool
+          icon={Eye}
+          label="Read"
+          hint={dirty
+            ? 'Your changes stay until you save or discard them'
+            : 'Task boxes can be ticked here'}
+          shortcut={editorOn ? 'e' : undefined}
+          pressed={mode === 'view'}
+          onclick={() => setMode('view')}
+          {size}
+          {side}
+        />
+        <Tool
+          icon={Pencil}
+          label="Live"
+          hint="Edit with the formatting shown in place; the syntax appears on the line you are on"
+          shortcut={!editorOn && editMode === 'live' ? 'e' : undefined}
+          pressed={mode === 'live'}
+          onclick={() => setMode('live')}
+          {size}
+          {side}
+        />
+        <Tool
+          icon={Code}
+          label="Source"
+          hint="Plain Markdown, saved exactly as typed"
+          shortcut={!editorOn && editMode === 'source' ? 'e' : undefined}
+          pressed={mode === 'source'}
+          onclick={() => setMode('source')}
+          {size}
+          {side}
+        />
+      {:else if sourceKind}
         <Tool
           icon={Eye}
           label="Preview"
@@ -412,10 +481,8 @@
         <Tool
           icon={Columns}
           label="Split"
-          hint={file.kind === 'html'
-            ? 'Source beside a live preview; scripts only run in its sandbox'
-            : 'Source beside a live preview'}
-          shortcut={!editorOn && lastEdit === 'split' ? 'e' : undefined}
+          hint="Source beside a live preview; scripts only run in its sandbox"
+          shortcut={!editorOn && editMode === 'split' ? 'e' : undefined}
           pressed={mode === 'split'}
           onclick={() => setMode('split')}
           {size}
@@ -424,10 +491,8 @@
         <Tool
           icon={Code}
           label="Source"
-          hint={file.kind === 'markdown'
-            ? 'Mod+B bold · Mod+I italic · Mod+K link'
-            : 'HTML is saved as-is'}
-          shortcut={!editorOn && lastEdit === 'source' ? 'e' : undefined}
+          hint="HTML is saved as-is"
+          shortcut={!editorOn && editMode === 'source' ? 'e' : undefined}
           pressed={mode === 'source'}
           onclick={() => setMode('source')}
           {size}

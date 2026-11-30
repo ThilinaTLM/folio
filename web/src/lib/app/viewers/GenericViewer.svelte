@@ -9,6 +9,10 @@
   import FileIcon, { subtypeOf } from '#lib/components/FileIcon.svelte';
   import { Button, EmptyState } from '#lib/components/index.ts';
   import { formatSize } from '#lib/app/format.ts';
+  import PdfViewer from './PdfViewer.svelte';
+  import TextViewer from './TextViewer.svelte';
+  import { MAX_TEXT_BYTES, SNIFF_MAX_SIZE, blobLooksLikeText, readText } from './textfile.ts';
+  import ImageViewer from './ImageViewer.svelte';
 
   let {
     name,
@@ -17,6 +21,7 @@
     url,
     text,
     ondownload,
+    load,
     onerror,
   }: {
     name: string;
@@ -24,38 +29,60 @@
     contentType?: string;
     /** Where the bytes can be loaded from, for inline media and download. */
     url?: string;
-    /** Text content when the caller already has it (else text files are fetched from `url`). */
+    /** Text content when the caller already has it (else text files are read through `load`). */
     text?: string;
     ondownload?: () => void;
+    /** The file's bytes from the app origin (`loadBlob`: cache, then `/api/files/:id/content` or the share source).
+        Text and PDF read through it: the user-content origin is not in the app's `connect-src`. */
+    load?: () => Promise<Blob>;
     /** An image or media element failed to load (e.g. the signed URL lapsed): the caller can mint a new `url`. */
     onerror?: () => void;
   } = $props();
 
-  const MAX_TEXT = 512 * 1024; // preview at most this many characters; the rest is a download
-  const sub = $derived(/\.svg$/i.test(name) ? 'none' : subtypeOf(name));
+  const MAX_CHARS = 5 * 1024 * 1024; // a caller-supplied string is cut here, like bytes read through `load`
+  const isSvg = $derived(/\.svg$/i.test(name));
+  const sub = $derived(isSvg ? 'none' : subtypeOf(name));
+  /** Unknown extension, small, and bytes available: sniff it, and show it as text if it is. */
+  const sniff = $derived(sub === 'none' && !isSvg && !!load && size < SNIFF_MAX_SIZE);
+  const wantsText = $derived(sub === 'text' || sniff);
 
-  let fetched = $state<
-    { url: string; text: string; cut: boolean } | { url: string; error: true } | null
-  >(null);
+  // The file's text, read through `load` (same origin; the user-content origin is not in `connect-src`).
+  let loaded = $state<{ text: string; cut: boolean } | { error: true } | { binary: true } | null>(
+    null,
+  );
   $effect(() => {
-    const u = url;
-    if (sub !== 'text' || text !== undefined || !u) return;
-    const ctl = new AbortController();
-    fetch(u, { signal: ctl.signal })
-      .then(async (r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        const t = await r.text();
-        fetched = { url: u, text: t.slice(0, MAX_TEXT), cut: t.length > MAX_TEXT };
+    const read = load;
+    const sniffing = sniff;
+    loaded = null;
+    if (!wantsText || text !== undefined || !read) return;
+    let live = true;
+    read()
+      .then(async (blob) => {
+        if (sniffing && !(await blobLooksLikeText(blob)))
+          return live && (loaded = { binary: true });
+        const r = await readText(blob);
+        if (live) loaded = r;
       })
-      .catch(() => !ctl.signal.aborted && (fetched = { url: u, error: true }));
-    return () => ctl.abort();
+      .catch(() => live && (loaded = { error: true }));
+    return () => {
+      live = false;
+    };
   });
   const body = $derived(
     text !== undefined
-      ? { text: text.slice(0, MAX_TEXT), cut: text.length > MAX_TEXT }
-      : fetched && fetched.url === url && 'text' in fetched
-        ? fetched
+      ? { text: text.slice(0, MAX_CHARS), cut: text.length > MAX_CHARS }
+      : loaded && 'text' in loaded
+        ? loaded
         : undefined,
+  );
+  const status = $derived(
+    !wantsText || (loaded && 'binary' in loaded)
+      ? 'This kind of file has no inline preview.'
+      : loaded && 'error' in loaded
+        ? 'The file could not be loaded.'
+        : load || text !== undefined
+          ? 'Loading…'
+          : 'This kind of file has no inline preview.',
   );
 
   // A pleasant generated "photo" for the mock: gradient sky, sun and hills. Colors are the picture's own, not UI.
@@ -66,22 +93,21 @@
         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${hue} 70% 78%)"/><stop offset="1" stop-color="hsl(${(hue + 40) % 360} 80% 92%)"/></linearGradient></defs><rect width="1200" height="800" fill="url(#g)"/><circle cx="880" cy="230" r="90" fill="hsl(${(hue + 160) % 360} 90% 80%)"/><path d="M0 560 Q 220 400 440 520 T 860 500 T 1200 520 V800 H0Z" fill="hsl(${(hue + 20) % 360} 45% 55%)"/><path d="M0 660 Q 300 560 620 650 T 1200 640 V800 H0Z" fill="hsl(${(hue + 30) % 360} 50% 38%)"/></svg>`,
       ),
   );
-  const pdfDoc = $derived(
-    `<!doctype html><body style="margin:0;background:#e9e7ee;font:14px system-ui;color:#2a2733;display:grid;gap:16px;padding:24px;justify-items:center"><div style="width:min(560px,100%);background:#fff;padding:48px;box-shadow:0 2px 12px #0002;aspect-ratio:1/1.3"><h1 style="font-size:22px;margin:0 0 16px">${name.replace(/[<>&]/g, '')}</h1>${'<div style="height:8px;background:#e4e1ea;margin:10px 0;border-radius:4px"></div>'.repeat(9)}<div style="height:8px;width:60%;background:#e4e1ea;border-radius:4px"></div></div><div style="width:min(560px,100%);background:#fff;padding:48px;box-shadow:0 2px 12px #0002;aspect-ratio:1/1.3"></div></body>`,
-  );
 </script>
 
 {#if sub === 'image'}
-  <div class="stage" data-fill-window>
-    <img src={url ?? placeholder} alt={url ? name : `Placeholder for ${name}`} {onerror} />
-  </div>
+  <ImageViewer
+    url={url ?? placeholder}
+    {name}
+    {size}
+    {contentType}
+    alt={url ? name : `Placeholder for ${name}`}
+    {onerror}
+  />
 {:else if sub === 'pdf'}
-  {#if url}
-    <iframe class="pdf" data-fill-window title="PDF preview of {name}" src={url}></iframe>
-  {:else}
-    <iframe class="pdf" data-fill-window title="PDF preview of {name}" sandbox="" srcdoc={pdfDoc}
-    ></iframe>
-  {/if}
+  {#key load}
+    <PdfViewer {name} {load} {ondownload} />
+  {/key}
 {:else if sub === 'video'}
   <div class="stage" data-fill-window>
     <!-- svelte-ignore a11y_media_has_caption -->
@@ -91,21 +117,17 @@
   <div class="stage" data-fill-window>
     <audio controls preload="metadata" aria-label={name} src={url} {onerror}></audio>
   </div>
-{:else if sub === 'text' && body}
-  <div class="text" data-fill-window>
-    <pre>{body.text}</pre>
-    {#if body.cut}<p class="cut">
-        Showing the first {formatSize(MAX_TEXT)}. Download the file for the rest.
-      </p>{/if}
-  </div>
+{:else if wantsText && body}
+  <TextViewer
+    text={body.text}
+    {name}
+    cut={body.cut
+      ? `Showing the first ${formatSize(MAX_TEXT_BYTES)} of ${formatSize(size)}. Download the file for the rest.`
+      : undefined}
+  />
 {:else}
   <div class="quiet" data-fill-window>
-    <EmptyState
-      title={name}
-      description="{formatSize(size)} · {contentType}. {sub === 'text' && url && !fetched
-        ? 'Loading…'
-        : 'This kind of file has no inline preview.'}"
-    >
+    <EmptyState title={name} description="{formatSize(size)} · {contentType}. {status}">
       {#snippet illustration()}<FileIcon kind="file" {name} size={48} />{/snippet}
       {#snippet actions()}
         {#if url}
@@ -121,9 +143,7 @@
 <style>
   /* Media sit centred on a calm surface that fills the window; outside a window they get a fixed height. */
   .stage,
-  .quiet,
-  .pdf,
-  .text {
+  .quiet {
     height: 70dvh;
     min-height: 12rem;
   }
@@ -134,11 +154,6 @@
     background: var(--color-bg-subtle);
     overflow: hidden;
   }
-  img {
-    max-width: 100%;
-    max-height: 100%;
-    border-radius: var(--radius-sm);
-  }
   video {
     width: 100%;
     height: 100%;
@@ -147,23 +162,6 @@
   }
   audio {
     width: min(100%, var(--width-form));
-  }
-  .pdf {
-    display: block;
-    width: 100%;
-    border: 0;
-  }
-  .text {
-    box-sizing: border-box;
-    padding: var(--space-4);
-    overflow: auto;
-    background: var(--color-surface);
-  }
-  .text pre {
-    margin: 0;
-    font: var(--type-code);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
   }
   .quiet {
     display: grid;
@@ -175,10 +173,5 @@
     background: none;
     border: 0;
     box-shadow: none;
-  }
-  .cut {
-    margin: var(--space-2) 0 0;
-    font: var(--type-caption);
-    color: var(--color-fg-subtle);
   }
 </style>

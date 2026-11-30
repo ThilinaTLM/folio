@@ -21,6 +21,8 @@ import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
 import { setHtml, withInlineStylesAllowed } from '../csp.ts';
+import { isRelativeAsset } from './markdown-assets.ts';
+import { splitFrontMatter } from './markdown-front.ts';
 import { scheme, onSchemeChange } from '../theme.svelte.ts';
 
 const languages: Record<string, unknown> = {
@@ -92,6 +94,16 @@ const md = new Marked({
   gfm: true,
   extensions: [mathBlock, mathInline],
   renderer: {
+    // A path into the document's own tree has no `src` yet: the viewer resolves `data-asset` through its host.
+    image({ href, title, text }: Tokens.Image) {
+      if (!isRelativeAsset(href)) return false;
+      const t = title ? ` title="${esc(title)}"` : '';
+      return `<img data-asset="${esc(href)}" alt="${esc(text)}"${t}>`;
+    },
+    // Task boxes are numbered by the Read view (data-task) so a click can flip the nth `[ ]` of the source.
+    checkbox({ checked }: Tokens.Checkbox) {
+      return `<input type="checkbox" data-task disabled${checked ? ' checked' : ''}> `;
+    },
     code({ text, lang }: Tokens.Code) {
       const l = (lang ?? '').trim().split(/\s+/)[0].toLowerCase();
       if (l === 'mermaid')
@@ -117,10 +129,12 @@ function hook() {
   });
 }
 
-/** Markdown source -> safe HTML (sanitized after rendering). */
+/** Markdown source -> safe HTML (sanitized after rendering). Leading YAML front matter is not part of the page. */
 export function renderMarkdown(source: string): string {
   hook();
-  return DOMPurify.sanitize(md.parse(source, { async: false }) as string, { ADD_ATTR: ['target'] });
+  return DOMPurify.sanitize(md.parse(splitFrontMatter(source).body, { async: false }) as string, {
+    ADD_ATTR: ['target'],
+  });
 }
 
 let mermaidReady: Promise<typeof import('mermaid').default> | undefined;
