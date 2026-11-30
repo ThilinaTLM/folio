@@ -11,7 +11,7 @@
   import { page } from '$app/state';
   import { onMount, untrack, type Snippet } from 'svelte';
   import { Keyboard, Settings, Shield, SignOut, SunMoon } from '#lib/icons/index.ts';
-  import { Avatar, LogoMark, type MenuEntry } from '#lib/components/index.ts';
+  import { Avatar, LogoMark, Wordmark, type MenuEntry } from '#lib/components/index.ts';
   import { formatSize } from '#lib/app/format.ts';
   import { undoLast } from '#lib/app/actions.ts';
   import MoveFlyout from '#lib/app/MoveFlyout.svelte';
@@ -70,7 +70,7 @@
   // Flyouts without a trigger of their own anchor to whatever the user just pressed.
   onMount(trackActions);
 
-  // The trash list feeds the badge in Places; the tree has no trashed items.
+  // Load the trash list early (Trash and the palette read it); the tree has no trashed items.
   onMount(() => void store.loadTrash().catch(() => {}));
 
   // Drop files (or folders) anywhere to upload them into the folder on screen; paste files too.
@@ -160,16 +160,16 @@
 <Windows />
 
 <Island at="tl" id="home" steady>
-  <Pod label="Home and search">
-    <Tool
-      label="My files"
-      hint="{formatSize(store.usedBytes())} used"
-      shortcut="g h"
-      href="/files"
-      side="bottom"
-    >
-      {#snippet glyph()}<LogoMark size={20} />{/snippet}
-    </Tool>
+  <Pod label="Home">
+    <a class="brand" href="/files" aria-label="My files, {formatSize(store.usedBytes())} used">
+      <LogoMark size={20} />
+      <Wordmark />
+    </a>
+  </Pod>
+</Island>
+
+<Island at="tc" id="prompt" steady>
+  <Pod label="Search">
     <Prompt here={focusedItem ?? folder} />
   </Pod>
 </Island>
@@ -209,5 +209,32 @@
 <style>
   .graph {
     display: contents;
+  }
+  /* home: the logo and the name, a quiet link (g h from anywhere) */
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--control-tool);
+    padding-inline: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-fg);
+    text-decoration: none;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+  .brand:hover {
+    background: var(--color-surface-hover);
+  }
+  .brand:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+  .brand :global(.wordmark) {
+    font-size: 1.125rem; /* the wordmark at the island's scale */
+  }
+  @media (max-width: 640px) {
+    .brand :global(.wordmark) {
+      display: none;
+    }
   }
 </style>

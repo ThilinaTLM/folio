@@ -1,6 +1,7 @@
 <!--
-  A soft tray of icon Tools: the window header's mode switch (preview / split / source), a preview's device
-  sizes. The current choice is a paper button (`pressed`), never an accent fill.
+  Tabs of icon Tools in a window header: the mode switch (preview / split / source), a preview's device sizes.
+  No box around them: the current one is in full ink with a short accent line on the header's bottom edge,
+  the others are quiet.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -16,21 +17,34 @@
     align-items: center;
     flex: none;
     gap: 2px; /* intrinsic: a tight cluster */
-    padding: 2px; /* intrinsic: the tray's lip */
-    background: var(--color-bg-subtle);
-    border-radius: var(--radius);
-    box-shadow: inset 0 0 0 1px var(--color-border); /* dark windows are the tray's colour: the hairline keeps it */
   }
-  .tray :global(.tool[data-size='sm']) {
-    width: calc(var(--control-sm) - 4px); /* intrinsic: fits the tray */
-    height: calc(var(--control-sm) - 4px);
+  .tray :global(.tool) {
+    color: var(--color-fg-subtle);
+  }
+  .tray :global(.tool:hover) {
+    color: var(--color-fg);
   }
   .tray :global(.tool[data-pressed]) {
     color: var(--color-fg);
-    background: light-dark(var(--color-surface), var(--color-surface-active));
-    box-shadow: 0 0 0 1px var(--color-border); /* a hairline that takes no space */
+    background: transparent;
   }
-  /* in the vertical dock (the dock is a row again on phones: canvas.css, 640px) */
+  /* the tab line: sits on the header's hairline (the header pads its tools by --space-1) */
+  .tray :global(.tool[data-pressed])::after {
+    content: '';
+    position: absolute;
+    inset-inline: 25%;
+    bottom: calc(-1 * var(--space-1) - 1px);
+    height: 2px;
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+  }
+  /* in the vertical dock (phones): no edge to sit on, so the line goes */
+  :global(.pod) .tray :global(.tool[data-pressed])::after {
+    content: none;
+  }
+  :global(.pod) .tray :global(.tool[data-pressed]) {
+    background: var(--color-surface-active);
+  }
   @media (min-width: 641px) {
     :global(.pod[data-orientation='vertical']) .tray {
       flex-direction: column;

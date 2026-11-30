@@ -1,5 +1,5 @@
 <!--
-  Renders the four corner slots over the content. Mount once (routes/canvas/+layout.svelte).
+  Renders the island slots (four corners, and the top centre for the prompt) over the content. Mount once (routes/canvas/+layout.svelte).
   Islands are tabs on the window's edges: flush with the edges they touch (no border, square corners there),
   rounded only on the corners that face the canvas.
 -->
@@ -11,7 +11,7 @@
   import { wm } from './wm.svelte.ts';
 
   /** A maximised window owns the viewport: islands step aside; ⌘K still brings the prompt up over it. */
-  const away = (slot: Slot) => wm.fullscreen && !(slot === 'tl' && ui.palette);
+  const away = (slot: Slot) => wm.fullscreen && !(slot === 'tc' && ui.palette);
 
   const reduced =
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,6 +57,16 @@
     top: 0;
     flex-direction: column;
   }
+  /* the prompt: a tab hanging from the middle of the top edge */
+  .slot[data-at='tc'] {
+    top: 0;
+    left: 50%;
+    translate: -50% 0;
+    flex-direction: column;
+    align-items: center;
+    max-width: calc(100vw - 2 * (var(--control-md) * 4 + var(--space-6)));
+    z-index: var(--z-popover); /* the palette opens over the other islands */
+  }
   .slot[data-at='bl'],
   .slot[data-at='br'] {
     bottom: 0;
@@ -76,7 +86,6 @@
   }
   .slot[data-at='tl'] {
     align-items: flex-start;
-    z-index: var(--z-popover); /* the prompt opens over the other islands */
   }
   .slot[data-away] {
     display: none;
@@ -120,8 +129,8 @@
 
   /* Phones: the bottom islands stack up from the corner instead of running along the edge. */
   @media (max-width: 640px) {
-    .slot[data-at='tl'] {
-      max-width: calc(100vw - var(--control-md) - var(--space-6));
+    .slot[data-at='tc'] {
+      max-width: calc(100vw - 2 * (var(--control-md) + var(--space-4)));
     }
     .slot[data-at='bl'],
     .slot[data-at='br'] {

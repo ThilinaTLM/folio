@@ -34,7 +34,7 @@ export const screenGroups: ScreenGroup[] = [
     scenes: [
       {
         title: 'Home',
-        note: 'Home and the prompt (top left), places and account (top right), the dock (bottom left) with the Notes pod beside it when the folder has a README, the View pod (bottom right), and the + node for new things. The folder sits in the middle, its contents ring it: icon tiles (folders square, files round) named underneath. Islands are tabs on the window edges.',
+        note: 'Home, the logo and name (top left), the prompt (top centre), places and account (top right), the dock (bottom left, in subfolders) with the Notes pod beside it when the folder has a README, the View pod (bottom right), and the + node for new things. The folder sits in the middle, its contents ring it: icon tiles (folders square, files round) named underneath. Islands are tabs on the window edges.',
         src: '/files',
         parts: [
           'Stage',
@@ -178,7 +178,7 @@ export const screenGroups: ScreenGroup[] = [
   },
   {
     title: 'Prompt',
-    note: 'The pill names where you are; ⌘K opens the palette over everything.',
+    note: 'The search field at the top centre; ⌘K opens the palette under it, over everything.',
     cols: 2,
     scenes: [
       {
@@ -246,7 +246,7 @@ export const screenGroups: ScreenGroup[] = [
   },
   {
     title: 'File windows',
-    note: 'Files open in windows over the dimmed graph: a header with the mode tray and tools, window controls on the right, and the file dock.',
+    note: 'Files open in windows over the dimmed graph: a header with the mode tabs after the name, the file’s tools and window controls on the right.',
     scenes: [
       {
         title: 'Markdown',

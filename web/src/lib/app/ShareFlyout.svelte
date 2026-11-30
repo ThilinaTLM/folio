@@ -1,24 +1,34 @@
 <!--
   Share one file or folder with links, in a flyout at the control you pressed. Opened with `ui.shareItem(item, anchor?)`.
   Simple path: press "Create link" (view, 7 days, copied to the clipboard). Everything else is optional.
+  The options are segmented controls; the link list is Rows (⋯ or right-click: permission, expiry, revoke).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { Check, Copy, Link, More, Trash } from '#lib/icons/index.ts';
+  import { Check, Copy, Link, Trash } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { Button, Icon, TextField, type MenuEntry } from '#lib/components/index.ts';
-  import { Chips, Confirm, Flyout, Tool, type ConfirmRequest } from '#lib/canvas/index.ts';
+  import {
+    Chips,
+    Confirm,
+    Flyout,
+    Row,
+    Rows,
+    Tool,
+    type ConfirmRequest,
+    type FlyoutAnchor,
+  } from '#lib/canvas/index.ts';
   import { store, type Share, type SharePermission } from '#lib/store/index.ts';
   import { relativeTime } from './format.ts';
   import { DAY, expiryLabel, permissions, shareStatus, shareUrl } from './share/share.ts';
-  import { ui } from './ui.svelte.ts';
+  import { anchorFor, ui } from './ui.svelte.ts';
 
   const expiries = [
     { value: 'never', label: 'Never' },
     { value: '1', label: '1 day' },
     { value: '7', label: '7 days' },
     { value: '30', label: '30 days' },
-    { value: 'custom', label: 'Custom' },
+    { value: 'custom', label: 'Date' },
   ];
   const permissionOptions = permissions.map((p) => ({ value: p.value, label: p.label }));
 
@@ -159,15 +169,18 @@
     { value: 'exp:1', label: 'In 1 day' },
     { value: 'exp:7', label: 'In 7 days' },
     { value: 'exp:30', label: 'In 30 days' },
+    { type: 'separator' },
+    { value: 'revoke', label: 'Revoke link', icon: Trash, danger: true },
   ];
   function onRow(s: Share, v: string) {
+    if (v === 'revoke') return askRevoke(s, anchorFor());
     if (v.startsWith('perm:')) {
       const p = v.slice(5) as SharePermission;
       if (p !== s.permission) void update(s, { permission: p });
     } else if (v.startsWith('exp:')) void update(s, { expiresAt: expiryPatch(v.slice(4)) });
   }
 
-  function askRevoke(s: Share, anchor: Element) {
+  function askRevoke(s: Share, anchor: FlyoutAnchor) {
     ask = {
       anchor,
       side: 'left',
@@ -210,6 +223,7 @@
   title="Share “{target?.name ?? ''}”"
 >
   <form
+    id="share-create"
     class="create"
     aria-label="Create a link"
     onsubmit={(e) => {
@@ -217,27 +231,25 @@
       void create(true);
     }}
   >
-    <div class="field">
+    <div class="opt">
       <span class="cap">Anyone with the link can</span>
-      <Chips label="Permission" options={permissionOptions} bind:value={permission} />
+      <Chips label="Permission" options={permissionOptions} bind:value={permission} fill />
     </div>
-    <div class="field">
+    <div class="opt">
       <span class="cap">Expires</span>
-      <Chips label="Expires" options={expiries} bind:value={expiry} />
+      <Chips label="Expires" options={expiries} bind:value={expiry} fill />
       {#if expiry === 'custom'}
         <TextField size="sm" type="date" aria-label="Expiry date" bind:value={customDate} />
       {/if}
     </div>
-    <TextField
-      size="sm"
-      aria-label="Label (optional)"
-      placeholder="Label (optional)"
-      bind:value={label}
-    />
-    <div class="actions">
-      <Button type="submit" icon={Link} size="sm" disabled={customInvalid} loading={busy}
-        >Create link</Button
-      >
+    <div class="opt">
+      <span class="cap">Label</span>
+      <TextField
+        size="sm"
+        aria-label="Label (optional)"
+        placeholder="Optional, only you see it"
+        bind:value={label}
+      />
     </div>
   </form>
 
@@ -254,7 +266,7 @@
           onclick={() => fresh && copy(fresh.url)}
         />
       </div>
-      <p class="hint">Shown only once. Afterwards only its first characters are kept.</p>
+      <p class="hint">Copied. Shown only once: afterwards only its first characters are kept.</p>
     </section>
   {:else if existing}
     <p class="hint">
@@ -270,44 +282,44 @@
     <p class="hint">Also reachable through a link on “{inherited.at(-1)?.name}”.</p>
   {/if}
 
-  <section class="links" aria-label="Existing links">
-    <h3>Links{list ? ` (${shares.length})` : ''}</h3>
-    {#if loadError}<p class="hint">{loadError}</p>{:else if list === null}<p class="hint">
-        Loading…
-      </p>{:else if !shares.length}<p class="hint">No links yet.</p>{/if}
-    <ul>
-      {#each shares as s (s.id)}
-        {@const m = meta(s)}
-        <li>
-          <Icon icon={Link} size="sm" />
-          <div class="what">
-            <span class="name">{s.label ?? `Link ${s.tokenPrefix}…`}</span>
-            <span class="meta" data-status={m.status}>{m.text}</span>
-          </div>
-          <Tool
-            size="sm"
-            icon={More}
-            label="Change link"
-            hint="Permission and expiry"
-            side="top"
+  {#if loadError}
+    <p class="hint">{loadError}</p>
+  {:else if shares.length}
+    <div class="links">
+      <Rows title="Links" note={String(shares.length)}>
+        {#each shares as s (s.id)}
+          {@const m = meta(s)}
+          <Row
+            name={s.label ?? `Link ${s.tokenPrefix}…`}
+            aside={m.text}
+            tone={m.status === 'expired'
+              ? 'danger'
+              : m.status === 'expiring'
+                ? 'warning'
+                : undefined}
             menu={rowMenu(s)}
-            menuAlign="end"
             onAction={(v) => onRow(s, v)}
-          />
-          <Tool
-            size="sm"
-            icon={Trash}
-            tone="danger"
-            label="Revoke link"
-            side="top"
-            onclick={(e) => askRevoke(s, e.currentTarget as Element)}
-          />
-        </li>
-      {/each}
-    </ul>
-  </section>
+          >
+            {#snippet lead()}<Icon icon={Link} size="sm" />{/snippet}
+          </Row>
+        {/each}
+      </Rows>
+    </div>
+  {/if}
   <!-- inside the flyout, so pressing it isn't an outside press -->
   <Confirm bind:request={ask} />
+
+  {#snippet footer()}
+    <Button
+      type="submit"
+      form="share-create"
+      icon={Link}
+      size="sm"
+      variant="primary"
+      disabled={customInvalid}
+      loading={busy}>Create link</Button
+    >
+  {/snippet}
 </Flyout>
 
 <style>
@@ -316,20 +328,14 @@
     flex-direction: column;
     gap: var(--space-3);
   }
-  .field {
+  .opt {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
   }
-  .cap,
-  h3 {
-    margin: 0;
+  .cap {
     font: var(--type-caption);
     color: var(--color-fg-subtle);
-  }
-  .actions {
-    display: flex;
-    justify-content: flex-end;
   }
   .hint {
     margin: 0;
@@ -354,8 +360,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-    background: var(--color-bg-subtle);
+    padding: 2px 2px 2px var(--space-3); /* intrinsic: the copy tool sits in the field */
     border: 1px solid var(--color-border);
     border-radius: var(--radius);
   }
@@ -367,56 +372,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* the link rows run to the card's edges, like a list in a window */
   .links {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding-top: var(--space-3);
+    margin-inline: calc(-1 * var(--space-2));
+    padding-top: var(--space-2);
     border-top: 1px solid var(--color-border);
-  }
-  ul {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--control-md);
-    padding-inline: var(--space-1);
-    font: var(--type-ui);
-    color: var(--color-fg-muted);
-    border-radius: var(--radius-sm);
-  }
-  li:hover {
-    background: var(--color-surface-hover);
-  }
-  .what {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .name {
-    overflow: hidden;
-    color: var(--color-fg);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .meta {
-    overflow: hidden;
-    font: var(--type-caption);
-    color: var(--color-fg-subtle);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .meta[data-status='expired'] {
-    color: var(--color-danger);
-  }
-  .meta[data-status='expiring'] {
-    color: var(--color-warning);
   }
 </style>

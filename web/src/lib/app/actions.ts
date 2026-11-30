@@ -202,7 +202,7 @@ export function itemMenu(items: Item[], opts: { colors?: boolean } = {}): MenuEn
   return [
     {
       type: 'label',
-      label: one ? (one.id === store.rootId ? 'My files' : one.name) : plural(items.length, 'item'),
+      label: one ? (one.type === 'folder' ? 'Folder' : 'File') : plural(items.length, 'item'),
     },
     ...(one ? [{ value: 'open', label: 'Open', icon: ExternalLink, ...tile } as MenuEntry] : []),
     { value: 'share', label: 'Share', icon: Share, disabled: !one, ...tile },

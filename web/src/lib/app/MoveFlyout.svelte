@@ -37,6 +37,8 @@
     return filtered.sort((a, b) => a.path.localeCompare(b.path));
   });
 
+  const chosen = $derived(target ? store.folder(target) : undefined);
+
   function confirm() {
     if (target && moveInto(ui.moveTargets, target, ui.moveCopy)) ui.moveOpen = false;
   }
@@ -49,7 +51,7 @@
   size="lg"
   title="{ui.moveCopy ? 'Copy' : 'Move'} {ui.moveTargets.length === 1
     ? `“${ui.moveTargets[0]?.name}”`
-    : `${ui.moveTargets.length} items`} to…"
+    : `${ui.moveTargets.length} items`} to"
 >
   <div
     role="presentation"
@@ -98,7 +100,14 @@
     {/each}
   </ul>
   {#snippet footer()}
-    <Button size="sm" variant="secondary" disabled={!target} onclick={confirm}
+    <span class="dest" data-path={chosen ? '' : undefined}
+      >{chosen
+        ? chosen.id === store.rootId
+          ? 'My files'
+          : store.pathOf(chosen)
+        : 'Pick a folder'}</span
+    >
+    <Button size="sm" variant="primary" disabled={!target} onclick={confirm}
       >{ui.moveCopy ? 'Copy here' : 'Move here'}</Button
     >
   {/snippet}
@@ -106,44 +115,60 @@
 
 <style>
   .folders {
-    height: calc(var(--control-md) * 6);
-    margin: 0;
-    padding: var(--space-1);
+    max-height: calc(var(--control-sm) * 8);
+    margin: 0 calc(-1 * var(--space-1));
+    padding: 0;
     overflow: auto;
     list-style: none;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
   }
   button {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     width: 100%;
-    height: var(--control-md);
+    height: calc(var(--control-sm) + 4px); /* intrinsic: a compact row */
     padding-inline-end: var(--space-2);
     font: var(--type-ui);
-    color: var(--color-fg);
+    color: var(--color-fg-muted);
     text-align: start;
     background: none;
     border: 0;
-    border-radius: var(--radius-sm); /* nested: 8 − 4 (padding) */
+    border-radius: var(--radius-sm);
     cursor: pointer;
   }
+  button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   button:hover {
+    color: var(--color-fg);
     background: var(--color-surface-hover);
   }
   [aria-selected='true'] button {
-    background: var(--color-surface-active);
     color: var(--color-fg);
-    font-weight: var(--weight-strong);
+    background: var(--color-surface-active);
   }
   button:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: -2px;
   }
   .none {
-    padding: var(--space-3);
+    padding: var(--space-2);
     font: var(--type-ui);
     color: var(--color-fg-subtle);
+  }
+  .dest {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font: var(--type-caption);
+    color: var(--color-fg-subtle);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dest[data-path] {
+    font-family: var(--font-mono);
+    color: var(--color-fg-muted);
   }
 </style>

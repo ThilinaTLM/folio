@@ -286,12 +286,13 @@
     padding-top: var(--space-1);
     border-top: 1px solid var(--color-border);
   }
+  /* the icons share the menu's width: no gap left at the right edge */
   .ag-block[data-block='tiles'] {
-    grid-template-columns: repeat(var(--_cols), var(--control-md));
+    grid-template-columns: repeat(var(--_cols), minmax(var(--control-md), 1fr));
   }
   .ag-block[data-block='tiles'] [data-slot='menu-item'] {
     justify-content: center;
-    width: var(--control-md);
+    width: 100%;
     height: var(--control-md);
     min-height: 0;
     padding: 0;

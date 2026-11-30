@@ -595,6 +595,9 @@
     flex: none;
     align-items: center;
     gap: var(--space-1);
+    margin-inline-start: var(--space-1);
+    padding-inline-start: var(--space-2);
+    border-inline-start: 1px solid var(--color-border);
   }
   .window[data-focused] h1[data-renamable]:hover {
     cursor: text;
@@ -658,7 +661,10 @@
     .lead {
       order: 10;
       flex-basis: 100%;
+      margin-inline: 0;
+      padding-inline: 0;
       padding-block-end: var(--space-1);
+      border-inline-start: 0;
     }
   }
 

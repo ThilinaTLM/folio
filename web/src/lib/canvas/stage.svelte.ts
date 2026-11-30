@@ -1,8 +1,8 @@
 /**
  * The canvas stage: content fills the window and controls sit above it in "islands", tabs on its edges.
- * An island sits in one of four corner slots and only exists while its screen needs it:
+ * An island sits in one of five slots (four corners and the top centre) and only exists while its screen needs it:
  *
- *   ┏ tl: home + prompt ─────────────── tr: places + account ┓
+ *   ┏ tl: home ─────────── tc: prompt ─────── tr: places + account ┓
  *   │                                                        │
  *   │                        content                         │
  *   ┃ dock                                                   │
@@ -16,8 +16,8 @@
  */
 import type { Snippet } from 'svelte';
 
-export type Slot = 'tl' | 'tr' | 'bl' | 'br';
-export const slots: Slot[] = ['tl', 'tr', 'bl', 'br'];
+export type Slot = 'tl' | 'tc' | 'tr' | 'bl' | 'br';
+export const slots: Slot[] = ['tl', 'tc', 'tr', 'bl', 'br'];
 
 export interface IslandEntry {
   key: symbol;

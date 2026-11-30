@@ -324,7 +324,7 @@
           />
           <div class="field">
             <span class="hint">Link expires after</span>
-            <Chips label="Link expires after" options={inviteExpiry} bind:value={expiry} />
+            <Chips label="Link expires after" options={inviteExpiry} bind:value={expiry} fill />
           </div>
           <div class="actions">
             <Button type="submit" size="sm" icon={UserPlus} loading={busy}>Create invite</Button>

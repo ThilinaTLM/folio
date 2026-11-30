@@ -1,6 +1,6 @@
 <!--
-  The prompt: the search field in the top-left island, beside home. Collapsed it names where you are;
-  ⌘K, `/` or a click opens the command palette under it: jump to any file or folder (by name or
+  The prompt: the search field hanging from the middle of the top edge (island tc). ⌘K, `/` or a click opens
+  the command palette under it, centred: jump to any file or folder (by name or
   path), or run an action. Screens add actions with `registerActions` (lib/app/palette-actions.svelte.ts).
 -->
 <script lang="ts">
@@ -252,9 +252,8 @@
     aria-expanded={ui.palette}
   >
     <Icon icon={Search} size="sm" />
-    <ItemIcon item={here} size={16} />
-    <span class="where">{location}</span>
-    <Kbd>{displayKey('mod+k')}</Kbd>
+    <span class="hint">Search or jump to</span>
+    <kbd>{displayKey('mod+k')}</kbd>
   </button>
   {#if ui.palette}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -264,7 +263,7 @@
           <Icon icon={Search} size="sm" />
           <CommandInput
             aria-label="Go to a file or folder, or run an action"
-            placeholder="Go to… or do…"
+            placeholder="Search files, folders and actions"
           />
           <Kbd>esc</Kbd>
         </div>
@@ -283,62 +282,68 @@
     display: flex;
     min-width: 0;
   }
-  /* A quiet field inside the island: as tall as the tools beside it. */
+  /* A quiet field inside the island: as tall as the tools, no fill until it's pointed at. */
   .pill {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    width: 16rem; /* field geometry: room for a folder name and the shortcut */
+    width: 20rem; /* field geometry: a search field, not a title */
     max-width: 100%;
     height: var(--control-tool);
-    padding-inline: var(--space-2) var(--space-1);
+    padding-inline: var(--space-2);
     font: var(--type-ui);
     color: var(--color-fg-subtle);
-    background: var(--color-bg-subtle);
-    border: 1px solid transparent;
+    background: transparent;
+    border: 0;
     border-radius: var(--radius-sm);
     cursor: text;
     transition:
-      border-color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
       color var(--duration-fast) var(--ease-standard);
   }
   .pill:hover,
   .pill[aria-expanded='true'] {
     color: var(--color-fg-muted);
-    border-color: var(--color-border-strong);
+    background: var(--color-surface-hover);
   }
-  .pill :global([data-slot='kbd']) {
-    margin-inline-start: auto;
-    height: 18px; /* keycap geometry: fits the field */
-    background: transparent;
+  .pill:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
   }
-  .where {
-    flex: 0 1 auto;
+  .hint {
+    flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
+    text-align: start;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--color-fg);
+  }
+  .pill kbd {
+    flex: none;
+    font: var(--type-caption);
+    font-family: var(--font-mono);
+    color: var(--color-fg-subtle);
   }
   @media (max-width: 640px) {
     .pill {
       width: auto;
     }
-    .pill :global([data-slot='kbd']) {
+    .pill kbd {
       display: none;
     }
   }
-  /* The palette opens under the island, aligned with the field. */
+  /* The palette opens under the island, centred on it. */
   .panel {
     position: absolute;
     top: calc(
       100% + var(--space-1) + 1px + var(--space-2)
     ); /* past the island's padding and edge */
-    left: 0;
+    left: 50%;
+    translate: -50% 0;
     flex-direction: column;
     align-items: stretch;
-    width: min(var(--width-reading), calc(100vw - var(--space-8) - var(--control-tool)));
+    width: min(var(--width-reading), calc(100vw - var(--space-8)));
     padding: 0;
     border-radius: var(--radius);
     box-shadow: var(--shadow-float);
@@ -366,6 +371,7 @@
     max-height: min(60vh, 28rem);
     overflow: auto;
     padding: var(--space-1);
+    scrollbar-width: none; /* the list scrolls under the wheel and the arrow keys: no bar */
   }
   .aside {
     font: var(--type-caption);
@@ -374,7 +380,7 @@
   @keyframes grow {
     from {
       opacity: 0;
-      translate: 0 4px;
+      transform: translateY(4px);
     }
   }
   @media (prefers-reduced-motion: reduce) {

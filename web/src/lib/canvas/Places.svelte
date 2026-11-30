@@ -1,6 +1,6 @@
 <!--
   The places that aren't folders, as tools for the top-right island (before the account): Recent, Shared links,
-  Trash. The current one is pressed; Trash shows its count. Home is the logo in the top-left island.
+  Trash. The current one is pressed. No counts: a place is somewhere to go, not a notification. Home is the logo in the top-left island.
     <Pod label="Places and account"><Places /><span class="sep"></span>…</Pod>
 -->
 <script lang="ts">
@@ -10,7 +10,6 @@
   import Tool from './Tool.svelte';
 
   const at = (p: string) => page.url.pathname.startsWith(p);
-  const trashed = $derived(store.trashEntries().length);
   const links = $derived(store.sharesOf().length);
 </script>
 
@@ -41,7 +40,6 @@
     href="/trash"
     side="bottom"
     pressed={at('/trash')}
-    badge={trashed}
   />
   <span class="sep"></span>
 </span>

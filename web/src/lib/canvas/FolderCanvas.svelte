@@ -1,6 +1,7 @@
 <!--
   A folder on the canvas: the graph, plus islands that appear only when they apply:
-    bl  the dock, a column in the corner: create; with a selection it turns into the selection's tools.
+    bl  the dock, in the corner: the parent folder (creating is the + node and the background menu); with a
+        selection it turns into the selection's tools.
         The README toggle and note sit beside it (when the folder has one)
     br  the view: radial or tree layout; zoom and recentre once you pan or zoom
     tr  link status (when the folder is shared)
@@ -17,8 +18,6 @@
     Path,
     Download,
     ExternalLink,
-    FilePlus,
-    FolderPlus,
     LayoutRadial,
     LayoutTree,
     Link,
@@ -30,7 +29,6 @@
     Recenter,
     Share,
     Trash,
-    Upload,
   } from '#lib/icons/index.ts';
   import { FolderIcon, type MenuEntry } from '#lib/components/index.ts';
   import ContextMenu from '#lib/app/ContextMenu.svelte';
@@ -57,7 +55,7 @@
   import Graph from './Graph.svelte';
   import Island from './Island.svelte';
   import InlineName from './InlineName.svelte';
-  import { newDocument, newFile, openItem } from './nav.ts';
+  import { newFile, openItem } from './nav.ts';
   import Pod from './Pod.svelte';
   import Tool from './Tool.svelte';
 
@@ -121,7 +119,7 @@
           ...newMenu,
           ...(isRoot
             ? [
-                { type: 'label', label: 'My files' } as MenuEntry,
+                { type: 'label', label: 'Folder' } as MenuEntry,
                 { value: 'copy-path', label: 'Copy path', icon: Path, group: 'tiles' } as MenuEntry,
               ]
             : itemMenu([folder], { colors: true }).filter(
@@ -145,7 +143,7 @@
       return ctx?.show(
         e,
         [
-          { type: 'label', label: 'My files' },
+          { type: 'label', label: 'Folder' },
           { value: 'open', label: 'Open', icon: ExternalLink, group: 'tiles' },
           { value: 'copy-path', label: 'Copy path', icon: Path, group: 'tiles' },
         ],
@@ -388,41 +386,16 @@
         />
       </Pod>
     </Island>
-  {:else}
+  {:else if !isRoot}
     <Island at="bl" id="dock">
       <Pod orientation="vertical" label="Folder">
-        {#if !isRoot}
-          <Tool
-            icon={ArrowUp}
-            label="Parent folder"
-            hint={store.folder(folder.parentId)?.name || 'My files'}
-            shortcut="backspace"
-            side="right"
-            onclick={() => openItem(store.folder(folder.parentId)!)}
-          />
-          <span class="sep"></span>
-        {/if}
         <Tool
-          icon={FolderPlus}
-          label="New folder"
-          shortcut="n"
+          icon={ArrowUp}
+          label="Parent folder"
+          hint={store.folder(folder.parentId)?.name || 'My files'}
+          shortcut="backspace"
           side="right"
-          onclick={() => ui.newFolder(folder.id)}
-        />
-        <Tool
-          icon={FilePlus}
-          label="New document"
-          hint="An empty Markdown file, ready to edit"
-          side="right"
-          onclick={newDocument}
-        />
-        <Tool
-          icon={Upload}
-          label="Upload"
-          hint="Add files from your computer. Right click anything for more."
-          shortcut="u"
-          side="right"
-          onclick={uploadFiles}
+          onclick={() => openItem(store.folder(folder.parentId)!)}
         />
       </Pod>
     </Island>

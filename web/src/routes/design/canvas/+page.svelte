@@ -533,7 +533,7 @@
 <Section
   id="tray"
   title="Tray"
-  description="A soft tray of small icon Tools, like a file window's mode switch. The current one is a paper button (pressed), never an accent fill."
+  description="Header tabs of small icon Tools, like a file window's mode switch (right after the name in the title bar). The current one is in full ink with a short accent line on the header's edge; no box around them."
 >
   <div class="stage">
     <Tray label="View mode">
@@ -631,7 +631,7 @@
     </li>
     <li>
       Window controls use <code>WindowGlyph</code>, not the UI glyphs: one 16 px grid, one optical
-      size, a 2 px round stroke. They sit as round paper buttons on a soft tray; close tints danger.
+      size, a 2 px round stroke. They sit as quiet buttons after a hairline; close tints danger.
     </li>
     <li>
       A Sheet is a window's chrome: drag the header to move, edges to resize, to a screen edge to

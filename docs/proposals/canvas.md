@@ -13,19 +13,20 @@ and act. The canvas gives the whole window to content and brings controls in onl
 ## Principles
 
 1. **The content is the page.** No sidebar, no top bar, no page header. A folder is a graph, a file is a sheet.
-2. **One permanent control: the prompt.** A search field in the top-left island, beside the home logo, names where
-   you are. ⌘K, `/` or a click opens the command palette under it: go anywhere by name or path, or run any action.
+2. **One permanent control: the prompt.** A search field hanging from the middle of the top edge ("Search or jump
+   to", ⌘K). ⌘K, `/` or a click opens the command palette under it, centred: go anywhere by name or path, or run any
+   action. Home is the logo and the name, top left.
    Screens contribute actions with `registerActions`.
-3. **Islands, only when needed.** Every other control sits in an island in one of four corner slots, and exists only
+3. **Islands, only when needed.** Every other control sits in an island in one of five slots (the corners and the top centre), and exists only
    while it applies. Islands are **tabs on the window's edges**: flush with the edges they touch (no border, square
    corners there) and rounded only on the corners that face the canvas. No margin, no shadow.
 
-   | Slot | Folder                                                                                                                                                                                                       | File                                                                                            |
-   | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-   | tl   | home (the logo) and the prompt                                                                                                                                                                               | home and the prompt                                                                             |
-   | tr   | places (Recent, Shared, Trash), admin and account; link status below (if shared)                                                                                                                             | places and account, link status                                                                 |
-   | bl   | **the dock**, a vertical column in the corner (new folder, new document, upload); **becomes the selection's tools** when something is selected. Beside it, along the bottom edge: the README toggle and note | (phones only) the file's dock: edit, download, share, more; save and stop editing while editing |
-   | br   | zoom and recentre (after the view was moved), minimised windows                                                                                                                                              | minimised windows (a file's tools are in its window header)                                     |
+   | Slot | Folder                                                                                                                                                                                                                      | File                                                                                            |
+   | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+   | tl   | home (the logo and the name); tc: the prompt                                                                                                                                                                                | home; the prompt                                                                                |
+   | tr   | places (Recent, Shared, Trash), admin and account; link status below (if shared)                                                                                                                                            | places and account, link status                                                                 |
+   | bl   | **the dock**, in the corner: the parent folder (creating is the + node and the background menu); **becomes the selection's tools** when something is selected. Beside it, along the bottom edge: the README toggle and note | (phones only) the file's dock: edit, download, share, more; save and stop editing while editing |
+   | br   | zoom and recentre (after the view was moved), minimised windows                                                                                                                                                             | minimised windows (a file's tools are in its window header)                                     |
 
    Islands in `tl` and `tr` stack down the side edge; islands in `bl` and `br` run along the bottom edge from the
    corner. The dock is a column so the bottom of the screen stays free for content; windows keep clear of it (the
@@ -47,7 +48,7 @@ and act. The canvas gives the whole window to content and brings controls in onl
    actions as the dock and the prompt, never ones found only there. Built on the ui-sdk `Menu` in context mode.
    **A menu only offers what you pointed at**: an item's actions (and a folder's colours) appear only when you
    right-clicked that item or opened its own More; the empty canvas offers New and nothing about the folder.
-   **Item menus are action grids** (`ActionGrid`): sections of **icon-only buttons**, each titled (the item's name,
+   **Item menus are action grids** (`ActionGrid`): sections of **icon-only buttons**, each titled with its group ("File", "Folder",
    "3 items", "New", "Colour"), with the highlighted button's name and shortcut shown at the right of its section's
    title, so no tooltips are needed. New has one button per thing you can make: a folder, a file of each kind
    (Markdown, CSV, HTML, Excalidraw, draw.io), each named by its file type, drawn as its kind icon, and upload. A folder's colour swatches
@@ -62,7 +63,7 @@ and act. The canvas gives the whole window to content and brings controls in onl
    next, snap left / right).
    On the folder canvas the context menu **replaces** the "more" (…) tool: an item's share, rename, move, copy,
    pin, colour, copy path and trash live in its menu, and the folder's own (with New) is on the focus node. The
-   dock keeps only creation; there is no share button in it.
+   dock has no create or share buttons: the + node and the menus do that.
 7. **No tables in sheets.** Sheets that list things (Recent, Shared links, Trash, Admin) use a
    **list** or a **grid** view, with a toggle where both make sense. The only table-like surface is the CSV sheet
    editor, because there the grid is the content.
@@ -95,7 +96,7 @@ Admin. Recent, Shared links and Trash are always sheets, not modes of the graph.
   Below 520 px the lead drops to a second row so the controls stay put. No breadcrumb: the prompt already names where
   the window lives. A file grows out of its node when it opens.
 - **One layout for every file.** The left says _what you're looking at and how_; the right says _what you can do_:
-  - **Lead**: the mode tray (Preview · Split · Source for Markdown and HTML, View · Edit for sheets and drawings),
+  - **Lead**, right after the name: the mode tabs (Preview · Split · Source for Markdown and HTML, View · Edit for sheets and drawings),
     then the viewer's own tools in their own tray: an HTML page's Desktop · Tablet · Mobile and a sandbox shield
     (its explanation in the tooltip), a sheet's add / remove row and column while editing. A viewer contributes them
     with `<HeaderTools {tools}/>`; the host (`FileSheet`, the public share page) renders them in the header, the phone
@@ -105,7 +106,8 @@ Admin. Recent, Shared links and Trash are always sheets, not modes of the graph.
   - **Save** _is_ the save state: quiet when there is nothing to save, a warning dot for unsaved changes, a spinner
     while saving, a check for a beat after, danger with a dot when it failed (click to retry; the reason is in the
     tooltip). No text label.
-  - Nothing in a header is filled with the accent; the current choice in a tray is a raised paper button.
+  - Nothing in a header is filled with the accent; the current tab is in full ink with a short accent line on the
+    header's bottom edge.
 - **Flush bodies.** Viewers fill the window: no inner cards, borders, stages or height caps. Source editors run edge
   to edge with the preview behind a hairline; images, video and PDF sit centred on a calm surface; a sheet's selection
   readout is a slim status line at the bottom. Only a Markdown document you are reading keeps the reading measure.
@@ -114,8 +116,8 @@ Admin. Recent, Shared links and Trash are always sheets, not modes of the graph.
   sit on Folio's surface, not their own black or white. HTML pages get the app's `color-scheme` as a hint, so pages
   that support dark go dark (a page served from its own URL that sets no colours stays white: the browser decides).
 - **Window controls** are drawn with `WindowGlyph`, not the UI glyphs: one 16 px grid, one optical size, the same 1.5
-  round line as the UI glyphs, so the set reads evenly. They sit as quiet buttons on a soft tray; hover fills a button
-  with the surface (close tints danger), press deepens the fill. Nothing moves.
+  round line as the UI glyphs, so the set reads evenly. They sit as quiet buttons after a hairline; hover fills a button
+  (close tints danger). Nothing moves.
 - **Phones**: windows always fill the space between the island rows and can't be dragged; the dock still works.
 - Settings → Appearance chooses whether new windows open floating or maximised.
 
@@ -134,7 +136,7 @@ becomes a card at the bottom of the screen.
 | A name                         | `InlineName` in place, same font as the label; Enter commits, Esc cancels, errors as a small note | New folder (the ghost node), rename (node, window title)        |
 | An action that can't be undone | `Confirm`: one line of consequence, quiet Cancel (focused), danger-tinted confirm, at the control | Delete forever, empty trash, revoke, remove user, discard draft |
 | An action that can be undone   | Just do it, with an Undo toast                                                                    | Move to trash, move                                             |
-| A short fixed choice           | `Chips`: the chosen chip is raised, not coloured                                                  | Permission, expiry, filters                                     |
+| A short fixed choice           | `Chips`: a segmented control, one hairline track, the chosen segment filled (not coloured)        | Permission, expiry, filters                                     |
 | Reference or longer content    | A window                                                                                          | Keyboard shortcuts (`?`, `/shortcuts`), Settings                |
 
 Windows open at a size for what they hold (`WinSize` in `wm.svelte.ts`): `reading` (820 px) for a document, `wide` for
@@ -149,7 +151,7 @@ Admin, Settings, Keyboard shortcuts.
 | `Pod`                                      | The island surface (bar, or panel; `orientation="vertical"` for the dock; accent tone for selection mode)                                                                                                                    |
 | `Tool`                                     | Icon-only control with a rich tooltip (name, shortcut, one line of help); `pressed`, `tone`, `badge`, `menu`, `href`, custom `glyph`; `size` md (islands) or sm (window headers)                                             |
 | `Sheet`                                    | A window's chrome (header with `glyph`, `lead`, `meta`, `actions`; `onrename` + `bind:renaming` for an editable title; `flush`; move, resize, snap, minimise); `useWindow()` tells content whether it's focused or maximised |
-| `Tray`, `HeaderTools`                      | A soft tray of sm `Tool`s (mode switch, a viewer's tools); how a viewer puts its tools in its host's header                                                                                                                  |
+| `Tray`, `HeaderTools`                      | Header tabs of sm `Tool`s (mode switch, a viewer's tools), the current one underlined; how a viewer puts its tools in its host's header                                                                                      |
 | `ActionGrid`                               | Item menus: tiles, swatches, rows; rendered automatically for grouped `MenuEntry`s                                                                                                                                           |
 | `Flyout`, `Confirm`, `InlineName`, `Chips` | The overlay patterns above                                                                                                                                                                                                   |
 | `Rows`, `Row`                              | Lists on pages (Recent, Trash, Shared links, Admin), never tables: one 36 px line of icon, name, quiet meta and a right-aligned aside; icon tools show on hover; a row's `menu` is its ⋯ and its right-click menu            |
