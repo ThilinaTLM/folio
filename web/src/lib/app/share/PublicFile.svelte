@@ -48,7 +48,7 @@
   );
   const raw = useRawUrl(
     () => file,
-    (id) => model.rawUrl(id),
+    (id, fresh) => model.rawUrl(id, fresh),
     () => file.kind === 'html' || file.kind === 'file',
   );
   const text = $derived(content.text);

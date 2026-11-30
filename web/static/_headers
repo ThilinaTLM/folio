@@ -1,0 +1,13 @@
+# Cloudflare Workers static-asset headers (docs/deploy.md). They apply only to files served straight from assets,
+# that is the paths wrangler.jsonc excludes from run_worker_first; the Worker sets headers on everything else.
+# Checked by src/lib/app/static-headers.test.ts. Max 100 rules, 2,000 characters per line.
+
+# Content-hashed build output: never changes under the same name.
+/_app/immutable/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Self-hosted draw.io: its own looser CSP (shared DRAWIO_CSP) without a Worker invocation per file.
+/drawio/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

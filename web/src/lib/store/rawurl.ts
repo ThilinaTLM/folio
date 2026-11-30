@@ -46,7 +46,8 @@ export class RawUrlSigner {
   };
 
   constructor(
-    private mint: () => Promise<SignedUrl>,
+    /** `fresh`: skip any cached URL (a viewer could not load the current one). */
+    private mint: (fresh: boolean) => Promise<SignedUrl>,
     private on: { url(u: string): void; error(e: unknown | null): void },
     private env: SignerEnv = { now: () => Date.now(), visibility: document },
   ) {}
@@ -68,7 +69,7 @@ export class RawUrlSigner {
     if (this.env.now() - this.#lastRefresh < MIN_REFRESH_MS) return;
     this.#lastRefresh = this.env.now();
     this.#next = undefined;
-    this.#mint(true);
+    this.#mint(true, true);
   }
 
   #swap() {
@@ -79,13 +80,13 @@ export class RawUrlSigner {
     this.#schedule();
   }
 
-  #mint(swapWhenDone: boolean) {
+  #mint(swapWhenDone: boolean, fresh = false) {
     if (this.#minting) {
       this.#force ||= swapWhenDone;
       return;
     }
     this.#minting = true;
-    this.mint()
+    this.mint(fresh)
       .then((s) => {
         if (!this.#live) return;
         this.on.error(null);
@@ -111,3 +112,50 @@ export class RawUrlSigner {
     this.#timer = setTimeout(() => this.#mint(false), Math.min(wait, 2 ** 31 - 1));
   }
 }
+
+/** A cached URL is handed out only while it has at least this long left (more than the signer's refresh lead). */
+export const CACHE_MIN_LIFE_MS = 2 * REFRESH_AHEAD_MS;
+const CACHE_ENTRIES = 200;
+
+/**
+ * Signed URLs already minted, keyed by file source and content hash, so reopening a file (or a Markdown image) reuses
+ * the URL instead of asking for a new one. The same URL is also what lets the browser cache answer the content: the
+ * server keeps one URL per content for a few minutes and marks it `immutable` until it expires.
+ * Never persisted; cleared on sign-out.
+ */
+export class RawUrlCache {
+  #map = new Map<string, { p: Promise<SignedUrl>; value?: SignedUrl }>();
+  constructor(private now: () => number = () => Date.now()) {}
+
+  get(key: string, mint: () => Promise<SignedUrl>, fresh = false): Promise<SignedUrl> {
+    const hit = this.#map.get(key);
+    if (hit && !fresh && (!hit.value || hit.value.expiresAt - this.now() > CACHE_MIN_LIFE_MS))
+      return hit.p;
+    const entry: { p: Promise<SignedUrl>; value?: SignedUrl } = {
+      p: mint().then(
+        (v) => ((entry.value = v), v),
+        (e) => {
+          if (this.#map.get(key) === entry) this.#map.delete(key);
+          throw e;
+        },
+      ),
+    };
+    this.#map.delete(key);
+    this.#map.set(key, entry);
+    this.#prune();
+    return entry.p;
+  }
+
+  clear() {
+    this.#map.clear();
+  }
+
+  #prune() {
+    const now = this.now();
+    for (const [k, e] of this.#map) if (e.value && e.value.expiresAt <= now) this.#map.delete(k);
+    while (this.#map.size > CACHE_ENTRIES) this.#map.delete(this.#map.keys().next().value!);
+  }
+}
+
+/** The app's one cache (the signed-in store and share pages). */
+export const rawUrls = new RawUrlCache();

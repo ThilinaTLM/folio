@@ -1,5 +1,5 @@
 /** `GET /raw/t/<signed>/<path>`: sandboxed user content on the user-content host. No cookies are read or set. */
-import { BUNDLE_CONTENT_TYPE, BundleManifestSchema } from '@folio/shared';
+import { BUNDLE_CONTENT_TYPE, BundleManifestSchema, type BundleManifest } from '@folio/shared';
 import { and, eq, isNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { files } from '../db/schema.ts';
@@ -37,6 +37,33 @@ export const isUsercontentHost = (env: AppEnv['Bindings'], req: Request) =>
 const rawHostAllowed = (env: AppEnv['Bindings'], req: Request) =>
   hostChecksOff(env) || hostOf(req) === new URL(env.USERCONTENT_ORIGIN).host;
 
+/**
+ * Parsed bundle manifests, per isolate. A manifest is immutable for its `(file id, hash)`, so this can never be stale;
+ * it saves an R2 read and a parse on every asset request of a bundle page.
+ */
+const MANIFESTS_KEPT = 32;
+const manifests = new Map<string, BundleManifest>();
+
+async function manifestOf(
+  bucket: R2Bucket,
+  fileId: string,
+  hash: string,
+): Promise<BundleManifest | null> {
+  const key = `${fileId}/${hash}`;
+  const hit = manifests.get(key);
+  if (hit) {
+    manifests.delete(key);
+    manifests.set(key, hit); // most recently used last
+    return hit;
+  }
+  const m = await bucket.get(contentKey(fileId, hash));
+  const parsed = m ? BundleManifestSchema.safeParse(await m.json().catch(() => null)) : null;
+  if (!parsed?.success) return null;
+  manifests.set(key, parsed.data);
+  if (manifests.size > MANIFESTS_KEPT) manifests.delete(manifests.keys().next().value!);
+  return parsed.data;
+}
+
 raw.on(['GET', 'HEAD'], '/t/:signed/*', async (c) => {
   const url = new URL(c.req.url);
   if (!rawHostAllowed(c.env, c.req.raw)) return notFound();
@@ -57,13 +84,15 @@ raw.on(['GET', 'HEAD'], '/t/:signed/*', async (c) => {
     return notFound();
   }
 
-  const common = { 'Cache-Control': 'private, max-age=60' };
+  // The signed URL names the content hash, so its response never changes: the browser may keep it until the signature
+  // expires, and reopening the file within that time (same URL, see `rawExpiry`) costs no request.
+  const maxAge = Math.max(0, sig.exp - Math.floor(Date.now() / 1000));
+  const common = { 'Cache-Control': `private, max-age=${maxAge}, immutable` };
   if (file.contentType === BUNDLE_CONTENT_TYPE) {
-    const m = await c.env.BUCKET.get(contentKey(file.id, file.hash));
-    const parsed = m ? BundleManifestSchema.safeParse(await m.json().catch(() => null)) : null;
-    if (!parsed?.success) return notFound();
+    const manifest = await manifestOf(c.env.BUCKET, file.id, file.hash);
+    if (!manifest) return notFound();
     if (path === '' || path.endsWith('/')) path += 'index.html';
-    const entry = parsed.data[path];
+    const entry = manifest[path];
     if (!entry) return notFound();
     return serveBlob(c.env.BUCKET, c.req.raw, {
       key: assetKey(file.id, entry.sha256),

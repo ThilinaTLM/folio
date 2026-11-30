@@ -90,7 +90,8 @@ export interface UrlState {
  */
 export function useRawUrl(
   getFile: () => ContentFile | undefined,
-  mint: (id: string) => Promise<SignedUrl> = (id) => store.rawUrl(id),
+  mint: (id: string, fresh?: boolean) => Promise<SignedUrl> = (id, fresh) =>
+    store.rawUrl(id, fresh),
   enabled: () => boolean = () => true,
 ): UrlState {
   let url = $state<string | undefined>(undefined);
@@ -108,7 +109,7 @@ export function useRawUrl(
     }
     const id = k.split('\n')[0]!;
     error = null;
-    const s = (signer = new RawUrlSigner(() => mint(id), {
+    const s = (signer = new RawUrlSigner((fresh) => mint(id, fresh), {
       url: (u) => (url = u),
       error: (e) =>
         (error = e ? (e instanceof ApiError ? e : new ApiError('unknown', String(e))) : null),

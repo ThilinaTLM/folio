@@ -12,7 +12,11 @@ Secrets and one-time setup: [deploy guide](../deploy.md).
   `allow-same-origin`. The raw route reads and sets no cookies. _Why:_ uploaded pages run scripts; with an opaque
   origin on a separate host, even a sandbox escape cannot reach the session or `/api`.
 - **MUST: raw URLs are capabilities, not cookie-authenticated.** The signature covers the file, content hash and
-  expiry (600 s, `RAW_URL_TTL_SECONDS`), signed with `RAW_URL_SECRET`. _Why:_ a sandboxed iframe has an opaque origin,
+  expiry, signed with `RAW_URL_SECRET`. The expiry is 600 s (`RAW_URL_TTL_SECONDS`) rounded up to a 300 s step
+  (`rawExpiry`), so a link lives 10 to 15 minutes and mints within one step return the same URL. Responses are
+  `private, max-age=<seconds until expiry>, immutable`: the URL names the content hash, so the bytes never change, and
+  reopening a file costs no request. The cost: a browser may show its cached copy after the file is trashed, until the
+  link expires, which is no longer than the link itself was already valid. _Why:_ a sandboxed iframe has an opaque origin,
   so the browser does not send `SameSite=Lax` cookies when bundle subresources load. Relative links in a bundle work
   because the signature is part of the path prefix.
 - **MUST: inline serving uses a safe list.** Everything else is `Content-Disposition: attachment`, every response
@@ -58,13 +62,13 @@ Secrets and one-time setup: [deploy guide](../deploy.md).
 - **Edit shares** can save content and create files and folders inside the share. A guest delete goes to the
   **owner's** trash, and guests cannot move items out, rename the shared root, change shares or purge. Edits record
   `updated_by_share_id`.
-- **draw.io** is self-hosted under `/drawio/*` with its own looser CSP (`DRAWIO_CSP`), because the webapp needs
-  inline scripts and `eval`.
+- **draw.io** is self-hosted under `/drawio/*` with its own looser CSP (`DRAWIO_CSP` in `shared/src/api.ts`), because
+  the webapp needs inline scripts and `eval`. The files skip the Worker, so the CSP is sent from `web/static/_headers`
+  (checked against `DRAWIO_CSP` by `static-headers.test.ts`).
 
 > **Known debt:** draw.io runs on the **app origin** with `'unsafe-inline' 'unsafe-eval'`, in an iframe without a
 > `sandbox` attribute, so a script injected through a crafted `.drawio` file could call `/api` as the signed-in user.
-> The code comment on `DRAWIO_CSP` ("shares nothing but the origin") understates this. Do not frame other third-party
-> apps this way. Fix: [proposal](../proposals/drawio-isolation.md).
+> Do not frame other third-party apps this way. Fix: [proposal](../proposals/drawio-isolation.md).
 
 ## Gotchas
 

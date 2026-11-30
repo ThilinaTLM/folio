@@ -99,6 +99,7 @@ describe('HTML bundles', () => {
     const sheet = await rawFetch(base + 'css/app.css');
     expect(await sheet.text()).toBe(css);
     expect(sheet.headers.get('content-type')).toBe('text/css');
+    expect(await (await rawFetch(base + 'css/app.css')).text()).toBe(css); // manifest from memory
     expect((await rawFetch(base)).status).toBe(200); // directory → index.html
     expect((await rawFetch(base + 'missing.js')).status).toBe(404);
     expect((await rawFetch(base + '../index.html')).status).toBeLessThan(500);

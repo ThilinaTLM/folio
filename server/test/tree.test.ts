@@ -25,6 +25,14 @@ describe('tree and folders', () => {
     });
     expect(stale.status).toBe(200);
     expect(stale.json.rev).toBe(t.json.rev + 1);
+    // the 304 needs nothing but the user row; it still carries the rev
+    const same = await client.get('/api/tree', {
+      headers: { 'if-none-match': stale.headers.get('etag')! },
+    });
+    expect(same.status).toBe(304);
+    expect(rev(same)).toBe(stale.json.rev);
+    expect(same.headers.get('etag')).toBe(`"${stale.json.rev}"`);
+    expect(same.headers.get('cache-control')).toBe('private, no-cache');
   });
 
   it('every tree write bumps the rev by exactly one and returns it', async () => {

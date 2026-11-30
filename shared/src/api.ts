@@ -23,6 +23,23 @@ export const TREE_REV_HEADER = 'Folio-Tree-Rev';
 export const CSRF_HEADER = 'X-Folio-Client';
 export const SHARE_TOKEN_PREFIX = 'fols_';
 export const CSP_NONCE_PLACEHOLDER = '__FOLIO_CSP_NONCE__';
+/**
+ * The self-hosted draw.io webapp needs inline scripts and eval, so it gets a looser CSP than the app. It is
+ * framed by the app (same origin) only and gets no nonce (security.md: it still shares the app origin).
+ * Production sends it from `web/static/_headers` (static assets skip the Worker); `web/src/lib/app/static-headers.test.ts`
+ * checks the two match, and the Worker's shell uses it as a fallback.
+ */
+export const DRAWIO_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "font-src 'self' data:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "frame-ancestors 'self'",
+].join('; ');
 
 // ---- primitives -----------------------------------------------------------------------------
 

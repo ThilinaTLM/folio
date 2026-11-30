@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RawUrlSigner } from './rawurl.ts';
+import { CACHE_MIN_LIFE_MS, RawUrlCache, RawUrlSigner } from './rawurl.ts';
 
 class Doc extends EventTarget {
   visibilityState = 'visible';
@@ -14,7 +14,7 @@ describe('RawUrlSigner', () => {
 
   function setup(ttlMs = 600_000) {
     let n = 0;
-    const mint = vi.fn(async () => ({
+    const mint = vi.fn(async (_fresh: boolean) => ({
       url: `https://usercontent.test/raw/${++n}/index.html`,
       expiresAt: Date.now() + ttlMs,
     }));
@@ -75,6 +75,7 @@ describe('RawUrlSigner', () => {
     signer.refresh();
     await tick();
     expect(mint).toHaveBeenCalledTimes(3);
+    expect(mint.mock.calls.map((c) => c[0])).toEqual([false, true, true]); // refresh asks for a fresh one
     signer.stop();
   });
 
@@ -106,5 +107,41 @@ describe('RawUrlSigner', () => {
     signer.stop();
     await tick(10 * 60_000);
     expect(mint).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('RawUrlCache', () => {
+  let now = 0;
+  const cache = () => new RawUrlCache(() => now);
+  const minter = (ttlMs = 600_000) => {
+    let n = 0;
+    return vi.fn(async () => ({ url: `u${++n}`, expiresAt: now + ttlMs }));
+  };
+
+  it('reuses a URL for the same key while it has more than the minimum life left', async () => {
+    now = 0;
+    const c = cache();
+    const mint = minter();
+    expect((await c.get('a@h1', mint)).url).toBe('u1');
+    now = 600_000 - CACHE_MIN_LIFE_MS - 1;
+    expect((await c.get('a@h1', mint)).url).toBe('u1');
+    now = 600_000 - CACHE_MIN_LIFE_MS;
+    expect((await c.get('a@h1', mint)).url).toBe('u2');
+    expect((await c.get('a@h2', mint)).url).toBe('u3'); // new content, new URL
+    expect(mint).toHaveBeenCalledTimes(3);
+  });
+
+  it('shares an in-flight mint, honours fresh, and forgets failures', async () => {
+    now = 0;
+    const c = cache();
+    const mint = minter();
+    const [x, y] = await Promise.all([c.get('k', mint), c.get('k', mint)]);
+    expect(x).toBe(y);
+    expect((await c.get('k', mint, true)).url).toBe('u2');
+    const c2 = cache();
+    await expect(c2.get('k', () => Promise.reject(new Error('no')))).rejects.toThrow('no');
+    expect((await c2.get('k', mint)).url).toBe('u3');
+    c2.clear();
+    expect((await c2.get('k', mint)).url).toBe('u4');
   });
 });

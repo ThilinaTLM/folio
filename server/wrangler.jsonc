@@ -6,13 +6,14 @@
   "compatibility_date": "2026-08-01",
 
   // SPA (built by `pnpm --filter web build` into web/dist). "/*" runs the Worker first for /api/*, /raw/*, /s/* and
-  // every HTML navigation (so it can inject the CSP nonce, and /drawio/* gets its own CSP); the hashed build output,
-  // Excalidraw's fonts and the favicon skip it.
+  // every HTML navigation (so it can inject the CSP nonce). The hashed build output, Excalidraw's fonts, the favicon and
+  // the self-hosted draw.io webapp skip it: static asset requests are free, Worker requests are billed. draw.io's own
+  // CSP and the cache headers come from web/static/_headers.
   "assets": {
     "directory": "../web/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/*", "!/_app/*", "!/excalidraw-assets/*", "!/favicon.svg"],
+    "run_worker_first": ["/*", "!/_app/*", "!/excalidraw-assets/*", "!/favicon.svg", "!/drawio/*"],
   },
 
   "d1_databases": [

@@ -10,6 +10,7 @@ import { remember } from './content.ts';
 import { Engine, type Reply } from './engine.ts';
 import { fetchPublic, rawUrl, saveContent, type PublicShare } from './endpoints.ts';
 import { fileFromDto, folderFromDto } from './map.ts';
+import { rawUrls } from './rawurl.ts';
 import { TreeReader } from './reader.svelte.ts';
 import type { Op, Tree } from './tree.ts';
 import type { FileItem, Folder, Id, Item, Result, SharePermission } from './types.ts';
@@ -191,6 +192,11 @@ export class PublicModel extends TreeReader {
 
   /** Source for `loadBlob` / `useText`. */
   source = (id: Id) => ({ base: `/api/public/${enc(this.token)}/files/${id}`, anonymous: true });
-  rawUrl = (fileId: Id) => rawUrl(`/api/public/${enc(this.token)}/files/${fileId}`, true);
+  rawUrl = (fileId: Id, fresh = false) => {
+    const base = `/api/public/${enc(this.token)}/files/${fileId}`;
+    const hash = this.file(fileId)?.hash;
+    if (!hash) return rawUrl(base, true);
+    return rawUrls.get(`${base}@${hash}`, () => rawUrl(base, true), fresh);
+  };
   downloadUrl = (fileId: Id) => `/api/public/${enc(this.token)}/files/${fileId}/content`;
 }

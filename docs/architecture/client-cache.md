@@ -48,8 +48,14 @@ flowchart LR
   under temporary IDs (`<newId>:<srcId>`) until the reply carries the real ones.
 - **Content** is fetched on open into an in-memory LRU keyed by hash (`content.ts`, 50 MiB). `GET …/content` uses the
   hash as its `ETag`, so reopening costs a `304`, or nothing while the cached hash still matches the tree. Hover or
-  focus prefetches files under 1 MiB.
+  focus prefetches files under 1 MiB; hover waits until the pointer rests 150 ms (`HOVER_PREFETCH_MS`), so sweeping
+  across the canvas fetches nothing.
 - **Raw URLs** (sandboxed content, [security.md](security.md)) are refreshed 60 s before they expire (`rawurl.ts`).
+  Minted URLs are kept in memory per file source and content hash (`RawUrlCache`) and reused while they have more than
+  2 minutes left, so reopening a file or a Markdown image asks for no new URL, and the same URL lets the browser cache
+  serve the bytes. A viewer's load error asks for a fresh one. Cleared on sign-out; never persisted.
+- **`GET /api/tree` revalidation is cheap on the server:** an unchanged tree answers `304` from the session's user row
+  alone, without reading tree rows, so polling and focus checks cost one D1 row each.
 - **Public share pages** use the same model in memory only (`public.svelte.ts`), built from `GET /api/public/:token`.
 
 ## Change risk

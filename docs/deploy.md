@@ -23,12 +23,14 @@ You need a Cloudflare account with the `tlmtech.dev` zone, and `pnpm install` ru
 
    The first login with the bootstrap credentials creates the admin while the `users` table is empty. After that the
    two bootstrap secrets are inert; delete them with `wrangler secret delete` if you like. Rotating `SESSION_SECRET`
-   signs everyone out; rotating `RAW_URL_SECRET` only invalidates open raw links (they last about 10 minutes).
+   signs everyone out; rotating `RAW_URL_SECRET` only invalidates open raw links (they last 10 to 15 minutes).
 
 5. **DNS / custom domains:** `wrangler.jsonc` declares `folio.tlmtech.dev` and `folio-usercontent.tlmtech.dev` as
    `custom_domain` routes, so the first `wrangler deploy` creates the DNS records and certificates in the zone. Both
    hostnames point at the same Worker; the Worker serves `/raw/*` only on the user-content host and refuses it on the app
-   host (and refuses everything but `/raw/*` on the user-content host). Do not put the app behind a proxy that rewrites
+   host (and refuses everything else that reaches it on the user-content host). Static assets that skip the Worker
+   (`/_app/*`, `/excalidraw-assets/*`, `/favicon.svg`, `/drawio/*`) answer on both hosts; that is harmless, since the
+   user-content host has no cookies and the app trusts `postMessage` only from its own origin. Do not put the app behind a proxy that rewrites
    `Host`.
 6. **CI secrets:** in the GitHub repo add `CLOUDFLARE_API_TOKEN` (permissions: Workers Scripts edit, D1 edit, R2 edit,
    Workers Routes / Zone read for `tlmtech.dev`) and `CLOUDFLARE_ACCOUNT_ID`, under an environment named `production`.
@@ -99,13 +101,16 @@ The cron (`0 4 * * *`) is not fired locally. Trigger it by hand with `curl "http
   `default-src 'self'; script-src 'self' 'nonce-…'; style-src 'self' 'nonce-…'; img-src 'self' data: blob: <USERCONTENT_ORIGIN>;
   media-src 'self' blob: <USERCONTENT_ORIGIN>; frame-src <USERCONTENT_ORIGIN> 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none';
   frame-ancestors 'none'`, plus `nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` (`no-referrer` on
-  `/s/*` and `/api/public/*`). `run_worker_first` is `/*` minus `/_app/*`, `/excalidraw-assets/*` and `/favicon.svg`,
-  so hashed build output and fonts are served by the assets layer without a Worker invocation.
+  `/s/*` and `/api/public/*`). `run_worker_first` is `/*` minus `/_app/*`, `/excalidraw-assets/*`, `/favicon.svg` and `/drawio/*`,
+  so hashed build output, fonts and draw.io are served by the assets layer without a Worker invocation (static asset
+  requests are free; Worker requests are billed). Headers for those come from `web/static/_headers`:
+  `/_app/immutable/*` is `public, max-age=31536000, immutable`.
 - **draw.io (`/drawio/*`)** is a self-hosted third-party webapp that needs inline scripts and `eval`, so it gets its own
-  CSP from the Worker (`server/src/routes/shell.ts`, `DRAWIO_CSP`): `script-src 'self' 'unsafe-inline' 'unsafe-eval'`,
+  CSP (`DRAWIO_CSP` in `shared/src/api.ts`): `script-src 'self' 'unsafe-inline' 'unsafe-eval'`,
   `style-src 'self' 'unsafe-inline'`, `img-src 'self' data: blob:`, `connect-src 'self'`, `font-src 'self' data:`,
   `worker-src 'self' blob:`, `object-src 'none'`, `frame-ancestors 'self'` (only the app, same origin, may frame it).
-  No nonce is injected there. We use a Worker route rather than an assets `_headers` file so that all header policy lives
-  in one tested place; the cost is a Worker invocation per draw.io file.
+  No nonce is injected there. It is sent by the assets layer from `web/static/_headers`, because one draw.io open loads
+  dozens of files and a Worker route cost one billed invocation each; `web/src/lib/app/static-headers.test.ts` checks
+  that the file matches `DRAWIO_CSP`, and the Worker's shell applies the same CSP if a `/drawio/*` request reaches it.
 - **Raw user content** (`/raw/t/<signed>/…` on the user-content host): no cookies, `nosniff`, HTML/SVG/XML with
   `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups allow-modals`, generic files as attachments.

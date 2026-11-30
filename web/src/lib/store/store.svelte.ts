@@ -18,7 +18,7 @@ import {
   type FolderId,
 } from '@folio/shared';
 import { ApiError, errorTitle, onUnauthorized } from './api.ts';
-import type { SignedUrl } from './rawurl.ts';
+import { rawUrls, type SignedUrl } from './rawurl.ts';
 import { clearContentCache, loadBlob, remember, PREFETCH_BYTES, blobs } from './content.ts';
 import { Engine, type Reply } from './engine.ts';
 import * as ep from './endpoints.ts';
@@ -54,6 +54,9 @@ export interface TrashedBatch {
 }
 
 export type Status = 'booting' | 'ready' | 'signed-out';
+
+/** How long the pointer rests on a node before its content is prefetched. */
+export const HOVER_PREFETCH_MS = 150;
 
 class FolioStore extends TreeReader {
   me = $state.raw<User | null>(null);
@@ -179,6 +182,7 @@ class FolioStore extends TreeReader {
   async #reset() {
     this.#engine.clear();
     clearContentCache();
+    rawUrls.clear();
     this.me = null;
     this.limits = null;
     await clearCache();
@@ -448,6 +452,16 @@ class FolioStore extends TreeReader {
     });
   }
 
+  #hoverTimer: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * Prefetch once the pointer rests on a node (`HOVER_PREFETCH_MS`), so sweeping across the canvas fetches nothing.
+   * `item` null: the pointer left.
+   */
+  hover(item: Item | null) {
+    clearTimeout(this.#hoverTimer);
+    if (item) this.#hoverTimer = setTimeout(() => this.prefetch(item), HOVER_PREFETCH_MS);
+  }
+
   /** Warm the cache for a small file when its node is hovered or focused. */
   prefetch(item: Item) {
     if (item.type !== 'file' || !item.hash || item.size > PREFETCH_BYTES || blobs.has(item.hash))
@@ -456,9 +470,13 @@ class FolioStore extends TreeReader {
     loadBlob({ base: `/api/files/${item.id}` }, item.id, item.hash).catch(() => {});
   }
 
-  async rawUrl(fileId: Id): Promise<SignedUrl> {
+  /** A signed URL for the file's current content: reused while it has a few minutes left, unless `fresh`. */
+  async rawUrl(fileId: Id, fresh = false): Promise<SignedUrl> {
     await this.whenIdle();
-    return ep.rawUrl(`/api/files/${fileId}`);
+    const base = `/api/files/${fileId}`;
+    const hash = this.file(fileId)?.hash;
+    if (!hash) return ep.rawUrl(base);
+    return rawUrls.get(`${base}@${hash}`, () => ep.rawUrl(base), fresh);
   }
 
   // ---- shares (not optimistic: the token comes from the server) ----------------------------

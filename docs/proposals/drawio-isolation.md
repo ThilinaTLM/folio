@@ -5,7 +5,7 @@
 ## Problem
 
 The self-hosted draw.io webapp is served from the app origin under `/drawio/*` with a CSP that allows
-`'unsafe-inline' 'unsafe-eval'` (`DRAWIO_CSP` in `server/src/routes/shell.ts`). `DrawioEditor.svelte` frames it
+`'unsafe-inline' 'unsafe-eval'` (`DRAWIO_CSP` in `shared/src/api.ts`, sent from `web/static/_headers`). `DrawioEditor.svelte` frames it
 without a `sandbox` attribute. Any script that runs inside draw.io, for example through a parser bug triggered by a
 crafted `.drawio` file, has the app's origin: it can call `/api/*` with the session cookie and set `X-Folio-Client`.
 That is full account access. It breaks principle 2 in [architecture](../architecture/README.md) and is recorded as
@@ -15,7 +15,9 @@ debt in [security.md](../architecture/security.md).
 
 - draw.io talks to the app through the embed protocol (`postMessage`), so it does not need same-origin access.
 - User-content serving already has an isolated origin (`USERCONTENT_ORIGIN`) with signed paths.
-- `DRAWIO_CSP` sets `frame-ancestors 'self'`, and the comment claims draw.io "shares nothing but the origin".
+- `DRAWIO_CSP` sets `frame-ancestors 'self'`.
+- `/drawio/*` skips the Worker (static assets, `wrangler.jsonc`), so it already answers on the user-content host too;
+  option 1 would need a host-specific `_headers` rule or a Worker route there, and the app-host copy removed.
 
 ## Options
 

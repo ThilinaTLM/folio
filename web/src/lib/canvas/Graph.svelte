@@ -698,7 +698,8 @@
                   aria-pressed={n.role === 'child' ? isSel(n.item.id) : undefined}
                   onclick={(e) => activate(n, e)}
                   onfocus={() => ((cursor = n.item.id), store.prefetch(n.item))}
-                  onmouseenter={() => store.prefetch(n.item)}
+                  onmouseenter={() => store.hover(n.item)}
+                  onmouseleave={() => store.hover(null)}
                 >
                   <span class="tile" data-shape={n.item.type}>
                     <ItemIcon item={n.item} size={iconSize} />

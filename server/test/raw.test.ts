@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { signRaw } from '../src/services/rawurl.ts';
+import {
+  RAW_URL_STEP_SECONDS,
+  RAW_URL_TTL_SECONDS,
+  rawExpiry,
+  signRaw,
+} from '../src/services/rawurl.ts';
 import { APP, Client, E, USERCONTENT, newMember, rawFetch, rootOf } from './helpers.ts';
 
 const rawGet = (url: string, init: RequestInit = {}) => rawFetch(url, init);
@@ -65,6 +70,35 @@ describe('signed raw', () => {
     expect(part.status).toBe(206);
     expect(await part.text()).toBe('234');
     expect(part.headers.get('content-range')).toBe('bytes 2-4/10');
+  });
+
+  it('expiries are rounded up to a step: TTL to TTL + step from now', () => {
+    const now = Date.UTC(2026, 0, 1, 0, 0, 1); // just past a step boundary
+    const exp = rawExpiry(now);
+    expect(exp % RAW_URL_STEP_SECONDS).toBe(0);
+    const life = exp - Math.floor(now / 1000);
+    expect(life).toBeGreaterThanOrEqual(RAW_URL_TTL_SECONDS);
+    expect(life).toBeLessThan(RAW_URL_TTL_SECONDS + RAW_URL_STEP_SECONDS);
+    expect(rawExpiry(now + 60_000)).toBe(exp); // the same URL for a while
+  });
+
+  it('mints the same URL for the same content, cacheable by the browser until it expires', async () => {
+    const { client, me } = await newMember();
+    const f = await client.file(rootOf(me), 'c.png', new Uint8Array([1, 2, 3]));
+    const a = (await client.post(`/api/files/${f.id}/raw-url`)).json;
+    const b = (await client.post(`/api/files/${f.id}/raw-url`)).json;
+    // two mints a moment apart share the step (a step boundary in between is the rare exception)
+    if (a.expires_at === b.expires_at) expect(b.url).toBe(a.url);
+    const res = await rawGet(a.url);
+    const cc = res.headers.get('cache-control')!;
+    const maxAge = Number(/max-age=(\d+)/.exec(cc)![1]);
+    expect(cc).toMatch(/^private, max-age=\d+, immutable$/);
+    const left = (new Date(a.expires_at).getTime() - Date.now()) / 1000;
+    expect(maxAge).toBeLessThanOrEqual(Math.ceil(left));
+    expect(maxAge).toBeGreaterThan(left - 5);
+    // a new content hash is a new URL
+    await client.put(`/api/files/${f.id}/content`, new Uint8Array([4]));
+    expect((await client.post(`/api/files/${f.id}/raw-url`)).json.url).not.toBe(a.url);
   });
 
   it('rejects expired, tampered, forged and stale signatures', async () => {

@@ -1,5 +1,5 @@
-/** Serves the SPA from ASSETS with a per-response CSP nonce, and gives /drawio/* its own CSP. */
-import { CSP_NONCE_PLACEHOLDER } from '@folio/shared';
+/** Serves the SPA from ASSETS with a per-response CSP nonce. */
+import { CSP_NONCE_PLACEHOLDER, DRAWIO_CSP } from '@folio/shared';
 import type { Context } from 'hono';
 import type { AppEnv } from '../env.ts';
 import { b64urlEncode, randomBytes } from '../lib/util.ts';
@@ -20,22 +20,6 @@ export function appCsp(nonce: string, usercontentOrigin: string): string {
   ].join('; ');
 }
 
-/**
- * The self-hosted draw.io webapp needs inline scripts and eval, so it gets a looser CSP than the app. It is
- * framed by the app (same origin) only, gets no nonce, and shares nothing but the origin with the SPA.
- */
-export const DRAWIO_CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "connect-src 'self'",
-  "font-src 'self' data:",
-  "worker-src 'self' blob:",
-  "object-src 'none'",
-  "frame-ancestors 'self'",
-].join('; ');
-
 const wantsHtml = (req: Request) => (req.headers.get('accept') ?? '').includes('text/html');
 
 export async function shell(c: Context<AppEnv>): Promise<Response> {
@@ -44,6 +28,8 @@ export async function shell(c: Context<AppEnv>): Promise<Response> {
     return c.json({ error: { code: 'not_found', message: 'Not found' } }, 404);
   const url = new URL(req.url);
 
+  // Production serves /drawio/* straight from assets (wrangler.jsonc excludes it from run_worker_first) with this CSP
+  // from web/static/_headers; this branch keeps the same policy if a request reaches the Worker anyway.
   if (url.pathname.startsWith('/drawio/')) {
     const res = await c.env.ASSETS.fetch(req);
     const out = new Response(res.body, res);
