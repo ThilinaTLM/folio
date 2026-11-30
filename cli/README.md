@@ -1,7 +1,8 @@
-# folio CLI (`@folio/cli`)
+# folio CLI
 
 A command line client for Folio, for people and AI agents with a shell. Design: [docs/architecture/cli.md](../docs/architecture/cli.md).
-It imports `@folio/shared` only, never `server/` or `web/`, and parses arguments with `node:util`.
+It is a small static Rust binary (about 2 MB) and is not part of the pnpm workspace. It never imports `server/` or `web/`: the API
+contract comes from [`contract.json`](contract.json), generated from `shared/`.
 
 ## Install
 
@@ -13,7 +14,7 @@ The script downloads the archive for your platform from the latest `cli-v*` rele
 On Windows, download `folio-windows-x64.zip` from the releases page. `folio update` replaces the binary with the latest release.
 `folio --version` prints the version and git SHA.
 
-From a checkout: `pnpm --filter @folio/cli build && node cli/dist/folio.mjs --help`.
+From a checkout (needs a Rust toolchain): `cd cli && cargo build --release`, then run `target/release/folio --help`.
 
 ## Log in
 
@@ -67,18 +68,27 @@ Share tokens are never stored and only their `fols_xxxx…` prefix appears in ou
 ## Development
 
 ```sh
-pnpm --filter @folio/cli check
-pnpm --filter @folio/cli test [path]
-pnpm --filter @folio/cli build        # dist/folio.mjs (Node) and dist/folio.cjs (SEA entry)
-pnpm --filter @folio/cli build:sea    # dist/sea/folio[.exe], a standalone binary
+cd cli
+cargo build --release                 # target/release/folio
+cargo run -- ls /                     # debug build; arguments after `--` go to folio
+cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-`scripts/build.mjs` replaces `src/bundled.ts` with the contents of `skill-data/` and injects the version, git SHA and repo slug (from `git remote get-url origin`).
-`build:sea` uses `node --build-sea` when the running Node has it, else `--experimental-sea-config` plus `postject`.
+- `src/` is a library (`lib.rs`, used by the tests) plus a thin `main.rs`. Commands live in `src/commands/`.
+- `build.rs` embeds `skill-data/**` (found at build time), the `constants` of `contract.json`, the version and the git SHA.
+  `FOLIO_CLI_VERSION` overrides the Cargo version (the release workflow sets it from the tag). The repo that `folio update` asks for
+  comes from `git remote get-url origin` (override at run time with `--repo` or `FOLIO_CLI_REPO`).
+- `tests/flows.rs` runs the commands against an in-process fake Folio (`tests/common`); `tests/unit.rs` covers the helpers and the skill data;
+  `tests/contract.rs` checks every serde type in `src/wire.rs` against the JSON Schemas in `contract.json`.
+- After changing a schema in `shared/` that the CLI uses: `pnpm --filter @folio/shared contract`, then `cargo test` here. A contract change
+  that breaks the CLI fails `contract.rs`. Never edit `contract.json` by hand.
+- Dependencies are kept few: `ureq` with rustls (no OpenSSL, so musl builds are static), `serde`/`serde_json`, `sha2`, `flate2` and `tar`
+  (zip and release archives). Arguments are parsed by hand with the rules of Node's strict `parseArgs`, which the first version used.
 
 ## Release
 
-1. Set `version` in `cli/package.json` (the tag's version wins in CI).
+1. Optionally bump `version` in `cli/Cargo.toml` (the tag's version wins in CI).
 2. Push a tag `cli-v<semver>` (for example `cli-v0.1.0`) from a protected branch.
-3. `.github/workflows/cli-release.yml` builds `linux-x64`, `linux-arm64`, `darwin-arm64`, `darwin-x64` and `windows-x64` on native runners, smoke-tests each binary,
-   and attaches `folio-<platform>.tar.gz` (`.zip` on Windows) plus `SHA256SUMS` to the GitHub release.
+3. `.github/workflows/cli-release.yml` tests and builds on native runners: `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` (static),
+   `aarch64-apple-darwin`, `x86_64-apple-darwin` and `x86_64-pc-windows-msvc`. It smoke-tests each binary (`--version`, `skills list`) and attaches
+   `folio-<platform>.tar.gz` (`.zip` on Windows) plus `SHA256SUMS` to the GitHub release. `cli/install.sh` and `folio update` rely on those names.

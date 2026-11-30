@@ -38,10 +38,10 @@ modules), `web/src/lib/design/showcase/README.md`, `shared/README.md`. User and 
 
 | Package   | Owns                                                                                  | Must not contain                                     |
 | --------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `shared/` | the contract: kinds, limits, name and path rules, IDs, error codes, Zod API schemas   | runtime code for one side; Worker or DOM APIs        |
+| `shared/` | the contract: kinds, limits, name and path rules, IDs, error codes, Zod API schemas, and its export to `cli/contract.json` | runtime code for one side; Worker or DOM APIs        |
 | `server/` | routes, D1 schema and migrations, R2 services, auth, raw serving, cron, SPA shell/CSP | UI concerns; imports from `web/`                     |
 | `web/`    | the SPA: canvas kit, screens, viewers, client cache, design system                    | direct `/api` calls outside `lib/store`; server imports |
-| `cli/`    | the `folio` CLI (an optional second client) and its bundled agent skill               | imports from `server/` or `web/`; npm publishing     |
+| `cli/`    | the `folio` CLI in Rust (an optional second client), its bundled agent skill, `contract.json` (generated) | hand-written copies of shared constants; npm publishing |
 
 ## Principles
 

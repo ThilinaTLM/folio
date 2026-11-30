@@ -9,6 +9,7 @@ dist
 *.log
 .wrangler
 target
+cli/target
 .terraform
 *.tfstate*
 .nerve

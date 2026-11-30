@@ -6,4 +6,5 @@
 - One test file: `pnpm --filter <server|web|@folio/shared> test <path>`, e.g. `pnpm --filter web test src/lib/store/tree.test.ts`. No `--`: with it, Vitest runs every file.
 - Local dev: `cp server/.dev.vars.example server/.dev.vars` once, then `pnpm dev` (Worker 8787, Vite 5173, login `admin@folio.local` / `folio-dev-password`).
 - Define request and response shapes in `shared/src/api.ts` first. `server/` and `web/` import `@folio/shared`, never each other.
+- `cli/` is Rust and outside pnpm: after changing shared schemas run `pnpm --filter @folio/shared contract`; when touching `cli/`, also run `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test` in `cli/`.
 - Never commit `server/.dev.vars` or secrets; production secrets use `wrangler secret put` (`docs/deploy.md`).

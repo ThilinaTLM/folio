@@ -2,7 +2,6 @@ packages:
   - shared
   - web
   - server
-  - cli
 allowBuilds:
   esbuild: true
   workerd: true

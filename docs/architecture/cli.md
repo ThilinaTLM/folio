@@ -1,8 +1,8 @@
 # CLI and agent skill
 
 `folio` is an optional second client for people and AI agents that have a shell. It lets them push, organise and share
-files without a browser. It is downloaded from GitHub releases. The web UI stays the main client and does not
-advertise, serve or set up the CLI. Code: `cli/` (`@folio/cli`); server side: `server/src/lib/apitoken.ts`,
+files without a browser. It is a small static Rust binary, downloaded from GitHub releases. The web UI stays the main client and does not
+advertise, serve or set up the CLI. Code: `cli/` (Rust crate `folio`, not a pnpm package); server side: `server/src/lib/apitoken.ts`,
 `server/src/routes/tokens.ts`, `server/src/lib/sharetoken.ts`; SPA: `web/src/lib/app/pages/settings/Tokens.svelte`.
 User docs: [cli/README.md](../../cli/README.md).
 
@@ -17,15 +17,18 @@ flowchart LR
 
 ## Rules
 
-- **MUST: the CLI imports `@folio/shared` only**, never `server/` or `web/`, and parses every response with the shared
-  Zod schemas. _Why:_ one contract for every client. Zod drops unknown fields, so a newer server works with an older
-  CLI.
+- **MUST: the CLI takes the contract from `cli/contract.json`, generated from `shared/`**
+  (`shared/src/contract.ts`, `pnpm --filter @folio/shared contract`; never edited by hand). It embeds the constants
+  (token prefixes, headers, kinds and extensions, name length, limits, error statuses) and tests its serde types
+  against the JSON Schemas: every field it reads must exist, and every field it requires must be required. A shared
+  test fails when the file is stale. _Why:_ one contract for every client, so a schema change that breaks the CLI
+  fails CI in the same PR. Unknown fields are ignored, so a newer server works with an older CLI.
 - **MUST: API tokens get only allowlisted routes and scopes** ([security.md](security.md)). A new route that the CLI
   needs is added to `tokenAllowed` on purpose, with a test in `server/test/tokens.test.ts`.
 - **MUST: share tokens never leave the CLI in full** except as the link the user asked for (`share`, `push
   --share`). In guest mode they are never written to config and are shown as `fols_xxxx…` in output, `--json` and
   errors (`redactTokens`). _Why:_ agents paste command output into chats and logs.
-- **MUST: the skill ships inside the binary** (`cli/skill-data/`, embedded at build time). Installed agent skills are
+- **MUST: the skill ships inside the binary** (`cli/skill-data/`, embedded by `build.rs`). Installed agent skills are
   short stubs that run `folio skills get folio`. _Why:_ the instructions always match the installed version.
 - **The CLI never deletes permanently.** `rm` and `sync --delete` send items to the trash.
 
@@ -51,24 +54,27 @@ flowchart LR
 - **Skill:** `cli/skill-data/folio/` holds `SKILL.md`, `references/` (Markdown and Mermaid, Excalidraw, draw.io,
   project docs) and `templates/`. `skills list|get [--ref r] [--full]|path|install`. A CLI test checks that every
   template passes the upload validators.
-- **Distribution:** a tag `cli-v<semver>` runs `.github/workflows/cli-release.yml`. It builds Node SEA binaries for
-  linux-x64, linux-arm64, darwin-arm64, darwin-x64 and windows-x64, and attaches them to a GitHub release with
-  `SHA256SUMS`. `cli/install.sh` and `folio update` verify the checksum. There is no npm package.
+- **Distribution:** a tag `cli-v<semver>` runs `.github/workflows/cli-release.yml`. It builds release binaries for
+  linux-x64 and linux-arm64 (static, musl), darwin-arm64, darwin-x64 and windows-x64, and attaches them to a GitHub
+  release with `SHA256SUMS`. `cli/install.sh` and `folio update` verify the checksum. There is no npm package.
 
 ## Decisions
 
 - **CLI and skill rather than an MCP server or WebMCP.** Files go from disk to Folio without passing through the
   agent's context. The CLI works with git, scripts and CI, and the skill loads only when needed. WebMCP needs an open
   tab. An MCP server can be added later on the same tokens and routes if chat apps without a shell become a target.
-- **TypeScript rather than Rust.** It reuses the shared contract and toolchain, and SEA binaries remove the Node
-  requirement. The cost is binary size (about 100 MB uncompressed).
+- **Rust rather than TypeScript.** The first version was TypeScript bundled into a Node SEA binary: it reused
+  `@folio/shared` directly, but the binary was 127 MB for a small HTTP client. Rust gives a few-MB static binary and
+  mature cross-platform builds. The cost is a second language and toolchain, and the contract has to cross languages,
+  which `cli/contract.json` and its tests handle.
 - **Pasted tokens rather than password login or a device flow.** Passwords stay out of terminals and agents, and
   Settings gives one place to see and revoke tokens.
 
 ## Gotchas
 
-- Node 24 has no `--build-sea`, so `cli/scripts/build-sea.mjs` uses `--experimental-sea-config` and `postject` with
-  a CommonJS entry (`dist/folio.cjs`). It switches to `--build-sea` when that flag exists.
+- After changing a schema in `shared/` that the CLI uses, run `pnpm --filter @folio/shared contract`, then
+  `cargo test` in `cli/`.
+- The CLI is not part of `pnpm check`/`pnpm test`; CI runs it in a separate `cli` job (fmt, clippy, test, build).
 - `open` builds the URL from the configured server URL. That matches the app only when the API and the app share an
   origin (as in production; not with the Vite dev server).
 - Share links come from the server's `APP_ORIGIN`, not the CLI's configured URL.
@@ -78,6 +84,7 @@ flowchart LR
 | Area                                    | Risk   | Why                                 | Required care                                            |
 | --------------------------------------- | ------ | ----------------------------------- | -------------------------------------------------------- |
 | Token allowlist and scopes              | High   | account takeover, data exposure     | `server/test/tokens.test.ts`; review every addition       |
-| Share-token redaction, config handling  | Medium | leaked links in agent logs          | `cli/test`; never print or store full guest tokens       |
+| `cli/contract.json`, serde types        | Medium | CLI breaks against the server       | regenerate the contract; `cargo test` contract checks     |
+| Share-token redaction, config handling  | Medium | leaked links in agent logs          | `cli/tests`; never print or store full guest tokens      |
 | Release workflow, `install.sh`, `update` | Medium | users run what we publish           | pinned actions, protected tags, `SHA256SUMS` checked      |
-| Skill content                           | Low    | agents produce broken files         | templates must pass the validators (`cli/test`)          |
+| Skill content                           | Low    | agents produce broken files         | templates must pass the validators (`cli/tests`)         |

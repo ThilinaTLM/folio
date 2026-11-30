@@ -12,3 +12,4 @@ web/src/lib/styles/tokens.css
 skills-lock.json
 server/migrations
 server/.wrangler
+cli/contract.json
