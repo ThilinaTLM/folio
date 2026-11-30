@@ -1,7 +1,7 @@
 <!--
   Generic files: inline preview for images (not SVG), PDF, video, audio and text; a download card otherwise.
   Pure: given the file's facts and a same-origin `url` (later the signed /raw URL). SVG is never inline
-  (security.md). Without `url` (mock, design pages) media use generated placeholders and `text` is shown.
+  (docs/architecture/security.md). Without `url` (mock, design pages) media use generated placeholders and `text` is shown.
   `ondownload` runs when there is no `url` to link to.
 -->
 <script lang="ts">

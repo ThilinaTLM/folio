@@ -9,7 +9,7 @@
  * VALUES with getComputedStyle. Keep every token on ONE line: `--name: value; <description comment>` (comment after the semicolon).
  * Section markers: `@layer primitive|semantic` and `@group Name`.
  *
- * Brand values: only the blocks marked "BRAND: replace" need to change (fonts: fonts.css).
+ * Brand values: only the blocks marked "BRAND: Quiet Paper" need to change (fonts: fonts.css).
  */
 
 /* data-color-scheme (set on <html> by ui-sdk createColorScheme) -> CSS color-scheme */
@@ -59,7 +59,7 @@
 
 /* ===================================================================================
    SEMANTIC LAYER   components use ONLY these.
-   Small on purpose: one way to do each thing. See docs/proposals/design-system.md#token-set
+   Small on purpose: one way to do each thing. See docs/architecture/design-system.md
    =================================================================================== */
 :root,
 [data-color-scheme] {

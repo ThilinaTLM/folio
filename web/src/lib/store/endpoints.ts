@@ -1,4 +1,4 @@
-/** Typed wrappers over the HTTP API (docs/proposals/api.md). Everything here returns client (camelCase) types. */
+/** Typed wrappers over the HTTP API (contract: shared/src/api.ts). Everything here returns client (camelCase) types. */
 import type {
   AdminUsersResponse,
   AdminUserDto,

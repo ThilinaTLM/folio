@@ -89,7 +89,7 @@ export function templateFor(kind: FileKind): string {
 }
 
 /**
- * Content types that may be served inline from the app (security.md): images except SVG, PDF,
+ * Content types that may be served inline from the app (docs/architecture/security.md): images except SVG, PDF,
  * plain text, video. Everything else is `Content-Disposition: attachment` (or sandboxed).
  */
 export function isInlineSafeContentType(contentType: string): boolean {

@@ -1,5 +1,5 @@
 /**
- * D1 schema (docs/proposals/data-model.md, folders.md). Timestamps are ISO-8601 strings.
+ * D1 schema (docs/architecture/data.md). Timestamps are ISO-8601 strings.
  * No foreign keys are declared: deletes are explicit and batched, and the orphan cron cleans up blobs.
  */
 import { sql } from 'drizzle-orm';

@@ -1,5 +1,5 @@
 /**
- * The signed-in user's store: the client cache from docs/proposals/architecture.md.
+ * The signed-in user's store: the client cache from docs/architecture/client-cache.md.
  *
  *   server snapshot (GET /api/tree, ETag = rev)  +  pending ops (FIFO)  =  the view components read
  *

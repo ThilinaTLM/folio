@@ -1,5 +1,5 @@
 <!--
-  HTML in a sandboxed iframe (no allow-same-origin: opaque origin, see file-kinds.md). `src` is the URL to load
+  HTML in a sandboxed iframe (no allow-same-origin: opaque origin, see docs/architecture/security.md). `src` is the URL to load
   (a signed /raw/t/... URL on the user-content host); without it the HTML in `source` is rendered through
   `srcdoc` (the live preview). The page fills its host; Tablet and Mobile show it in a device frame.
   The preview width and the sandbox note are header tools (HeaderTools), not a bar in the body.

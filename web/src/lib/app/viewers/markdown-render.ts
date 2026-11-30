@@ -1,5 +1,5 @@
 /**
- * Markdown -> sanitized HTML (docs/proposals/security.md, Content).
+ * Markdown -> sanitized HTML (docs/architecture/security.md).
  * - GFM through marked, code highlighted by highlight.js (a small language set).
  * - `$x$` / `$$x$$` become placeholders `[data-math]`; ```mermaid blocks become `[data-mermaid]`.
  *   `enhance()` replaces them with KaTeX / Mermaid output, both lazy-loaded and both sanitized again.

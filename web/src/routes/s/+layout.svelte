@@ -1,4 +1,4 @@
-<!-- Public share routes: no app chrome. Tokens must not leak through Referer (security.md). -->
+<!-- Public share routes: no app chrome. Tokens must not leak through Referer (docs/architecture/security.md). -->
 <script lang="ts">
   let { children } = $props();
 </script>

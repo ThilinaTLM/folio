@@ -47,7 +47,7 @@ media). It is idempotent and reads `FOLIO_URL`, `FOLIO_EMAIL` and `FOLIO_PASSWOR
 shared/   TypeScript package @folio/shared: kinds, limits, name/path rules, ids, error codes, Zod API schemas
 server/   Cloudflare Worker: Hono routes, Drizzle schema + D1 migrations, R2 services, tests, wrangler.jsonc
 web/      SvelteKit SPA (Svelte 5, ui-sdk, plain CSS tokens): canvas kit, app screens, client cache
-docs/     architecture, user guide, deploy, and the design proposals (docs/proposals)
+docs/     architecture (decisions and rules), proposals (unbuilt work), user guide, deploy
 ```
 
 ## Scripts
@@ -76,6 +76,6 @@ Run from the repo root.
 
 ## More
 
-- [Architecture](docs/architecture.md) · [User guide](docs/user-guide.md) · [Deploy](docs/deploy.md)
-- [Design proposals](docs/proposals/README.md) (the rationale)
-- [AGENTS.md](AGENTS.md): conventions for the web UI (ui-sdk, tokens, canvas kit)
+- [Docs index](docs/README.md) · [Architecture](docs/architecture/README.md) · [User guide](docs/user-guide.md) ·
+  [Deploy](docs/deploy.md)
+- Agent notes: [AGENTS.md](AGENTS.md), [server/AGENTS.md](server/AGENTS.md), [web/AGENTS.md](web/AGENTS.md)

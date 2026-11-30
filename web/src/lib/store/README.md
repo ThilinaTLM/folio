@@ -1,6 +1,6 @@
 # Client cache (`lib/store`)
 
-Implements docs/proposals/architecture.md "Client cache and optimistic writes".
+Implements docs/architecture/client-cache.md (rules and rationale).
 
 ```
 api.ts          fetch/XHR client: X-Folio-Client + cookies, error envelope -> ApiError, 401 -> clear + /login
@@ -21,4 +21,4 @@ endpoints.ts    typed wrappers for the non-optimistic calls
 - **Revisions:** a reply with `Folio-Tree-Rev` = known + 1 merges its entity and advances; any gap keeps the entity but refetches.
 - **Local checks** (name clash, cycle, kind on rename, size limit) refuse with the server's codes (`ApiError.local`).
 - **Copy** shows descendants under temporary ids (`<newId>:<srcId>`) until the reply carries the real ones.
-- Tests: `tree.test.ts`, `engine.test.ts` (`pnpm --filter web test`).
+- Tests: `tree.test.ts`, `engine.test.ts`, `rawurl.test.ts` (`pnpm --filter web test`).

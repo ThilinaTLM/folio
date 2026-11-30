@@ -1,4 +1,4 @@
-/** HTML bundles: assets by content hash, manifest commit, server-side unzip (docs/proposals/file-kinds.md#html). */
+/** HTML bundles: assets by content hash, manifest commit, server-side unzip (docs/architecture/data.md). */
 import {
   BUNDLE_CONTENT_TYPE,
   BundleManifestSchema,

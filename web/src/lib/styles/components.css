@@ -2,7 +2,7 @@
  * Component styles: ui-sdk parts and our wrappers, keyed by [data-slot] and state attributes.
  * Rules: semantic tokens only (--color-*, --radius-*, --shadow-*, ...), never
  * --gray-* / --accent-*. Variants are plain attributes (data-variant, data-size, data-tone).
- * Look and feel contract: docs/proposals/design-system.md#look-and-feel
+ * Look and feel contract: docs/architecture/design-system.md
  *   flat · hairlines, not shadows · tone for state · concentric radii · one quiet accent.
  */
 @layer components {

@@ -1,6 +1,6 @@
 # Deploying Folio
 
-Wrangler owns local dev, migrations and deploys ([proposals/infrastructure.md](proposals/infrastructure.md)). Everything
+Wrangler owns local dev, migrations and deploys ([architecture/development.md](architecture/development.md)). Everything
 is configured in `server/wrangler.jsonc`.
 
 ## One-time setup

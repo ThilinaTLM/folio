@@ -1,7 +1,7 @@
 /**
  * The canvas design language: content fills the window, controls float in islands, everything that isn't the
  * folder graph pops up as a sheet. Import from here: `import { Island, Pod, Tool } from '#lib/canvas/index.ts'`.
- * Guide: docs/proposals/canvas.md · gallery: /design/canvas.
+ * Guide: docs/architecture/canvas.md · gallery: /design/canvas.
  */
 // Placement
 export { default as Stage } from './Stage.svelte';

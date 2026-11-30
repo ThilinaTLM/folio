@@ -1,6 +1,6 @@
 <!--
   FileIcon: a sheet of paper with a folded corner, tinted with the kind color and drawn in it, plus a line glyph.
-  Flat: one tint, one line color, no shading. 24×24 grid. See docs/proposals/design-system.md#file-and-folder-icons.
+  Flat: one tint, one line color, no shading. 24×24 grid. See docs/architecture/design-system.md.
 -->
 <script lang="ts" module>
   import type { FileKind } from '#lib/kinds.ts';

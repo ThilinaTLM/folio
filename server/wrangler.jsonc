@@ -1,4 +1,4 @@
-// Single config for `wrangler dev` and `wrangler deploy` (docs/proposals/infrastructure.md).
+// Single config for `wrangler dev` and `wrangler deploy` (docs/architecture/development.md).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "folio",

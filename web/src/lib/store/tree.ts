@@ -1,5 +1,5 @@
 /**
- * The pure core of the client cache (docs/proposals/architecture.md): the tree model, the pending ops, how
+ * The pure core of the client cache (docs/architecture/client-cache.md): the tree model, the pending ops, how
  * an op changes the tree (`applyOps`), the local checks that mirror the server's rules (`checkOp`), and how a
  * server reply is merged into the snapshot (`mergeEffect`). No Svelte, no network: unit tested in tree.test.ts.
  *

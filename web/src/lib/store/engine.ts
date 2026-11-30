@@ -1,6 +1,6 @@
 /**
  * The write queue and snapshot logic of the client cache, without Svelte or the network (those are injected),
- * so it can be unit tested. See docs/proposals/architecture.md "Client cache and optimistic writes".
+ * so it can be unit tested. See docs/architecture/client-cache.md.
  *
  *  - `snapshot`: the server's tree at a revision. Replaced by a revalidation, merged into by confirmed writes.
  *  - `entries`: the FIFO queue. Ops are optimistic (they show in the view at once); tasks (content saves, shares)

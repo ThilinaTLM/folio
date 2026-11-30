@@ -10,7 +10,7 @@ export interface KindInfo {
   description: string;
 }
 
-/** File kinds from docs/proposals/0001-folio.md §4. */
+/** File kinds (the contract is `shared/src/kinds.ts`; docs/architecture/data.md). */
 export const kinds: KindInfo[] = [
   {
     kind: 'markdown',

@@ -43,7 +43,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # build → migrate → deploy (docs/proposals/infrastructure.md)
+      # build → migrate → deploy (docs/architecture/development.md)
       - run: pnpm --filter web build
       - run: pnpm migrate:remote
       - run: pnpm --filter server deploy

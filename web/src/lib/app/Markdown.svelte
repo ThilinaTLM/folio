@@ -1,6 +1,6 @@
 <!--
   Renders Markdown: GFM, highlighted code, KaTeX (`trust: false`) and Mermaid (`securityLevel: 'strict'`),
-  both lazy-loaded; every HTML string is sanitized with DOMPurify after rendering (security.md).
+  both lazy-loaded; every HTML string is sanitized with DOMPurify after rendering (docs/architecture/security.md).
   Styled by `.prose` in components.css plus the token-driven rules below.
 -->
 <script lang="ts">

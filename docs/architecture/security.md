@@ -1,0 +1,78 @@
+# Security
+
+Auth, sharing, user content and limits. Code: `server/src/index.ts` (CSRF, headers), `server/src/lib/session.ts`,
+`server/src/lib/ratelimit.ts`, `server/src/routes/{auth,shares,public,raw,shell}.ts`, `server/src/services/rawurl.ts`.
+Secrets and one-time setup: [deploy guide](../deploy.md).
+
+## Rules
+
+- **MUST: user content is never served from the app origin.** HTML, SVG and bundles are served only from
+  `USERCONTENT_ORIGIN` under signed paths `/raw/t/<signed>/…`, with
+  `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups allow-modals` and **no**
+  `allow-same-origin`. The raw route reads and sets no cookies. _Why:_ uploaded pages run scripts; with an opaque
+  origin on a separate host, even a sandbox escape cannot reach the session or `/api`.
+- **MUST: raw URLs are capabilities, not cookie-authenticated.** The signature covers the file, content hash and
+  expiry (600 s, `RAW_URL_TTL_SECONDS`), signed with `RAW_URL_SECRET`. _Why:_ a sandboxed iframe has an opaque origin,
+  so the browser does not send `SameSite=Lax` cookies when bundle subresources load. Relative links in a bundle work
+  because the signature is part of the path prefix.
+- **MUST: inline serving uses a safe list.** Everything else is `Content-Disposition: attachment`, every response
+  sets `X-Content-Type-Options: nosniff`, and SVG is never inline on the app origin (it can carry script)
+  (`isInlineSafeContentType` in `shared/src/kinds.ts`).
+- **MUST: the app runs under a strict, nonce-only CSP** (`appCsp` in `server/src/routes/shell.ts`):
+  `style-src`/`script-src` take a per-response nonce, `frame-ancestors 'none'`, and fonts and assets are same-origin.
+  Libraries that style inline (KaTeX, Mermaid, CodeMirror) go through CSSOM or nonced `<style>` (`web/src/lib/app/csp.ts`,
+  tested in `csp.test.ts`). _Why:_ rendered Markdown and HTML previews show untrusted content in the app.
+- **MUST: secrets and tokens are stored only as hashes** (share tokens `fols_…` and invite tokens: SHA-256), and are
+  shown once.
+- **MUST: rendered Markdown is sanitized** (DOMPurify after rendering), Mermaid runs with `securityLevel: 'strict'`,
+  and KaTeX with `trust: false` (`web/src/lib/app/viewers/markdown-render.ts`).
+- **CSRF:** non-GET `/api/*` requests need `Origin === APP_ORIGIN` or an `X-Folio-Client` header, which cross-site
+  forms cannot send. `/api/public/*` is exempt, because the share token in the URL is the credential.
+- **Size limits are enforced by the server.** The body is read into memory with the limit applied twice: on
+  `Content-Length` before reading, and on the bytes actually received, so a missing or false length cannot get past
+  it (`readBody` in `server/src/lib/http.ts`). Unzip checks
+  each entry's size and the running total (zip-bomb guard). The SPA checks first using `GET /api/me`, but the server
+  is the authority. The limits are Worker vars: `MAX_FILE_BYTES` (25 MiB), `MAX_BUNDLE_BYTES` (100 MiB, also the
+  folder zip download cap), `MAX_ZIP_UPLOAD_BYTES` (20 MiB).
+
+## Design
+
+- **Accounts** are invite-only. An admin creates a one-time invite link. On an empty `users` table, the first login
+  with `BOOTSTRAP_ADMIN_EMAIL`/`BOOTSTRAP_ADMIN_PASSWORD` creates the admin. The last admin cannot be demoted or
+  removed (`409 last_admin`).
+- **Passwords:** PBKDF2-SHA256, 100k iterations, which is the most Workers allow.
+- **Sessions:** an HMAC-signed, HttpOnly, `SameSite=Lax` cookie (`folio_session`) that lasts 30 days. `Secure`
+  follows `APP_ORIGIN`. The payload carries a password fingerprint, so changing the password ends other sessions.
+  Rotating `SESSION_SECRET` signs everyone out.
+- **Rate limits** use the `RATE_LIMITER` binding (20 per 60 s). Login and invites are keyed by client IP, and password
+  change by user ID. The limiter fails open.
+- **Shares** are a `view` or `edit` link on a file or folder, with an optional expiry. A folder share covers
+  everything under it, including items added later. Expired, revoked, trashed and out-of-subtree targets all answer
+  404, never 403, so nothing leaks about existence. Share pages send `Referrer-Policy: no-referrer`.
+- **Edit shares** can save content and create files and folders inside the share. A guest delete goes to the
+  **owner's** trash, and guests cannot move items out, rename the shared root, change shares or purge. Edits record
+  `updated_by_share_id`.
+- **draw.io** is self-hosted under `/drawio/*` with its own looser CSP (`DRAWIO_CSP`), because the webapp needs
+  inline scripts and `eval`.
+
+> **Known debt:** draw.io runs on the **app origin** with `'unsafe-inline' 'unsafe-eval'`, in an iframe without a
+> `sandbox` attribute, so a script injected through a crafted `.drawio` file could call `/api` as the signed-in user.
+> The code comment on `DRAWIO_CSP` ("shares nothing but the origin") understates this. Do not frame other third-party
+> apps this way. Fix: [proposal](../proposals/drawio-isolation.md).
+
+## Gotchas
+
+- `DEV_SKIP_HOST_CHECK` turns off the user-content host check, because `wrangler dev` rewrites `Host`. It is an
+  ordinary var: it must stay out of `wrangler.jsonc` and production.
+- Requests without `cf-connecting-ip` share one rate-limit bucket (`'local'`).
+- Rotating `RAW_URL_SECRET` only breaks raw links that are already open.
+
+## Change risk
+
+| Area                                             | Risk | Why                       | Required care                                                     |
+| ------------------------------------------------ | ---- | ------------------------- | ----------------------------------------------------------------- |
+| Raw serving, sandbox CSP, user-content origin    | High | account takeover via XSS  | `server/test/raw.test.ts`; never add `allow-same-origin`           |
+| App CSP, nonce injection                         | High | XSS, or a blank app       | `server/test/shell.test.ts`, `web/src/lib/app/csp.test.ts`         |
+| Sessions, CSRF, password hashing                 | High | auth bypass, mass logout  | `server/test/auth.test.ts`; a hash format change needs migration  |
+| Share permissions and 404 semantics              | High | data exposure             | `server/test/shares.test.ts`                                       |
+| Rate limits, size limits                         | Medium | abuse, cost             | keep server checks authoritative                                  |

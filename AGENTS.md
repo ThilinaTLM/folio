@@ -1,29 +1,17 @@
-# Folio — agent notes
+# Folio: agent notes
 
-## ui-sdk (web/)
+- Read `docs/architecture/README.md` (principles, change risk) and `docs/architecture/glossary.md` before design changes, then the page for the area you touch.
+- Take extra care with the high-risk areas: D1 schema and migrations, user-content isolation (raw serving, CSP, sandbox), and `server/wrangler.jsonc`.
+- Put new ideas and unbuilt work in `docs/proposals/`. After implementing a proposal, decommission it into architecture.
+- Update affected architecture pages in the same change when behaviour or rules change.
 
-The web UI uses [ui-sdk](https://ui-sdk.dev) (`@ui-sdk/svelte` + `@ui-sdk/core`, unstyled headless components).
+## Commands
 
-Before using ui-sdk, follow the ui-sdk skill if it's installed (`.agents/skills/ui-sdk`), and read
-`web/node_modules/@ui-sdk/svelte/docs/llms.txt`. To build a new component, also search
-`web/node_modules/@ui-sdk/svelte/docs/core.md` by heading, and read `rendering.md` next to it.
+- Before calling work done, run `pnpm lint && pnpm check && pnpm test` from the root. CI also runs `pnpm build`. Fix formatting with `pnpm format`.
+- To run one test file: `pnpm --filter server test test/cron.test.ts`, `pnpm --filter web test src/lib/store/tree.test.ts`, `pnpm --filter @folio/shared test src/ids.test.ts`. Pass the path without `--`; with `--`, Vitest runs every file.
+- For local dev, run `cp server/.dev.vars.example server/.dev.vars` once, then `pnpm dev`. The Worker runs on 8787 and Vite on 5173, and the dev login is `admin@folio.local` / `folio-dev-password`.
 
-## The canvas (web/src/lib/canvas)
+## Conventions
 
-The app has no sidebar or top bar: the folder graph fills the window, everything else opens in floating windows over it
-(a small window manager, `lib/canvas/wm.svelte.ts`), and controls are icon-only `Tool`s in `Island`s that exist only
-while they apply. Build screens from the kit in `#lib/canvas/index.ts`; rules in `docs/proposals/canvas.md`, gallery at
-`/design/canvas`. Every screen and state is live on `/design/screens` (the real app in frames, on fixture data): when
-you add a screen, an island, a menu or a popup, add a scene to `lib/design/screens.ts` (see `lib/design/showcase/`). A new page is a component in `lib/app/pages/` that renders `<Sheet title=…>` (the window chrome) plus a
-case in `lib/canvas/views.ts`; every URL lands on `routes/(app)/[...rest]` and the layout opens its window.
-
-Action labels (menus, tools, buttons) never end in an ellipsis: "Move to", not "Move to…". An ellipsis is only
-for progress ("Saving…") and truncated text.
-
-## Styling rules
-
-- Plain CSS driven by design tokens in `web/src/lib/styles/tokens.css`. No Tailwind, no shadcn.
-- Components may only use **semantic** tokens (`--color-*`, `--space-*`, ...), never the primitive palette (`--gray-*`, `--accent-*`, ...).
-- ui-sdk parts are styled by `[data-slot]` and state attributes in `web/src/lib/styles/components.css`.
-- Brand values live only in the `BRAND: replace` blocks of `tokens.css` and `fonts.css`.
-- Fonts are self-hosted via `@fontsource*` (CSP forbids third-party font CDNs).
+- Define request and response shapes in `shared/src/api.ts` first; `server/` and `web/` both import `@folio/shared` and never each other.
+- Never commit `server/.dev.vars` or secrets. Production secrets go through `wrangler secret put` (`docs/deploy.md`).

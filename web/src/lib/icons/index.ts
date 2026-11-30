@@ -2,7 +2,7 @@
  * Folio's UI glyphs (Quiet Paper): one line set on a 24 × 24 grid, in the same voice as the file and folder
  * icons. Render them with `<Icon icon={Trash} />` (#lib/components).
  *
- * Drawing rules (see docs/proposals/design-system.md#ui-icons):
+ * Drawing rules (see docs/architecture/design-system.md):
  * - One line weight, 1.5 (set by Icon), round caps and joins. No fills, no tints: the line is the icon.
  * - Keep a 3 px margin (live area 4–20), corners at radius 2 on boxes, as few strokes as the meaning needs.
  * - `class="s"` (solid) only for things too small to stroke: dots, eyes, the ends of an ellipsis.

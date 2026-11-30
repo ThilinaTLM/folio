@@ -1,5 +1,5 @@
 /**
- * Wire contract (docs/proposals/api.md, folders.md). JSON, snake_case, ISO-8601 timestamps.
+ * Wire contract (docs/architecture/data.md). JSON, snake_case, ISO-8601 timestamps.
  * DB columns that may be empty are `nullable` (always present); optional request fields are `optional`.
  */
 import { z } from 'zod';

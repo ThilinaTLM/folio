@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Downloads the pinned jgraph/drawio release (only `src/main/webapp`) into `static/drawio/`, which is
- * gitignored and served same-origin at `/drawio/` (docs/proposals/infrastructure.md). Idempotent: when
+ * gitignored and served same-origin at `/drawio/` (docs/architecture/development.md). Idempotent: when
  * `static/drawio/.version` already holds the pinned version, nothing is downloaded.
  *
  *   node scripts/fetch-drawio-assets.mjs            # fetch if missing or another version

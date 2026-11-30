@@ -1,7 +1,7 @@
 <!--
   FolderIcon: a flat folder. A tabbed back panel, a straight front pocket, and (when the folder has items) a
   sheet peeking out. Two tints of the folder color, outlined in it; no shading. 24×24 grid.
-  See docs/proposals/design-system.md#file-and-folder-icons.
+  See docs/architecture/design-system.md.
 -->
 <script lang="ts">
   import type { FolderColor } from '#lib/folderColors.ts';
