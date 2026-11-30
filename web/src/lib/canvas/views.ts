@@ -50,7 +50,7 @@ const pages: Record<string, Page> = {
   },
   '/admin': { title: 'Admin', icon: ShieldCheck, size: 'list', component: Admin },
 };
-const sections = ['profile', 'password', 'appearance'];
+const sections = ['profile', 'password', 'tokens', 'appearance'];
 
 /** Resolves an app URL (`/files/a/b.md?edit`, `/settings/tokens`). `null` for URLs outside the app. */
 export function resolveView(

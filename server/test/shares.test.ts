@@ -22,7 +22,7 @@ const share = async (c: Client, target: string, permission = 'view', extra: obje
 };
 
 describe('shares API', () => {
-  it('create returns the token once; only a hash is stored; tree carries markers; reuse', async () => {
+  it('create returns the token; the row holds a hash and ciphertext; tree carries markers; reuse', async () => {
     const { owner, shared } = await setup();
     const c = owner.client;
     const before = (await c.tree()).rev;
@@ -35,11 +35,12 @@ describe('shares API', () => {
     expect(r.json.token).toMatch(/^fols_[A-Za-z0-9_-]{43}$/);
     expect(r.json.reused).toBe(false);
     expect(rev(r)).toBe(before + 1);
-    expect(JSON.stringify(r.json.share)).not.toContain(r.json.token);
+    expect(r.json.share.url).toBe(`http://localhost:5173/s/${r.json.token}`);
     const row = await E.DB.prepare('SELECT * FROM shares WHERE id = ?')
       .bind(r.json.share.id)
       .first<any>();
     expect(row.token_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(row.token_enc).toMatch(/^v1\.[\w-]+\.[\w-]+$/);
     expect(JSON.stringify(row)).not.toContain(r.json.token);
     expect(r.json.token.startsWith(row.token_prefix)).toBe(true);
     const t = await c.tree();
@@ -52,7 +53,8 @@ describe('shares API', () => {
       reuse: true,
     });
     expect(again.status).toBe(200);
-    expect(again.json).toMatchObject({ reused: true, token: null });
+    expect(again.json).toMatchObject({ reused: true, token: r.json.token });
+    expect(again.json.share.url).toBe(r.json.share.url);
     expect(again.json.share.id).toBe(r.json.share.id);
     const other = await c.post('/api/shares', {
       target_id: shared.id,
@@ -307,5 +309,58 @@ describe('public endpoints', () => {
       (x: any) => x.item.id === sub.id,
     ).batch_id;
     expect((await c.post(`/api/trash/${batch}/restore`)).status).toBe(200);
+  });
+});
+
+describe('showing share links again', () => {
+  it('lists urls for the owner only; never in the tree or public responses', async () => {
+    const { owner, shared, inside } = await setup();
+    const c = owner.client;
+    const s = await share(c, shared.id);
+    const list = (await c.get('/api/shares')).json.shares;
+    expect(list[0].url).toBe(`http://localhost:5173/s/${s.token}`);
+    expect(JSON.stringify(await c.tree())).not.toContain(s.token!);
+    const p = await pub.get(`/api/public/${s.token}`);
+    expect(JSON.stringify(p.json)).not.toContain('url');
+    const f = await share(c, inside.id, 'edit');
+    expect(JSON.stringify((await pub.get(`/api/public/${f.token}`)).json)).not.toContain(f.token!);
+  });
+
+  it('old rows and a rotated or missing key give url null, but links still work', async () => {
+    const { owner, shared } = await setup();
+    const c = owner.client;
+    const s = await share(c, shared.id);
+    c.env = { SHARE_TOKEN_KEY: 'rotated' };
+    expect((await c.get('/api/shares')).json.shares[0].url).toBeNull();
+    const reuse = await c.post('/api/shares', { target_id: shared.id, reuse: true });
+    expect(reuse.json).toMatchObject({ reused: true, token: null });
+    c.env = { SHARE_TOKEN_KEY: undefined };
+    expect((await c.get('/api/shares')).json.shares[0].url).toBeNull();
+    const fresh = await share(c, shared.id, 'edit');
+    expect(fresh.token).toMatch(/^fols_/);
+    const row = await E.DB.prepare('SELECT token_enc FROM shares WHERE id = ?')
+      .bind(fresh.share.id)
+      .first<any>();
+    expect(row.token_enc).toBeNull();
+    c.env = undefined;
+    await E.DB.prepare('UPDATE shares SET token_enc = NULL WHERE id = ?').bind(s.share.id).run();
+    const listed = (await c.get('/api/shares')).json.shares as { id: string; url: string | null }[];
+    expect(listed.find((x) => x.id === s.share.id)!.url).toBeNull();
+    expect((await pub.get(`/api/public/${s.token}`)).status).toBe(200);
+    expect((await pub.get(`/api/public/${fresh.token}`)).status).toBe(200);
+  });
+
+  it('a ciphertext moved to another row does not decrypt', async () => {
+    const { owner, shared, inside } = await setup();
+    const c = owner.client;
+    const a = await share(c, shared.id);
+    const b = await share(c, inside.id);
+    await E.DB.prepare(
+      'UPDATE shares SET token_enc = (SELECT token_enc FROM shares WHERE id = ?) WHERE id = ?',
+    )
+      .bind(a.share.id, b.share.id)
+      .run();
+    const listed = (await c.get('/api/shares')).json.shares as { id: string; url: string | null }[];
+    expect(listed.find((x) => x.id === b.share.id)!.url).toBeNull();
   });
 });

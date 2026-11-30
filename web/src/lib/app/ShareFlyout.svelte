@@ -44,8 +44,10 @@
   /** The link just created: the only time its token is available. */
   let fresh = $state<{ id: string; url: string } | null>(null);
   let copied = $state(false);
-  /** `reuse` found a link that already matches: the token cannot be shown again. */
+  /** `reuse` found a link that already matches but its address can't be recovered (made before links were stored). */
   let existing = $state<Share | null>(null);
+  /** The fresh link was an existing one found again. */
+  let found = $state(false);
 
   const target = $derived(ui.shareTarget);
   const shares = $derived(list ?? []);
@@ -89,6 +91,7 @@
       fresh = null;
       copied = false;
       existing = null;
+      found = false;
       list = null;
       ask = null;
       untrack(() => void refresh());
@@ -121,6 +124,7 @@
         fresh = null;
       } else {
         existing = null;
+        found = res.reused;
         const url = shareUrl(res.token);
         fresh = { id: res.share.id, url };
         label = '';
@@ -133,6 +137,37 @@
       });
     } finally {
       busy = false;
+    }
+  }
+
+  /** Revoke a link whose address can't be shown and make an equal one. */
+  async function replace(s: Share) {
+    if (!target || busy) return;
+    busy = true;
+    try {
+      const res = await store.shares.create({
+        targetId: target.id,
+        permission: s.permission,
+        label: s.label,
+        expiresAt: s.expiresAt,
+        reuse: false,
+      });
+      await store.shares.revoke(s.id);
+      if (res.token !== null) {
+        found = false;
+        existing = null;
+        const url = shareUrl(res.token);
+        fresh = { id: res.share.id, url };
+        void copy(url);
+      }
+      toast('Link replaced', { description: 'The old link no longer works.' });
+    } catch (e) {
+      toast.error('Could not replace the link', {
+        description: e instanceof Error ? e.message : undefined,
+      });
+    } finally {
+      busy = false;
+      await refresh();
     }
   }
 
@@ -154,6 +189,10 @@
 
   /** The ⋯ menu of a link: who can do what, and for how long. */
   const rowMenu = (s: Share): MenuEntry[] => [
+    s.url
+      ? { value: 'copy', label: 'Copy link', icon: Copy }
+      : { value: 'replace', label: 'Replace link', icon: Link },
+    { type: 'separator' },
     { type: 'label', label: 'Permission' },
     ...permissions.map(
       (p) =>
@@ -173,11 +212,22 @@
     { value: 'revoke', label: 'Revoke link', icon: Trash, danger: true },
   ];
   function onRow(s: Share, v: string) {
+    if (v === 'copy' && s.url) return void copyRow(s.url);
+    if (v === 'replace') return void replace(s);
     if (v === 'revoke') return askRevoke(s, anchorFor());
     if (v.startsWith('perm:')) {
       const p = v.slice(5) as SharePermission;
       if (p !== s.permission) void update(s, { permission: p });
     } else if (v.startsWith('exp:')) void update(s, { expiresAt: expiryPatch(v.slice(4)) });
+  }
+
+  async function copyRow(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Link copied');
+    } catch {
+      toast.error('Could not copy to clipboard');
+    }
   }
 
   function askRevoke(s: Share, anchor: FlyoutAnchor) {
@@ -266,14 +316,17 @@
           onclick={() => fresh && copy(fresh.url)}
         />
       </div>
-      <p class="hint">Copied. Shown only once: afterwards only its first characters are kept.</p>
+      <p class="hint">
+        {found ? 'A link like this already existed. Copied.' : 'Copied.'} You can copy it again from the
+        list below.
+      </p>
     </section>
   {:else if existing}
     <p class="hint">
-      A link like this already exists (“{existing.label ?? `Link ${existing.tokenPrefix}…`}”). Its
-      address was shown when it was made and can't be shown again.
+      A link like this already exists (“{existing.label ?? `Link ${existing.tokenPrefix}…`}”), but
+      its address can't be shown: it was made before addresses were kept.
       <button type="button" class="linkish" disabled={busy} onclick={() => create(false)}
-        >Create a new one anyway</button
+        >Create a new one</button
       >
     </p>
   {/if}
@@ -291,7 +344,7 @@
           {@const m = meta(s)}
           <Row
             name={s.label ?? `Link ${s.tokenPrefix}…`}
-            aside={m.text}
+            aside={s.url ? m.text : `${m.text} · address can't be shown`}
             tone={m.status === 'expired'
               ? 'danger'
               : m.status === 'expiring'
@@ -301,6 +354,26 @@
             onAction={(v) => onRow(s, v)}
           >
             {#snippet lead()}<Icon icon={Link} size="sm" />{/snippet}
+            {#snippet actions()}
+              {#if s.url}
+                <Tool
+                  icon={Copy}
+                  label="Copy link"
+                  size="sm"
+                  side="bottom"
+                  onclick={() => copyRow(s.url!)}
+                />
+              {:else}
+                <Tool
+                  icon={Link}
+                  label="Replace link"
+                  hint="Revoke it and make an equal new one"
+                  size="sm"
+                  side="bottom"
+                  onclick={() => replace(s)}
+                />
+              {/if}
+            {/snippet}
           </Row>
         {/each}
       </Rows>

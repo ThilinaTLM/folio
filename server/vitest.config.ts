@@ -19,6 +19,7 @@ export default defineConfig(async () => {
             USERCONTENT_ORIGIN: 'http://127.0.0.1:8787',
             SESSION_SECRET: 'test-session-secret',
             RAW_URL_SECRET: 'test-raw-secret',
+            SHARE_TOKEN_KEY: 'test-share-token-key',
             BOOTSTRAP_ADMIN_EMAIL: 'admin@folio.local',
             BOOTSTRAP_ADMIN_PASSWORD: 'folio-dev-password',
             // small limits so the size tests stay fast

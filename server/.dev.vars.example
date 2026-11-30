@@ -7,6 +7,7 @@ APP_ORIGIN=http://localhost:5173
 USERCONTENT_ORIGIN=http://127.0.0.1:8787
 SESSION_SECRET=change-me-dev-session-secret-0123456789abcdef
 RAW_URL_SECRET=change-me-dev-raw-url-secret-0123456789abcdef
+SHARE_TOKEN_KEY=change-me-dev-share-token-key-0123456789abcdef
 BOOTSTRAP_ADMIN_EMAIL=admin@folio.local
 BOOTSTRAP_ADMIN_PASSWORD=folio-dev-password
 # wrangler dev rewrites Host to the first route, so the user-content host check cannot work locally.

@@ -10,7 +10,7 @@ import {
 } from '@folio/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
-import { files, folders, invites, shares, users } from '../db/schema.ts';
+import { apiTokens, files, folders, invites, shares, users } from '../db/schema.ts';
 import type { AppEnv } from '../env.ts';
 import { err, json, jsonBody, noContent, notFound, parseWith } from '../lib/http.ts';
 import { requireAdmin, requireUser, userDto } from '../lib/session.ts';
@@ -122,6 +122,7 @@ admin.delete('/users/:id', async (c) => {
     db.delete(files).where(eq(files.ownerId, id)),
     db.delete(folders).where(eq(folders.ownerId, id)),
     db.delete(invites).where(eq(invites.createdBy, id)),
+    db.delete(apiTokens).where(eq(apiTokens.userId, id)),
     db.delete(users).where(eq(users.id, id)),
   ]);
   return noContent();

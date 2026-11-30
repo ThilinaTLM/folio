@@ -22,13 +22,16 @@ setup and secrets are in the [deploy guide](../deploy.md).
 
 ## Design
 
-- **CI** (`.github/workflows/ci.yml`): `lint`, `check`, `build`, `test` on every push and PR. On `main`, once these
-  pass, it deploys with a scoped `CLOUDFLARE_API_TOKEN`.
+- **CI** (`.github/workflows/ci.yml`): `lint`, `check`, `build`, `test` on every push and PR, across `shared`,
+  `server`, `web` and `cli`. On `main`, once these pass, it deploys with a scoped `CLOUDFLARE_API_TOKEN`.
+- **CLI releases** (`.github/workflows/cli-release.yml`): a `cli-v<semver>` tag builds the SEA binaries on a native
+  runner per platform and publishes a GitHub release with `SHA256SUMS`. The CLI version comes from the tag, and
+  deploying the Worker is independent of it ([cli.md](cli.md)).
 - **Tests:** `shared` and `web` use plain Vitest (`web` covers the client cache, graph layout, CSP helpers and semantic-only tokens). `server`
   runs Vitest inside a real local workerd with D1 and R2 (`@cloudflare/vitest-pool-workers`): `server/test/setup.ts`
   applies the migrations, and `server/vitest.config.ts` sets small size limits and test secrets. There are no
   end-to-end browser tests; UI states are checked on `/design/screens`.
-- **Build:** `web` builds a static SPA (`adapter-static`, fallback `index.html`) into `web/dist`, and
+- **Build:** `cli` bundles to `cli/dist/folio.mjs` (and `folio.cjs` for SEA) with the skill embedded. `web` builds a static SPA (`adapter-static`, fallback `index.html`) into `web/dist`, and
   `web/scripts/csp-nonce.mjs` leaves a placeholder that the Worker replaces with a per-response nonce. The server's
   `build` is a dry-run bundle.
 - **Generated assets:** `pnpm --filter web assets` (also `predev`/`prebuild`) downloads the pinned draw.io release

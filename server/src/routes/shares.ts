@@ -13,7 +13,17 @@ import { Hono } from 'hono';
 import { files, folders, shares, type ShareRow } from '../db/schema.ts';
 import type { AppEnv } from '../env.ts';
 import { shareActive, shareDto } from '../lib/dto.ts';
-import { err, json, jsonBody, noContent, notFound, parseWith, queryOf } from '../lib/http.ts';
+import {
+  err,
+  json,
+  jsonBody,
+  noContent,
+  notFound,
+  parseWith,
+  queryOf,
+  type Ctx,
+} from '../lib/http.ts';
+import { openShareToken, sealShareToken, shareUrl } from '../lib/sharetoken.ts';
 import { requireUser } from '../lib/session.ts';
 import { commit } from '../lib/tree.ts';
 import { b64urlEncode, nowIso, randomBytes, sha256Hex } from '../lib/util.ts';
@@ -22,6 +32,21 @@ function assertFuture(expiresAt: string | null | undefined) {
   if (expiresAt && Date.parse(expiresAt) <= Date.now()) {
     throw err('bad_request', 'expires_at must be in the future', { field: 'expires_at' });
   }
+}
+
+/**
+ * The owner's token for a share, decrypted, or null when it cannot be shown: no stored ciphertext (older shares),
+ * no or a rotated `SHARE_TOKEN_KEY`, or an edit link asked for by a `read` API token (an edit link is a write
+ * credential).
+ */
+async function revealToken(c: Ctx, r: ShareRow): Promise<string | null> {
+  if (r.permission === 'edit' && c.var.apiToken?.scope === 'read') return null;
+  return openShareToken(c.env, r.id, r.tokenEnc);
+}
+
+async function ownerDto(c: Ctx, r: ShareRow, token?: string | null) {
+  const t = token === undefined ? await revealToken(c, r) : token;
+  return shareDto(r, t ? shareUrl(c.env, t) : null);
 }
 
 export const shareRoutes = new Hono<AppEnv>();
@@ -41,7 +66,7 @@ shareRoutes.get('/', async (c) => {
       ),
     )
     .orderBy(desc(shares.createdAt));
-  const body: ListSharesResponse = { shares: rows.map(shareDto) };
+  const body: ListSharesResponse = { shares: await Promise.all(rows.map((r) => ownerDto(c, r))) };
   return json(c, body);
 });
 
@@ -84,15 +109,22 @@ shareRoutes.post('/', async (c) => {
       .orderBy(desc(shares.createdAt));
     const hit = existing.find((s) => shareActive(s));
     if (hit) {
-      const res: CreateShareResponse = { share: shareDto(hit), token: null, reused: true };
+      const token = await revealToken(c, hit);
+      const res: CreateShareResponse = {
+        share: await ownerDto(c, hit, token),
+        token: token as CreateShareResponse['token'],
+        reused: true,
+      };
       return json(c, res, 200);
     }
   }
   const token = `${SHARE_TOKEN_PREFIX}${b64urlEncode(randomBytes(32))}`;
+  const id = newId('s');
   const row: ShareRow = {
-    id: newId('s'),
+    id,
     tokenHash: await sha256Hex(token),
     tokenPrefix: token.slice(0, SHARE_TOKEN_PREFIX.length + 4),
+    tokenEnc: await sealShareToken(c.env, id, token),
     targetType: isFolder ? 'folder' : 'file',
     targetId: body.target_id,
     ownerId: owner,
@@ -105,7 +137,7 @@ shareRoutes.post('/', async (c) => {
   };
   const rev = await commit(db, owner, [db.insert(shares).values(row)]);
   const res: CreateShareResponse = {
-    share: shareDto(row),
+    share: await ownerDto(c, row, token),
     token: token as `fols_${string}`,
     reused: false,
   };
@@ -134,11 +166,11 @@ shareRoutes.patch('/:id', async (c) => {
   if (body.permission !== undefined) set.permission = body.permission;
   if (body.label !== undefined) set.label = body.label;
   if (body.expires_at !== undefined) set.expiresAt = body.expires_at;
-  if (!Object.keys(set).length) return json(c, shareDto(share));
+  if (!Object.keys(set).length) return json(c, await ownerDto(c, share));
   const rev = await commit(c.var.db, c.var.user.id, [
     c.var.db.update(shares).set(set).where(eq(shares.id, share.id)),
   ]);
-  return json(c, shareDto({ ...share, ...set }), 200, rev);
+  return json(c, await ownerDto(c, { ...share, ...set }), 200, rev);
 });
 
 shareRoutes.delete('/:id', async (c) => {

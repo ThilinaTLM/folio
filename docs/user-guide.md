@@ -63,10 +63,18 @@ there is no version history. Pages run scripts in a sandbox and cannot reach you
 ## Sharing
 
 Choose **Share** on a file or folder. **Create link** makes a view link that expires in 7 days and copies it. You can
-instead pick `view` or `edit`, an expiry (never, 1, 7, 30 days or a date) and a label. The full link is shown only
-once, when created. Anyone with a link can open it without an account; `edit` links also let them save changes and
+instead pick `view` or `edit`, an expiry (never, 1, 7, 30 days or a date) and a label. Existing links can be copied again from the
+Share card (**Copy link**); links made before this was possible show **Replace link** instead. Anyone with a link can open it without an account; `edit` links also let them save changes and
 add or delete items inside the share. A folder share covers everything inside. Revoke a link from the Share card or
 from **Shared links**.
+
+## Command line (optional)
+
+The `folio` command-line tool lets you, or an AI agent, push, organise and share files from a terminal. Install it
+from the project's GitHub releases (see `cli/README.md`). In **Settings → Access tokens**, create a token with a name,
+a scope (**Read** to fetch only, **Read and write** to also upload, move and share) and an expiry. Copy it at once,
+because it is shown only once. Then run `folio login`. Revoke a token there when you no longer need it. Changing
+your password revokes every token.
 
 ## Trash
 

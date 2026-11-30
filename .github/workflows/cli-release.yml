@@ -1,0 +1,75 @@
+name: CLI release
+
+# Tag `cli-v<semver>` (for example `cli-v0.1.0`) to build the standalone `folio` binaries and publish them.
+on:
+  push:
+    tags: ['cli-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { id: linux-x64, os: ubuntu-latest }
+          - { id: linux-arm64, os: ubuntu-24.04-arm }
+          - { id: darwin-arm64, os: macos-latest }
+          - { id: darwin-x64, os: macos-15-intel }
+          - { id: windows-x64, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version comes from "packageManager" in package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @folio/cli...
+      - run: pnpm --filter @folio/cli check
+      - run: pnpm --filter @folio/cli test
+      - name: Build
+        shell: bash
+        env:
+          FOLIO_CLI_VERSION: ${{ github.ref_name }}
+        run: |
+          export FOLIO_CLI_VERSION="${FOLIO_CLI_VERSION#cli-v}"
+          pnpm --filter @folio/cli build
+          pnpm --filter @folio/cli build:sea
+      - name: Smoke test
+        shell: bash
+        run: |
+          bin=cli/dist/sea/folio
+          [ -f "$bin.exe" ] && bin="$bin.exe"
+          "$bin" --version
+          "$bin" skills list
+      - name: Package
+        run: node cli/scripts/package.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: folio-${{ matrix.id }}
+          path: cli/dist/release/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and attach files
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: folio-*
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum folio-* > SHA256SUMS && cat SHA256SUMS
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --title "folio CLI ${GITHUB_REF_NAME#cli-v}" --generate-notes

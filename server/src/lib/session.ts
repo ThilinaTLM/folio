@@ -4,6 +4,7 @@ import { createMiddleware } from 'hono/factory';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { users, type UserRow } from '../db/schema.ts';
 import type { AppEnv, Bindings } from '../env.ts';
+import { authenticateToken, authTokenInfo, bearerOf } from './apitoken.ts';
 import { err, type Ctx } from './http.ts';
 import { b64urlDecode, b64urlEncode, hmac, passwordFingerprint, safeEqual } from './util.ts';
 
@@ -60,8 +61,18 @@ export function clearSession(c: Ctx): void {
   deleteCookie(c, SESSION_COOKIE, { path: '/', secure: c.env.APP_ORIGIN.startsWith('https://') });
 }
 
-/** Loads `c.var.user` from the session cookie or fails with 401. */
+/**
+ * Loads `c.var.user` from an `Authorization: Bearer folt_…` API token (then also `c.var.apiToken`) or the session
+ * cookie, or fails with 401. A bearer header wins over a cookie; browsers never add one on their own.
+ */
 export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
+  const bearer = bearerOf(c.req.header('authorization'));
+  if (bearer) {
+    const { user, row } = await authenticateToken(c, bearer);
+    c.set('user', user);
+    c.set('apiToken', row);
+    return next();
+  }
   const session = await readSession(c.env, getCookie(c, SESSION_COOKIE));
   if (!session) throw err('unauthorized', 'Sign in required');
   const user = await c.var.db.select().from(users).where(eq(users.id, session.u)).get();
@@ -88,5 +99,7 @@ export function userDto(u: UserRow) {
 }
 
 export function meResponse(c: Ctx, u: UserRow): MeResponse {
-  return { user: userDto(u) as MeResponse['user'], limits: limitsFromEnv(c.env) };
+  const res: MeResponse = { user: userDto(u) as MeResponse['user'], limits: limitsFromEnv(c.env) };
+  if (c.var.apiToken) res.token = authTokenInfo(c.var.apiToken);
+  return res;
 }

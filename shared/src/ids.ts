@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-/** Id prefixes: folders, files, shares, users, invites, trash batches. */
-export const ID_PREFIXES = ['d', 'f', 's', 'u', 'i', 't'] as const;
+/** Id prefixes: folders, files, shares, users, invites, trash batches, API tokens. */
+export const ID_PREFIXES = ['d', 'f', 's', 'u', 'i', 't', 'k'] as const;
 export type IdPrefix = (typeof ID_PREFIXES)[number];
 export type Id<P extends IdPrefix = IdPrefix> = `${P}_${string}`;
 
@@ -73,6 +73,7 @@ export const ShareIdSchema = idSchema('s');
 export const UserIdSchema = idSchema('u');
 export const InviteIdSchema = idSchema('i');
 export const TrashBatchIdSchema = idSchema('t');
+export const ApiTokenIdSchema = idSchema('k');
 
 export type FolderId = Id<'d'>;
 export type FileId = Id<'f'>;
@@ -80,3 +81,4 @@ export type ShareId = Id<'s'>;
 export type UserId = Id<'u'>;
 export type InviteId = Id<'i'>;
 export type TrashBatchId = Id<'t'>;
+export type ApiTokenId = Id<'k'>;

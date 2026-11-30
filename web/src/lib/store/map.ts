@@ -6,6 +6,7 @@ import type {
   InviteDto,
   ItemDto,
   Limits as LimitsDto,
+  ApiTokenDto,
   ShareDto,
   ShareMarkerDto,
   TrashEntryDto,
@@ -18,6 +19,7 @@ import type {
   Invite,
   Item,
   Limits,
+  ApiToken,
   Share,
   ShareMarker,
   TrashEntry,
@@ -82,6 +84,19 @@ export function shareFromDto(d: ShareDto): Share {
     tokenPrefix: d.token_prefix,
     createdAt: d.created_at,
     revokedAt: opt(d.revoked_at),
+    lastUsedAt: opt(d.last_used_at),
+    url: opt(d.url),
+  };
+}
+
+export function apiTokenFromDto(d: ApiTokenDto): ApiToken {
+  return {
+    id: d.id,
+    name: d.name,
+    scope: d.scope,
+    tokenPrefix: d.token_prefix,
+    createdAt: d.created_at,
+    expiresAt: opt(d.expires_at),
     lastUsedAt: opt(d.last_used_at),
   };
 }

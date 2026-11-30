@@ -96,6 +96,22 @@ export interface Share extends ShareMarker {
   createdAt: Iso;
   revokedAt?: Iso;
   lastUsedAt?: Iso;
+  /** The full link, for the owner. Absent when it can't be shown (older links). */
+  url?: string;
+}
+
+export type ApiTokenScope = 'read' | 'write';
+
+/** An API token for the `folio` CLI. The secret is shown once, on creation. */
+export interface ApiToken {
+  id: Id;
+  name: string;
+  scope: ApiTokenScope;
+  /** `folt_` plus the first characters. */
+  tokenPrefix: string;
+  createdAt: Iso;
+  expiresAt?: Iso;
+  lastUsedAt?: Iso;
 }
 
 /** What `list()` returns for one folder, already grouped for display. */

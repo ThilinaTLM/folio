@@ -7,9 +7,9 @@
   },
   "scripts": {
     "dev": "pnpm migrate:local && concurrently -k -n server,web -c blue,green \"pnpm --filter server dev\" \"pnpm --filter web dev\"",
-    "build": "pnpm --filter web build && pnpm --filter server build",
-    "test": "pnpm --filter @folio/shared test && pnpm --filter server test && pnpm --filter web test",
-    "check": "pnpm --filter @folio/shared check && pnpm --filter server check && pnpm --filter web check",
+    "build": "pnpm --filter web build && pnpm --filter server build && pnpm --filter @folio/cli build",
+    "test": "pnpm --filter @folio/shared test && pnpm --filter server test && pnpm --filter web test && pnpm --filter @folio/cli test",
+    "check": "pnpm --filter @folio/shared check && pnpm --filter server check && pnpm --filter web check && pnpm --filter @folio/cli check",
     "lint": "prettier --check . && pnpm --filter web lint",
     "format": "prettier --write .",
     "migrate:local": "pnpm --filter server migrate:local",

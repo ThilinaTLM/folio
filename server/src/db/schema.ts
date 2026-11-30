@@ -95,6 +95,8 @@ export const shares = sqliteTable(
     id: text('id').primaryKey(),
     tokenHash: text('token_hash').notNull().unique(),
     tokenPrefix: text('token_prefix').notNull(),
+    /** The token, AES-GCM encrypted with `SHARE_TOKEN_KEY` (`v1.<iv>.<ct>`), so the owner can copy the link again. */
+    tokenEnc: text('token_enc'),
     targetType: text('target_type', { enum: ['file', 'folder'] }).notNull(),
     targetId: text('target_id').notNull(),
     ownerId: text('owner_id').notNull(),
@@ -108,8 +110,27 @@ export const shares = sqliteTable(
   (t) => [index('shares_target').on(t.targetId), index('shares_owner').on(t.ownerId)],
 );
 
+/** Personal API tokens (`folt_…`) for the CLI. Only the hash is stored. */
+export const apiTokens = sqliteTable(
+  'api_tokens',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    name: text('name').notNull(),
+    scope: text('scope', { enum: ['read', 'write'] }).notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    tokenPrefix: text('token_prefix').notNull(),
+    createdAt: text('created_at').notNull(),
+    expiresAt: text('expires_at'),
+    lastUsedAt: text('last_used_at'),
+    revokedAt: text('revoked_at'),
+  },
+  (t) => [index('api_tokens_user').on(t.userId)],
+);
+
 export type UserRow = typeof users.$inferSelect;
 export type InviteRow = typeof invites.$inferSelect;
 export type FolderRow = typeof folders.$inferSelect;
 export type FileRow = typeof files.$inferSelect;
 export type ShareRow = typeof shares.$inferSelect;
+export type ApiTokenRow = typeof apiTokens.$inferSelect;

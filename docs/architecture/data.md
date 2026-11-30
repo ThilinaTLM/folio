@@ -30,7 +30,7 @@ paths: `server/src/services/files.ts`, `server/src/lib/tree.ts`; contract: `shar
 - **The kind is fixed at creation** and comes from the extension (`shared/src/kinds.ts`). A rename must keep the kind
   (`kind_mismatch`), except for the `file` kind.
 - No D1 foreign keys. Deletes are explicit and batched, and the cron cleans up orphans.
-- Timestamps are ISO-8601 strings. IDs are prefixed ULIDs (`d_` folders, `f_` files, `t_` trash batches…,
+- Timestamps are ISO-8601 strings. IDs are prefixed ULIDs (`d_` folders, `f_` files, `t_` trash batches, `k_` API tokens…,
   `shared/src/ids.ts`). Clients may generate IDs for creates; the server validates the format and answers
   `409 id_conflict` on reuse.
 
@@ -42,7 +42,8 @@ paths: `server/src/services/files.ts`, `server/src/lib/tree.ts`; contract: `shar
 | `invites` | token hash, expiry, acceptance                                                                                              |
 | `folders` | tree structure plus metadata (description, color, icon, pin, sort), `trash_batch_id`, `deleted_at`                          |
 | `files`   | name, kind, content `hash` and `size`, metadata, `updated_by_user_id` or `updated_by_share_id`, `trash_batch_id`, `deleted_at` |
-| `shares`  | token hash and prefix, target, permission (`view`/`edit`), expiry, revocation                                               |
+| `shares`  | token hash and prefix, `token_enc` (the token, encrypted; [security.md](security.md)), target, permission (`view`/`edit`), expiry, revocation |
+| `api_tokens` | personal API tokens for the CLI: user, name, scope (`read`/`write`), token hash and prefix, expiry, `last_used_at`, revocation. Not part of the tree, so no `tree_rev` bump |
 
 - **Paths** are resolved on the client from the tree. The server resolves paths only for share views, by walking
   `parent_id` from the share's target folder. Listings, lookups and search (names and descriptions only) never touch

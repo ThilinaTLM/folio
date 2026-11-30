@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import {
+  ApiTokenIdSchema,
   FileIdSchema,
   FolderIdSchema,
   InviteIdSchema,
@@ -22,6 +23,10 @@ export const TREE_REV_HEADER = 'Folio-Tree-Rev';
 /** Custom header the SPA sends on state-changing requests (CSRF check). Any non-empty value, e.g. `web`. */
 export const CSRF_HEADER = 'X-Folio-Client';
 export const SHARE_TOKEN_PREFIX = 'fols_';
+/** Personal API tokens (`Authorization: Bearer folt_…`), used by the CLI. */
+export const API_TOKEN_PREFIX = 'folt_';
+/** Share-link path on the app origin: `${APP_ORIGIN}/s/<token>`. */
+export const SHARE_PATH_PREFIX = '/s/';
 export const CSP_NONCE_PLACEHOLDER = '__FOLIO_CSP_NONCE__';
 /**
  * The self-hosted draw.io webapp needs inline scripts and eval, so it gets a looser CSP than the app. It is
@@ -87,8 +92,25 @@ export const UserDtoSchema = z.object({
 });
 export type UserDto = z.infer<typeof UserDtoSchema>;
 
-/** `GET /api/me`; also the response of login and accept-invite. */
-export const MeResponseSchema = z.object({ user: UserDtoSchema, limits: LimitsSchema });
+/** `read` tokens may only use `GET`/`HEAD` and never see edit-share links; `write` tokens act as the user. */
+export const ApiTokenScopeSchema = z.enum(['read', 'write']);
+export type ApiTokenScope = z.infer<typeof ApiTokenScopeSchema>;
+
+/** The API token a request authenticated with (absent for cookie sessions). */
+export const AuthTokenInfoSchema = z.object({
+  id: ApiTokenIdSchema,
+  name: z.string(),
+  scope: ApiTokenScopeSchema,
+  expires_at: TimestampSchema.nullable(),
+});
+export type AuthTokenInfo = z.infer<typeof AuthTokenInfoSchema>;
+
+/** `GET /api/me`; also the response of login and accept-invite. `token` is set only for API-token requests. */
+export const MeResponseSchema = z.object({
+  user: UserDtoSchema,
+  limits: LimitsSchema,
+  token: AuthTokenInfoSchema.optional(),
+});
 export type MeResponse = z.infer<typeof MeResponseSchema>;
 
 export const LoginBodySchema = z.object({ email: z.string().min(1), password: z.string().min(1) });
@@ -286,6 +308,12 @@ export const ShareDtoSchema = ShareMarkerDtoSchema.extend({
   revoked_at: TimestampSchema.nullable(),
   created_at: TimestampSchema,
   last_used_at: TimestampSchema.nullable().optional(),
+  /**
+   * The full link (`${APP_ORIGIN}/s/<token>`), for the owner only. `null` when it cannot be shown: shares made
+   * before tokens were stored encrypted, a server without `SHARE_TOKEN_KEY`, or an edit link asked for by a `read`
+   * API token. Never part of `GET /api/tree` markers or public responses.
+   */
+  url: z.string().nullable(),
 });
 export type ShareDto = z.infer<typeof ShareDtoSchema>;
 /** `GET /api/shares[?target=<id>]`. */
@@ -306,8 +334,8 @@ export const CreateShareBodySchema = z.object({
 });
 export type CreateShareBody = z.input<typeof CreateShareBodySchema>;
 /**
- * `POST /api/shares`. `token` (`fols_…`) is present only when a share was created; with `reuse` hitting an
- * existing share only the hash is stored, so `token` is null and `reused` is true.
+ * `POST /api/shares`. `reused` is true when `reuse` returned an existing share. `token` (`fols_…`) is set when a
+ * share was created, and on a reuse hit when the existing token can be shown (see `ShareDto.url`).
  */
 export const CreateShareResponseSchema = z.object({
   share: ShareDtoSchema,
@@ -322,6 +350,40 @@ export const PatchShareBodySchema = z.object({
   expires_at: TimestampSchema.nullable().optional(),
 });
 export type PatchShareBody = z.infer<typeof PatchShareBodySchema>;
+
+// ---- API tokens -----------------------------------------------------------------------------
+
+/** Token management routes accept only a cookie session, never an API token. */
+export const ApiTokenDtoSchema = z.object({
+  id: ApiTokenIdSchema,
+  name: z.string(),
+  scope: ApiTokenScopeSchema,
+  /** `folt_` plus the first 4 characters, to tell tokens apart. */
+  token_prefix: z.string(),
+  created_at: TimestampSchema,
+  expires_at: TimestampSchema.nullable(),
+  /** Updated at most once an hour. */
+  last_used_at: TimestampSchema.nullable(),
+});
+export type ApiTokenDto = z.infer<typeof ApiTokenDtoSchema>;
+
+/** `GET /api/tokens`: the caller's active (unrevoked) tokens, newest first, expired ones included. */
+export const ListApiTokensResponseSchema = z.object({ tokens: z.array(ApiTokenDtoSchema) });
+export type ListApiTokensResponse = z.infer<typeof ListApiTokensResponseSchema>;
+
+export const CreateApiTokenBodySchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  scope: ApiTokenScopeSchema,
+  expires_at: TimestampSchema.nullable().optional(),
+});
+export type CreateApiTokenBody = z.infer<typeof CreateApiTokenBodySchema>;
+
+/** `POST /api/tokens` (201). The token is shown only here; only its hash is stored. `DELETE /api/tokens/:id` revokes, `204`. */
+export const CreateApiTokenResponseSchema = z.object({
+  api_token: ApiTokenDtoSchema,
+  token: z.string().startsWith(API_TOKEN_PREFIX),
+});
+export type CreateApiTokenResponse = z.infer<typeof CreateApiTokenResponseSchema>;
 
 // ---- public (share token) -------------------------------------------------------------------
 

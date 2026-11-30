@@ -32,6 +32,10 @@ export async function rawFetch(
 
 export class Client {
   cookie = '';
+  /** Bearer token (`folt_…`) sent as `Authorization`. */
+  bearer?: string;
+  /** Worker env overrides for this client's requests. */
+  env?: Partial<import('../src/env.ts').Bindings>;
   constructor(public csrf = true) {}
 
   async req(
@@ -47,13 +51,14 @@ export class Client {
   ): Promise<Res> {
     const headers: Record<string, string> = { ...o.headers };
     if (this.cookie) headers.cookie = this.cookie;
+    if (this.bearer) headers.authorization = `Bearer ${this.bearer}`;
     if (this.csrf && !o.noCsrf) headers['x-folio-client'] = 'web';
     let body = o.body;
     if (o.json !== undefined) {
       body = JSON.stringify(o.json);
       headers['content-type'] = 'application/json';
     }
-    const res = await rawFetch((o.base ?? APP) + path, { method, headers, body });
+    const res = await rawFetch((o.base ?? APP) + path, { method, headers, body }, this.env);
     const set = res.headers.get('set-cookie');
     if (set) {
       const [kv] = set.split(';');
