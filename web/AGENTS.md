@@ -15,7 +15,7 @@
 ## Styling
 
 - Use plain CSS with the tokens in `web/src/lib/styles/tokens.css`. No Tailwind, no shadcn.
-- Components use only **semantic** tokens (`--color-*`, `--space-*`…), never the primitive palette (`--gray-*`, `--accent-*`…). Nothing enforces this, so grep before finishing.
+- Components use only **semantic** tokens (`--color-*`, `--space-*`…), never the primitive palette (`--gray-*`, `--accent-*`…). `web/src/lib/styles/tokens.test.ts` enforces this.
 - Style ui-sdk parts by `[data-slot]` and state attributes in `web/src/lib/styles/components.css`.
 - Brand values live only in the `BRAND: Quiet Paper` blocks of `tokens.css` and `fonts.css`.
 - Self-host fonts via `@fontsource*`, because the CSP forbids third-party font CDNs.

@@ -10,7 +10,7 @@ kinds, patterns, canvas, screens). Canvas product rules: [canvas.md](canvas.md).
 - **MUST: components use semantic tokens only** (`--color-*`, `--space-*`, `--type-*`, `--radius*`, `--control-*`,
   `--icon-*`, `--width-*`, `--shadow-float`, `--duration-*`, `--ease-standard`, `--z-*`). Only `tokens.css` uses the
   primitive palette (`--gray-*`, `--accent-*`). _Why:_ re-branding changes the primitive layer and a few mappings, and
-  no component.
+  no component. Enforced by `web/src/lib/styles/tokens.test.ts`.
 - **MUST: no raw px or rem for spacing, radius, font size or layout width.** The exceptions are 1 px hairlines, 2 px
   focus rings, and intrinsic geometry (switch track, slider thumb, avatar, spreadsheet columns), each with a comment.
 - **MUST: brand values live only in the `BRAND: Quiet Paper` blocks** of `tokens.css` and `fonts.css`.
@@ -69,9 +69,8 @@ flowchart LR
 
 ## Gotchas
 
-- There is no lint or test enforcing semantic-only tokens. Check with
-  `grep -rn "var(--gray-\|var(--accent-" web/src --include=*.svelte --include=*.css`, which should match only
-  `tokens.css` and sample strings on `/design`.
+- `web/src/lib/styles/tokens.test.ts` fails on any `var(--gray-*)` or `var(--accent-*)` outside `tokens.css`
+  (plus two sample-text allow-list entries). Raw values (hex, `oklch()`, px) are not checked; review those by eye.
 - Runtime-injected `<style>` must carry the CSP nonce from `<meta property="csp-nonce">`
   ([security.md](security.md)).
 

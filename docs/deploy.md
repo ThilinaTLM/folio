@@ -36,8 +36,8 @@ You need a Cloudflare account with the `tlmtech.dev` zone, and `pnpm install` ru
    to `main`.
 
 Vars (`APP_ORIGIN`, `USERCONTENT_ORIGIN`, the size limits) live in `wrangler.jsonc`; changing one is a config change
-and a deploy. The Workers rate-limiting binding (`RATE_LIMITER`, 20 requests per 60 s per client IP, used for login,
-invite acceptance and password change) is declared there too; `namespace_id` only has to be unique in the account.
+and a deploy. The Workers rate-limiting binding (`RATE_LIMITER`, 20 requests per 60 s: per client IP for login and
+invites, per user for password change) is declared there too; `namespace_id` only has to be unique in the account.
 
 ## Local development
 

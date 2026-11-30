@@ -27,7 +27,7 @@
 
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "folio" }],
 
-  // Used for login and invite acceptance (src/lib/ratelimit.ts). `period` must be 10 or 60.
+  // Login and invites (per client IP), password change (per user); src/lib/ratelimit.ts. `period` must be 10 or 60.
   "ratelimits": [
     { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
   ],

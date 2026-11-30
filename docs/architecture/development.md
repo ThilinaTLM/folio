@@ -24,7 +24,7 @@ setup and secrets are in the [deploy guide](../deploy.md).
 
 - **CI** (`.github/workflows/ci.yml`): `lint`, `check`, `build`, `test` on every push and PR. On `main`, once these
   pass, it deploys with a scoped `CLOUDFLARE_API_TOKEN`.
-- **Tests:** `shared` and `web` use plain Vitest (`web` covers the client cache, graph layout and CSP helpers). `server`
+- **Tests:** `shared` and `web` use plain Vitest (`web` covers the client cache, graph layout, CSP helpers and semantic-only tokens). `server`
   runs Vitest inside a real local workerd with D1 and R2 (`@cloudflare/vitest-pool-workers`): `server/test/setup.ts`
   applies the migrations, and `server/vitest.config.ts` sets small size limits and test secrets. There are no
   end-to-end browser tests; UI states are checked on `/design/screens`.
