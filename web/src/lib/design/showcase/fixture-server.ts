@@ -70,6 +70,7 @@ const server: FixtureServer = async (method, path, { query }) => {
       return json({
         shares: data.shares.filter((s) => !query?.target || s.target_id === query.target),
       });
+    if (p === '/api/tokens') return json({ tokens: data.tokens });
     if (p === '/api/admin/users') return json(data.admin);
     if ((m = p.match(/^\/api\/files\/([^/]+)\/content$/))) return content(m[1]!);
     if ((m = p.match(/^\/api\/public\/([^/]+)\/files\/([^/]+)\/content$/))) return content(m[2]!);

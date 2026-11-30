@@ -9,7 +9,7 @@ import {
 } from '@folio/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
-import { folders, invites, users, type UserRow } from '../db/schema.ts';
+import { apiTokens, folders, invites, users, type UserRow } from '../db/schema.ts';
 import type { AppEnv } from '../env.ts';
 import type { Db } from '../lib/db.ts';
 import { err, jsonBody, json, type Ctx } from '../lib/http.ts';
@@ -164,11 +164,19 @@ me.post('/password', async (c) => {
   const u = c.var.user;
   if (!(await verifyPassword(body.current_password, u.passwordHash)))
     throw err('invalid_credentials', 'The current password is wrong');
-  const [row] = await c.var.db
-    .update(users)
-    .set({ passwordHash: await hashPassword(body.new_password) })
-    .where(eq(users.id, u.id))
-    .returning();
+  const db = c.var.db;
+  // A password change ends other sessions (fingerprint) and revokes every API token, in one batch.
+  const [[row]] = await db.batch([
+    db
+      .update(users)
+      .set({ passwordHash: await hashPassword(body.new_password) })
+      .where(eq(users.id, u.id))
+      .returning(),
+    db
+      .update(apiTokens)
+      .set({ revokedAt: nowIso() })
+      .where(and(eq(apiTokens.userId, u.id), isNull(apiTokens.revokedAt))),
+  ]);
   await setSession(c, row!); // the old session carried the old password fingerprint
   return c.body(null, 204);
 });

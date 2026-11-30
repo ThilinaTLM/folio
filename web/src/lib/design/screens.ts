@@ -219,7 +219,8 @@ export const screenGroups: ScreenGroup[] = [
         title: 'Share, existing links',
         src: ACME,
         steps: [['click', 'button@Shared with a link']],
-        parts: ['Flyout', 'Badge', 'Confirm'],
+        note: 'Each link has Copy link; one made before addresses were kept says it can’t be shown and offers a replacement.',
+        parts: ['Flyout', 'Row', 'Tool', 'Confirm'],
         ...POP,
       },
       {
@@ -432,6 +433,18 @@ export const screenGroups: ScreenGroup[] = [
         parts: ['Sheet', 'SectionNav', 'Card', 'TextField', 'Avatar'],
       },
       { title: 'Settings: password', src: '/settings/password', parts: ['Card', 'TextField'] },
+      {
+        title: 'Settings: access tokens',
+        note: 'Tokens for the folio command-line tool. The secret of a new token is shown once, in a CopyField.',
+        src: '/settings/tokens',
+        parts: ['Sheet', 'Rows', 'Row', 'EmptyState'],
+      },
+      {
+        title: 'Settings: new access token',
+        src: '/settings/tokens',
+        steps: [['click', 'button@New token']],
+        parts: ['Flyout', 'TextField', 'Chips', 'CopyField'],
+      },
       {
         title: 'Settings: appearance',
         src: '/settings/appearance',

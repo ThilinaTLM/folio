@@ -8,13 +8,13 @@ Signed-in URLs all land on `(app)/[...rest]`. `(app)/+layout.svelte` boots the s
 the folder graph (`FolderCanvas`), the always-on islands (places, prompt, account), the windows (`Windows`, `wm.svelte.ts`), the global dialogs, the upload tray, and the drop/paste upload handlers.
 `lib/canvas/views.ts` maps each URL to the graph (folders) or a window and its component (`lib/app/pages/*`, `lib/canvas/FileSheet`).
 
-| URL                                                                     | Shows                                                                                                                |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `/`                                                                     | redirects to `/files` (`routes/+page.ts`)                                                                            |
-| `/files/[...path]`                                                      | folder -> the graph; file -> a `FileSheet` window (viewer by kind, edit mode, previous/next); `?edit` starts editing |
-| `/recent`, `/trash`, `/shared`, `/admin`                                | `pages/Recent`, `Trash`, `Shared` (every share link: status, permission, expiry, revoke), `Admin` (users, invites)   |
-| `/settings` (-> profile), `/settings/profile`, `password`, `appearance` | one `pages/Settings` window, sections in `pages/settings/`                                                           |
-| anything else                                                           | `pages/NotFound` window                                                                                              |
+| URL                                                                               | Shows                                                                                                                |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `/`                                                                               | redirects to `/files` (`routes/+page.ts`)                                                                            |
+| `/files/[...path]`                                                                | folder -> the graph; file -> a `FileSheet` window (viewer by kind, edit mode, previous/next); `?edit` starts editing |
+| `/recent`, `/trash`, `/shared`, `/admin`                                          | `pages/Recent`, `Trash`, `Shared` (every share link: status, permission, expiry, revoke), `Admin` (users, invites)   |
+| `/settings` (-> profile), `/settings/profile`, `password`, `tokens`, `appearance` | one `pages/Settings` window, sections in `pages/settings/` (`Tokens`: API tokens for the CLI, secret shown once)     |
+| anything else                                                                     | `pages/NotFound` window                                                                                              |
 
 Outside the canvas:
 
@@ -43,7 +43,7 @@ Content in components: `useText(() => file)` and `useRawUrl(() => file)` from `s
 
 - The canvas kit (graph, sheets, islands, tools, prompt) is in `lib/canvas`; this folder holds what screens share.
 - `UploadTray` (transfers in flight), `ItemIcon`, `ContextMenu`, `Markdown`.
-- Flyouts (anchored cards, no dialogs): `MoveFlyout` (move/copy), `ShareFlyout`; new folders are named on the graph (`new-folder.ts`), shortcuts are a window (`pages/Shortcuts.svelte`, `/shortcuts`). Open with `ui.*` (`ui.svelte.ts`); the prompt is `ui.palette`.
+- Flyouts (anchored cards, no dialogs): `MoveFlyout` (move/copy), `ShareFlyout` (every link has Copy link from `Share.url`; links with `url` absent offer Replace); new folders are named on the graph (`new-folder.ts`), shortcuts are a window (`pages/Shortcuts.svelte`, `/shortcuts`). Open with `ui.*` (`ui.svelte.ts`); the prompt is `ui.palette`.
 - `actions.ts`: every item operation with its toast (`trashItems` with undo, `moveInto`, `copyPath`, `itemMenu`/`runItemAction`, `uploadFiles`...). Use these instead of calling the store from UI so feedback stays consistent.
 - Selection and drag and drop (drag a node or the selection onto a folder to move it) live in `lib/canvas/Graph.svelte`; the move itself goes through `actions.ts` (`moveInto`).
 - `viewers/`: pure components (content in, `onchange` out, no store).

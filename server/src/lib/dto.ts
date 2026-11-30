@@ -67,12 +67,14 @@ export function shareMarker(r: ShareRow): ShareMarkerDto {
   };
 }
 
-export function shareDto(r: ShareRow): ShareDto {
+/** `url` is the full link when the caller may see it (routes/shares.ts `revealToken`), else null. */
+export function shareDto(r: ShareRow, url: string | null): ShareDto {
   return {
     ...shareMarker(r),
     token_prefix: r.tokenPrefix,
     revoked_at: r.revokedAt,
     created_at: r.createdAt,
+    url,
   };
 }
 

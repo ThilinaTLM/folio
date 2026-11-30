@@ -2,6 +2,8 @@
 import type {
   AdminUsersResponse,
   AdminUserDto,
+  CreateApiTokenResponse,
+  ListApiTokensResponse,
   ContentSaveResponse,
   CreateInviteResponse,
   CreateShareResponse,
@@ -20,6 +22,7 @@ import type {
 import { request, requestRaw, upload, ApiError, type UploadOptions } from './api.ts';
 import {
   adminUserFromDto,
+  apiTokenFromDto,
   fileFromDto,
   folderFromDto,
   inviteFromDto,
@@ -36,6 +39,8 @@ import type {
   Id,
   Limits,
   Share,
+  ApiToken,
+  ApiTokenScope,
   SharePermission,
   TrashEntry,
   User,
@@ -91,6 +96,26 @@ export const changePassword = (current: string, next: string) =>
     method: 'POST',
     json: { current_password: current, new_password: next },
   });
+
+// ---- API tokens (cookie session only; not part of the tree) ---------------------------------
+
+export async function listApiTokens(): Promise<ApiToken[]> {
+  return (await request<ListApiTokensResponse>('/api/tokens')).data.tokens.map(apiTokenFromDto);
+}
+export async function createApiToken(body: {
+  name: string;
+  scope: ApiTokenScope;
+  expiresAt?: string | null;
+}) {
+  const d = (
+    await request<CreateApiTokenResponse>('/api/tokens', {
+      method: 'POST',
+      json: { name: body.name, scope: body.scope, expires_at: body.expiresAt ?? undefined },
+    })
+  ).data;
+  return { apiToken: apiTokenFromDto(d.api_token), token: d.token };
+}
+export const revokeApiToken = (id: Id) => request(`/api/tokens/${id}`, { method: 'DELETE' });
 
 // ---- tree -----------------------------------------------------------------------------------
 

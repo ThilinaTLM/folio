@@ -1,6 +1,7 @@
 # Security
 
-Auth, sharing, user content and limits. Code: `server/src/index.ts` (CSRF, headers), `server/src/lib/session.ts`,
+Auth, sharing, user content and limits. Code: `server/src/index.ts` (CSRF, headers), `server/src/lib/session.ts`, `server/src/lib/apitoken.ts`,
+`server/src/lib/sharetoken.ts`, `server/src/routes/tokens.ts`,
 `server/src/lib/ratelimit.ts`, `server/src/routes/{auth,shares,public,raw,shell}.ts`, `server/src/services/rawurl.ts`.
 Secrets and one-time setup: [deploy guide](../deploy.md).
 
@@ -32,8 +33,17 @@ Secrets and one-time setup: [deploy guide](../deploy.md).
   `http(s)` and `mailto` and open with `rel="noopener noreferrer"`, and WebAssembly is off (`useWasm: false`), so JPEG 2000
   and JBIG2 use PDF.js's JS fallbacks and ICC profiles are skipped, rather than adding `'wasm-unsafe-eval'`. Fonts, character
   maps and decoders come from `/_app/pdfjs/` (`vite.config.ts`). _Why:_ a PDF is data, not a page; nothing in it executes.
-- **MUST: secrets and tokens are stored only as hashes** (share tokens `fols_…` and invite tokens: SHA-256), and are
-  shown once.
+- **MUST: invite and API tokens are stored only as hashes** (SHA-256) and shown once. **Share tokens** (`fols_…`) are
+  looked up by hash and also stored encrypted (`shares.token_enc`, AES-256-GCM with a key derived from
+  `SHARE_TOKEN_KEY`, the share id as additional data), so the owner can copy a link again (`ShareDto.url`). The URL is
+  given only to the owner, never in tree markers or public responses. _Why:_ a leak of D1 data alone (an export, a
+  restore copy, a logged query) still yields no working link, and losing or rotating the key breaks no link, only the
+  showing of older ones (`url: null`).
+- **MUST: API tokens (`folt_…`) are limited to an allowlist** (`tokenAllowed` in `server/src/lib/apitoken.ts`):
+  `/api/tree`, `/api/folders`, `/api/files`, `/api/trash`, `/api/shares` and `GET /api/me`. Admin, token management,
+  profile, password and logout routes answer `403`. A `read` token may use only `GET`/`HEAD`, and edit-share URLs are
+  `null` for it. _Why:_ a leaked token must not take over the account, mint more tokens, reach other users, or turn
+  read access into write access through an edit link. New routes are refused to tokens until added to the list.
 - **MUST: rendered Markdown is sanitized** (DOMPurify after rendering), Mermaid runs with `securityLevel: 'strict'`,
   and KaTeX with `trust: false` (`web/src/lib/app/viewers/markdown-render.ts`).
 - **CSRF:** non-GET `/api/*` requests need `Origin === APP_ORIGIN` or an `X-Folio-Client` header, which cross-site
@@ -51,6 +61,11 @@ Secrets and one-time setup: [deploy guide](../deploy.md).
   with `BOOTSTRAP_ADMIN_EMAIL`/`BOOTSTRAP_ADMIN_PASSWORD` creates the admin. The last admin cannot be demoted or
   removed (`409 last_admin`).
 - **Passwords:** PBKDF2-SHA256, 100k iterations, which is the most Workers allow.
+- **API tokens** are created in Settings (`/settings/tokens`) with a name, a scope and an optional expiry, and are
+  sent as `Authorization: Bearer folt_…`; a bearer header wins over the cookie. A password change revokes all of the
+  user's tokens in the same batch; deleting a user deletes them. `last_used_at` is written at most once an hour.
+  Failed bearer attempts count against the per-IP rate limit. Bearer writes still need `X-Folio-Client` (CSRF is
+  unchanged). The only client is the CLI ([cli.md](cli.md)).
 - **Sessions:** an HMAC-signed, HttpOnly, `SameSite=Lax` cookie (`folio_session`) that lasts 30 days. `Secure`
   follows `APP_ORIGIN`. The payload carries a password fingerprint, so changing the password ends other sessions.
   Rotating `SESSION_SECRET` signs everyone out.
@@ -76,6 +91,8 @@ Secrets and one-time setup: [deploy guide](../deploy.md).
   ordinary var: it must stay out of `wrangler.jsonc` and production.
 - Requests without `cf-connecting-ip` share one rate-limit bucket (`'local'`).
 - Rotating `RAW_URL_SECRET` only breaks raw links that are already open.
+- Without `SHARE_TOKEN_KEY` (or after rotating it), new shares are hash-only and existing ones show `url: null`; the
+  SPA offers **Replace link**.
 
 ## Change risk
 
@@ -85,4 +102,5 @@ Secrets and one-time setup: [deploy guide](../deploy.md).
 | App CSP, nonce injection                      | High   | XSS, or a blank app      | `server/test/shell.test.ts`, `web/src/lib/app/csp.test.ts`       |
 | Sessions, CSRF, password hashing              | High   | auth bypass, mass logout | `server/test/auth.test.ts`; a hash format change needs migration |
 | Share permissions and 404 semantics           | High   | data exposure            | `server/test/shares.test.ts`                                     |
+| API tokens, allowlist, scopes, share-token encryption | High | account takeover, data exposure | `server/test/tokens.test.ts`, `server/test/shares.test.ts`; new routes stay off the allowlist unless reviewed |
 | Rate limits, size limits                      | Medium | abuse, cost              | keep server checks authoritative                                 |

@@ -14,7 +14,7 @@ public.svelte.ts the same model for /s/<token> (memory only, public endpoints)
 idb.ts          IndexedDB snapshot per user (cleared on logout, 401, other user)
 content.ts      in-memory LRU (50 MiB) by hash, ETag/304; content.svelte.ts: useText, useRawUrl
 upload.svelte.ts drop/picker/paste, size check, folders, HTML bundles (per-asset flow), zip
-endpoints.ts    typed wrappers for the non-optimistic calls
+endpoints.ts    typed wrappers for the non-optimistic calls (incl. API tokens: `listApiTokens/createApiToken/revokeApiToken`, cookie-only, not in the tree, no queue)
 ```
 
 - **View** = `applyOps(snapshot, pending)`. A failed op is dropped (the view reverts), a toast names the error, and the tree is revalidated.

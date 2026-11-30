@@ -9,6 +9,7 @@ browsers and works on small screens.
 flowchart LR
   Web["SPA<br/>cookie session"] -->|/api| W
   Guest["Guest"] -->|/s/:token, /api/public| W
+  CLI["folio CLI<br/>Bearer folt_… or share link"] -->|/api, /api/public| W
   Frame["sandboxed iframe / img / video"] -->|signed /raw/t/…| UC["same Worker on the user-content host"]
   W["Worker (Hono)"] --> D1[("D1: users, tree, shares")]
   W --> R2[("R2: content, bundle assets")]
@@ -27,6 +28,7 @@ flowchart LR
 | [canvas.md](canvas.md)                 | adding or changing a screen, window, island, menu or overlay             |
 | [design-system.md](design-system.md)   | writing CSS, adding tokens, icons or styled components                   |
 | [development.md](development.md)       | changing CI, build, deploy, Wrangler config or the toolchain             |
+| [cli.md](cli.md)                       | touching the `folio` CLI, its bundled skill, API tokens or CLI releases  |
 
 Code-level docs: `web/src/lib/app/README.md` (routes, store API, shortcuts), `web/src/lib/store/README.md` (store
 modules), `web/src/lib/design/showcase/README.md`, `shared/README.md`. User and ops docs:
@@ -36,9 +38,10 @@ modules), `web/src/lib/design/showcase/README.md`, `shared/README.md`. User and 
 
 | Package   | Owns                                                                                  | Must not contain                                     |
 | --------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `shared/` | the contract: kinds, limits, name and path rules, IDs, error codes, Zod API schemas   | runtime code for one side; Worker or DOM APIs        |
+| `shared/` | the contract: kinds, limits, name and path rules, IDs, error codes, Zod API schemas, and its export to `cli/contract.json` | runtime code for one side; Worker or DOM APIs        |
 | `server/` | routes, D1 schema and migrations, R2 services, auth, raw serving, cron, SPA shell/CSP | UI concerns; imports from `web/`                     |
 | `web/`    | the SPA: canvas kit, screens, viewers, client cache, design system                    | direct `/api` calls outside `lib/store`; server imports |
+| `cli/`    | the `folio` CLI in Rust (an optional second client), its bundled agent skill, `contract.json` (generated) | hand-written copies of shared constants; npm publishing |
 
 ## Principles
 
@@ -84,7 +87,8 @@ Do not reintroduce these without a proposal in `docs/proposals/` that the user a
 
 - Real-time collaboration (CRDT/OT), version history, `If-Match`, comments.
 - Local-first or offline sync.
-- A CLI, an agent skill or API tokens: Folio is web-only, with cookie sessions.
+- An MCP server, WebMCP, OAuth, or publishing the CLI to npm. Agents use the `folio` CLI and its bundled skill
+  ([cli.md](cli.md)); the web UI does not advertise, serve or set up the CLI.
 - Public sign-up, user-to-user ACLs, tags.
 - Full-text search of content, server-side rendering, thumbnails, format conversion, sheet formulas, XLSX.
 - A sidebar, top bar, page headers, centred dialogs or tables in windows.

@@ -17,13 +17,16 @@ You need a Cloudflare account with the `tlmtech.dev` zone, and `pnpm install` ru
    ```sh
    pnpm exec wrangler secret put SESSION_SECRET            # openssl rand -base64 48
    pnpm exec wrangler secret put RAW_URL_SECRET            # a different random value
+   pnpm exec wrangler secret put SHARE_TOKEN_KEY           # another random value (lets owners copy links again)
    pnpm exec wrangler secret put BOOTSTRAP_ADMIN_EMAIL
    pnpm exec wrangler secret put BOOTSTRAP_ADMIN_PASSWORD
    ```
 
    The first login with the bootstrap credentials creates the admin while the `users` table is empty. After that the
    two bootstrap secrets are inert; delete them with `wrangler secret delete` if you like. Rotating `SESSION_SECRET`
-   signs everyone out; rotating `RAW_URL_SECRET` only invalidates open raw links (they last 10 to 15 minutes).
+   signs everyone out; rotating `RAW_URL_SECRET` only invalidates open raw links (they last 10 to 15 minutes). Rotating or
+   deleting `SHARE_TOKEN_KEY` keeps every share link working; only copying existing links again stops (owners can
+   replace them).
 
 5. **DNS / custom domains:** `wrangler.jsonc` declares `folio.tlmtech.dev` and `folio-usercontent.tlmtech.dev` as
    `custom_domain` routes, so the first `wrangler deploy` creates the DNS records and certificates in the zone. Both

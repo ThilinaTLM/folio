@@ -10,6 +10,7 @@ import { publicRoutes } from './routes/public.ts';
 import { isUsercontentHost, raw } from './routes/raw.ts';
 import { shareRoutes } from './routes/shares.ts';
 import { shell } from './routes/shell.ts';
+import { tokenRoutes } from './routes/tokens.ts';
 import { tree } from './routes/tree.ts';
 import { trash } from './routes/trash.ts';
 import { runCron } from './services/purge.ts';
@@ -60,6 +61,7 @@ app.route('/api/trash', trash);
 app.route('/api/shares', shareRoutes);
 app.route('/api/public', publicRoutes);
 app.route('/api/admin', admin);
+app.route('/api/tokens', tokenRoutes);
 app.route('/raw', raw);
 app.all('/api/*', () => {
   throw new FolioError('not_found', 'Not found');

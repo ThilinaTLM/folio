@@ -1,6 +1,6 @@
 import type { Limits } from '@folio/shared';
 import type { Db } from './lib/db.ts';
-import type { UserRow } from './db/schema.ts';
+import type { ApiTokenRow, UserRow } from './db/schema.ts';
 
 export interface Bindings {
   DB: D1Database;
@@ -12,6 +12,11 @@ export interface Bindings {
   USERCONTENT_ORIGIN: string;
   SESSION_SECRET: string;
   RAW_URL_SECRET: string;
+  /**
+   * Encrypts share tokens so owners can copy links again (lib/sharetoken.ts). Optional: without it new links are
+   * hash-only and `ShareDto.url` is null.
+   */
+  SHARE_TOKEN_KEY?: string;
   /** Local dev only (`.dev.vars`): see routes/raw.ts. */
   DEV_SKIP_HOST_CHECK?: string;
   BOOTSTRAP_ADMIN_EMAIL?: string;
@@ -25,6 +30,8 @@ export interface Variables {
   db: Db;
   limits: Limits;
   user: UserRow;
+  /** Set when the request authenticated with an API token instead of the session cookie. */
+  apiToken?: ApiTokenRow;
 }
 
 export type AppEnv = { Bindings: Bindings; Variables: Variables };

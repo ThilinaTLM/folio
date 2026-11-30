@@ -18,12 +18,15 @@ setup and secrets are in the [deploy guide](../deploy.md).
   schemas for every request and response. Server and web depend only on it, never on each other.
 - **ui-sdk is in beta and pinned to an exact version** in `web/package.json`; the thin wrappers in
   `web/src/lib/components` keep a breaking change in one place.
-- **Toolchain:** Node from `.nvmrc`, pnpm from `packageManager`.
+- **Toolchain:** Node from `.nvmrc`, pnpm from `packageManager`; Rust stable for `cli/` only.
 
 ## Design
 
-- **CI** (`.github/workflows/ci.yml`): `lint`, `check`, `build`, `test` on every push and PR. On `main`, once these
-  pass, it deploys with a scoped `CLOUDFLARE_API_TOKEN`.
+- **CI** (`.github/workflows/ci.yml`): `lint`, `check`, `build`, `test` on every push and PR, across `shared`,
+  `server` and `web`, plus a `cli` job (Rust: `cargo fmt --check`, `clippy -D warnings`, `test`, `build --release`). On `main`, once these pass, it deploys with a scoped `CLOUDFLARE_API_TOKEN`.
+- **CLI releases** (`.github/workflows/cli-release.yml`): a `cli-v<semver>` tag builds the Rust binaries (static musl on
+  Linux) on a native runner per platform and publishes a GitHub release with `SHA256SUMS`. The CLI version comes from the tag, and
+  deploying the Worker is independent of it ([cli.md](cli.md)).
 - **Tests:** `shared` and `web` use plain Vitest (`web` covers the client cache, graph layout, CSP helpers and semantic-only tokens). `server`
   runs Vitest inside a real local workerd with D1 and R2 (`@cloudflare/vitest-pool-workers`): `server/test/setup.ts`
   applies the migrations, and `server/vitest.config.ts` sets small size limits and test secrets. There are no
