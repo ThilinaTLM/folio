@@ -1,28 +1,12 @@
-# web: agent notes
-
-## ui-sdk
-
-- Before using ui-sdk, follow the ui-sdk skill (`.agents/skills/ui-sdk`) and read `web/node_modules/@ui-sdk/svelte/docs/llms.txt`. To build a new component, also search `web/node_modules/@ui-sdk/svelte/docs/core.md` by heading, and read `rendering.md` next to it.
-
-## Canvas
-
-- Build screens from the kit in `#lib/canvas/index.ts` (gallery at `/design/canvas`). Never add a sidebar, top bar or centred dialog: controls are icon-only `Tool`s in `Island`s that exist only while they apply.
-- To add a page, write a component in `web/src/lib/app/pages/` that renders `<Sheet title=…>`, and add a case in `web/src/lib/canvas/views.ts`. Every URL lands on `web/src/routes/(app)/[...rest]`.
-- When you add a screen, an island, a menu or a popup, add a scene to `web/src/lib/design/screens.ts` (steps in `web/src/lib/design/showcase/README.md`). Every state is live on `/design/screens`.
-- Action labels (menus, tools, buttons) never end in an ellipsis: "Move to", not "Move to…". An ellipsis is only for progress ("Saving…") and truncated text.
-- Read and write through the store (`web/src/lib/store`) and `web/src/lib/app/actions.ts`, never `fetch('/api…')` from components. Its API is listed in `web/src/lib/app/README.md`.
-
-## Styling
-
-- Use plain CSS with the tokens in `web/src/lib/styles/tokens.css`. No Tailwind, no shadcn.
-- Components use only **semantic** tokens (`--color-*`, `--space-*`…), never the primitive palette (`--gray-*`, `--accent-*`…). `web/src/lib/styles/tokens.test.ts` enforces this.
+- Before using ui-sdk, follow `.agents/skills/ui-sdk` and read `web/node_modules/@ui-sdk/svelte/docs/llms.txt`. For a new component, also search `docs/core.md` there by heading and read `rendering.md`.
+- Build screens from `#lib/canvas/index.ts` (gallery `/design/canvas`). No sidebar, top bar or centred dialog: controls are icon-only `Tool`s in `Island`s that exist only while they apply.
+- New page: a component in `web/src/lib/app/pages/` rendering `<Sheet title=…>`, plus a case in `web/src/lib/canvas/views.ts`. Every URL lands on `web/src/routes/(app)/[...rest]`.
+- A new screen, island, menu or popup gets a scene in `web/src/lib/design/screens.ts` (steps: `web/src/lib/design/showcase/README.md`).
+- Action labels never end in an ellipsis ("Move to", not "Move to…"); the ellipsis is only for progress and truncated text.
+- Components read and write through `web/src/lib/store` and `web/src/lib/app/actions.ts`, never `fetch('/api…')`. API: `web/src/lib/app/README.md`.
+- Plain CSS on `web/src/lib/styles/tokens.css`; no Tailwind or shadcn. Components use only semantic tokens (`--color-*`, `--space-*`…), never `--gray-*`/`--accent-*` (enforced by `web/src/lib/styles/tokens.test.ts`).
 - Style ui-sdk parts by `[data-slot]` and state attributes in `web/src/lib/styles/components.css`.
-- Brand values live only in the `BRAND: Quiet Paper` blocks of `tokens.css` and `fonts.css`.
-- Self-host fonts via `@fontsource*`, because the CSP forbids third-party font CDNs.
+- Brand values live only in the `BRAND: Quiet Paper` blocks of `tokens.css` and `fonts.css`. Self-host fonts via `@fontsource*` (the CSP forbids font CDNs).
 - Keep each token on one line with its comment: the `/design` pages parse `tokens.css`.
-- Never put a `style="…"` attribute in generated markup, because the nonce-only CSP blocks it. Use CSSOM or the helpers in `web/src/lib/app/csp.ts`.
-
-## Gotchas
-
-- `predev`/`prebuild` download draw.io into `web/static/drawio/` (gitignored). If that fails, only the draw.io editor breaks; `FOLIO_SKIP_DRAWIO=1` skips the download.
-- `pnpm seed` fills a running local Worker with sample content, using the dev login.
+- No `style="…"` in generated markup; the nonce-only CSP blocks it. Use CSSOM or `web/src/lib/app/csp.ts`.
+- `predev`/`prebuild` download draw.io into `web/static/drawio/` (gitignored); a failure only breaks the draw.io editor, and `FOLIO_SKIP_DRAWIO=1` skips it.
