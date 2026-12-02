@@ -20,8 +20,8 @@
     {
       "binding": "DB",
       "database_name": "folio",
-      // Placeholder: fill after `wrangler d1 create folio` (see docs/deploy.md). Local dev ignores it.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // Production database (not a secret; docs/deploy.md). Local dev ignores it.
+      "database_id": "6b5055c3-39cc-4bcc-bab5-7d09ee8a424c",
       "migrations_dir": "migrations",
     },
   ],
