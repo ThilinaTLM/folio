@@ -6,7 +6,6 @@
 -->
 <script lang="ts">
   import { page } from '$app/state';
-  import PublicBar from '#lib/app/share/PublicBar.svelte';
   import PublicFile from '#lib/app/share/PublicFile.svelte';
   import PublicFolder from '#lib/app/share/PublicFolder.svelte';
   import ShareNotFound from '#lib/app/share/ShareNotFound.svelte';
@@ -71,27 +70,35 @@
   <ShareNotFound />
 {:else}
   <div class="page">
-    <PublicBar share={view.info} />
-    <main>
-      {#if view.current.type === 'folder' && view.target.type === 'folder'}
-        <PublicFolder {model} root={view.target} folder={view.current} {token} trail={view.trail} />
-      {:else if view.current.type === 'file'}
-        <PublicFile file={view.current} {model} />
-      {/if}
-    </main>
+    {#if view.current.type === 'folder' && view.target.type === 'folder'}
+      <PublicFolder
+        {model}
+        share={view.info}
+        root={view.target}
+        folder={view.current}
+        {token}
+        trail={view.trail}
+      />
+    {:else if view.current.type === 'file'}
+      <PublicFile
+        file={view.current}
+        {model}
+        share={view.info}
+        root={view.target.type === 'folder' ? view.target : undefined}
+        {token}
+        trail={view.trail}
+      />
+    {/if}
   </div>
 {/if}
 
 <style>
+  /* The page is the viewport and its scroller: the bar sticks on top; a viewer fills the rest (and scrolls on its
+     own), a document or folder grows and scrolls the page, under the bar. */
   .page {
-    min-height: 100dvh;
-  }
-  main {
-    padding: var(--space-8);
-  }
-  @media (max-width: 900px) {
-    main {
-      padding: var(--space-4);
-    }
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: auto;
   }
 </style>

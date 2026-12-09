@@ -44,3 +44,21 @@ export function expiryLabel(iso: string | undefined, now = Date.now()): string {
 export function targetOf(s: Share): Item | undefined {
   return store.item(s.targetId);
 }
+
+/** Breadcrumbs inside a shared folder: the shared folder, then the folders below it down to `trail`'s last. */
+export function shareCrumbs(
+  token: string,
+  root: { name: string },
+  trail: readonly { name: string }[],
+): { label: string; href: string }[] {
+  return [
+    { label: root.name, href: `/s/${token}` },
+    ...trail.map((f, i) => ({
+      label: f.name,
+      href: `/s/${token}/${trail
+        .slice(0, i + 1)
+        .map((x) => encodeURIComponent(x.name))
+        .join('/')}`,
+    })),
+  ];
+}

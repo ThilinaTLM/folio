@@ -278,6 +278,11 @@ export const List = g(
   'list',
   dot(5.5, 7) + dot(5.5, 12) + dot(5.5, 17) + '<path d="M9 7h10M9 12h10M9 17h10"/>',
 );
+/** Page width (a document's measure): arrows out to two edges. */
+export const Width = g(
+  'width',
+  '<path d="M4.5 5.5v13M19.5 5.5v13M8 12h8M10.5 9.5 8 12l2.5 2.5M13.5 9.5 16 12l-2.5 2.5"/>',
+);
 export const Columns = g(
   'columns',
   '<rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M9.5 4.5v15M14.5 4.5v15"/>',

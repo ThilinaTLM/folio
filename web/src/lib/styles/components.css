@@ -1026,6 +1026,9 @@
       height: auto;
       border-radius: var(--radius);
     }
+    & .table-box {
+      overflow-x: auto;
+    }
     & table {
       width: 100%;
       border-collapse: collapse;

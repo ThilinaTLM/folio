@@ -5,7 +5,7 @@
  *   `enhance()` replaces them with KaTeX / Mermaid output, both lazy-loaded and both sanitized again.
  */
 import DOMPurify from 'dompurify';
-import { Marked, type Tokens } from 'marked';
+import { Marked, Renderer, type Tokens } from 'marked';
 import hljs from 'highlight.js/lib/core';
 import bash from 'highlight.js/lib/languages/bash';
 import css from 'highlight.js/lib/languages/css';
@@ -103,6 +103,10 @@ const md = new Marked({
     // Task boxes are numbered by the Read view (data-task) so a click can flip the nth `[ ]` of the source.
     checkbox({ checked }: Tokens.Checkbox) {
       return `<input type="checkbox" data-task disabled${checked ? ' checked' : ''}> `;
+    },
+    // A wide table scrolls in its own box instead of pushing the page sideways.
+    table(token: Tokens.Table) {
+      return `<div class="table-box">${Renderer.prototype.table.call(this, token)}</div>\n`;
     },
     code({ text, lang }: Tokens.Code) {
       const l = (lang ?? '').trim().split(/\s+/)[0].toLowerCase();

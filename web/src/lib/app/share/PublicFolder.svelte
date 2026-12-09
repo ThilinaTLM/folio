@@ -1,30 +1,28 @@
-<!-- A shared folder: breadcrumbs inside the share, grid or list, limited to the shared subtree. -->
+<!-- A shared folder: breadcrumbs and tools in the page's one bar (PublicBar), then a grid or list limited to the shared subtree. -->
 <script lang="ts">
   import { Grid, List, Trash, FolderPlus, FilePlus, Upload } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
-  import {
-    Breadcrumbs,
-    Button,
-    EmptyState,
-    IconButton,
-    SegmentedControl,
-    TextField,
-  } from '#lib/components/index.ts';
-  import { Confirm, Flyout, type ConfirmRequest } from '#lib/canvas/index.ts';
+  import { Breadcrumbs, Button, EmptyState, IconButton, TextField } from '#lib/components/index.ts';
+  import { Confirm, Flyout, Tool, type ConfirmRequest } from '#lib/canvas/index.ts';
+  import Tray from '#lib/app/viewers/Tray.svelte';
   import FileIcon from '#lib/components/FileIcon.svelte';
   import FolderIcon from '#lib/components/FolderIcon.svelte';
   import type { Folder, Item } from '#lib/store/index.ts';
-  import type { PublicModel } from '#lib/store/public.svelte.ts';
+  import type { PublicInfo, PublicModel } from '#lib/store/public.svelte.ts';
+  import PublicBar from './PublicBar.svelte';
+  import { shareCrumbs } from './share.ts';
 
   let {
     model,
+    share,
     root,
     folder,
     token,
     trail,
   }: {
     model: PublicModel;
+    share: PublicInfo;
     /** The shared folder. */
     root: Folder;
     /** The folder shown now (root or a descendant). */
@@ -38,16 +36,7 @@
 
   const listing = $derived(model.list(folder.id));
   const items = $derived<Item[]>([...listing.pinned, ...listing.folders, ...listing.files]);
-  const crumbs = $derived([
-    { label: root.name, href: `/s/${token}` },
-    ...trail.map((f, i) => ({
-      label: f.name,
-      href: `/s/${token}/${trail
-        .slice(0, i + 1)
-        .map((x) => encodeURIComponent(x.name))
-        .join('/')}`,
-    })),
-  ]);
+  const crumbs = $derived(shareCrumbs(token, root, trail));
   const base = $derived(
     `/s/${token}${trail.map((f) => '/' + encodeURIComponent(f.name)).join('')}`,
   );
@@ -103,37 +92,59 @@
   }
 </script>
 
-<div class="folder">
-  <header>
-    <Breadcrumbs items={crumbs} label="Location in this share" />
-    <div class="tools">
-      {#if editable}
-        <Button
-          size="sm"
-          icon={FolderPlus}
-          onclick={(e) => (
-            (folderName = ''),
-            (folderError = ''),
-            (newFolderAnchor = e.currentTarget as Element),
-            (newFolderOpen = true)
-          )}>New folder</Button
-        >
-        <Button size="sm" icon={FilePlus} onclick={newDocument}>New document</Button>
-        <Button size="sm" icon={Upload} onclick={upload}>Upload</Button>
-      {/if}
-      <SegmentedControl
-        size="sm"
-        aria-label="View"
-        value={view}
-        onValueChange={(v) => v && (view = v as 'grid' | 'list')}
-        options={[
-          { value: 'grid', icon: Grid },
-          { value: 'list', icon: List },
-        ]}
+<PublicBar {share} few={!editable}>
+  {#snippet title()}
+    <span class="crumbs"><Breadcrumbs items={crumbs} label="Location in this share" /></span>
+  {/snippet}
+  {#snippet tools()}
+    {#if editable}
+      <Tool
+        icon={FolderPlus}
+        label="New folder"
+        side="bottom"
+        onclick={(e) => (
+          (folderName = ''),
+          (folderError = ''),
+          (newFolderAnchor = e.currentTarget as Element),
+          (newFolderOpen = true)
+        )}
       />
-    </div>
-  </header>
+      <Tool
+        icon={FilePlus}
+        label="New document"
+        hint="An empty Markdown file"
+        side="bottom"
+        onclick={newDocument}
+      />
+      <Tool
+        icon={Upload}
+        label="Upload"
+        hint="Add files to this folder"
+        side="bottom"
+        onclick={upload}
+      />
+      <span class="sep" aria-hidden="true"></span>
+    {/if}
+    <Tray label="View">
+      <Tool
+        icon={Grid}
+        label="Grid"
+        side="bottom"
+        pressed={view === 'grid'}
+        onclick={() => (view = 'grid')}
+      />
+      <Tool
+        icon={List}
+        label="List"
+        side="bottom"
+        pressed={view === 'list'}
+        onclick={() => (view = 'list')}
+      />
+    </Tray>
+  {/snippet}
+</PublicBar>
 
+<main class="folder">
   {#if folder.description && folder.id === root.id}
     <p class="desc">{folder.description}</p>
   {/if}
@@ -199,7 +210,7 @@
       {/each}
     </ul>
   {/if}
-</div>
+</main>
 
 <Flyout bind:open={newFolderOpen} anchor={newFolderAnchor} title="New folder">
   <form class="new" onsubmit={createFolder}>
@@ -228,12 +239,6 @@
     display: flex;
     justify-content: flex-end;
   }
-  .tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-  }
   .rows li {
     display: flex;
     align-items: center;
@@ -253,14 +258,25 @@
   }
   .folder {
     display: flex;
+    flex: 1 0 auto;
     flex-direction: column;
     gap: var(--space-4);
+    padding: var(--space-4) var(--space-6) var(--space-6);
   }
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
+  @media (max-width: 900px) {
+    .folder {
+      padding: var(--space-4);
+    }
+  }
+  .crumbs {
+    min-width: 0;
+    padding-inline-end: var(--space-1);
+    overflow: hidden;
+  }
+  .crumbs :global(ol) {
+    flex-wrap: nowrap;
+    margin: 0;
+    white-space: nowrap;
   }
   .desc {
     margin: 0;

@@ -488,13 +488,13 @@ export const screenGroups: ScreenGroup[] = [
       {
         title: 'Shared folder',
         src: '/s/fols_showcase_folder',
-        parts: ['PublicBar', 'PublicFolder', 'Breadcrumbs', 'SegmentedControl'],
+        parts: ['PublicBar', 'PublicFolder', 'Breadcrumbs', 'Pod'],
       },
       {
         title: 'Shared folder, list',
         src: '/s/fols_showcase_folder',
-        steps: [['click', '[data-slot=segmented-control-item]@list']],
-        parts: ['PublicFolder'],
+        steps: [['click', 'button@List']],
+        parts: ['PublicFolder', 'Tray'],
       },
       { title: 'Shared file', src: '/s/fols_showcase_file', parts: ['PublicBar', 'PublicFile'] },
       { title: 'Link not found', src: '/s/fols_missing', parts: ['ShareNotFound', 'EmptyState'] },

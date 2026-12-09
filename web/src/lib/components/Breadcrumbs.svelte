@@ -8,11 +8,14 @@
     items,
     max = 4,
     label = 'Breadcrumb',
+    current = true,
   }: {
     items: { label: string; href?: string }[];
     /** More items than this collapse the middle into a menu. */
     max?: number;
     label?: string;
+    /** The last item is the page you are on (no link). False when the page itself follows the trail (a file). */
+    current?: boolean;
   } = $props();
 
   const collapsed = $derived(items.length > max);
@@ -45,7 +48,7 @@
 <nav data-slot="breadcrumbs" aria-label={label}>
   <ol>
     {#each head as item, i (i)}
-      {@render crumb(item, !collapsed && i === items.length - 1)}
+      {@render crumb(item, current && !collapsed && i === items.length - 1)}
       {#if i < head.length - 1 || collapsed}{@render sep()}{/if}
     {/each}
     {#if collapsed}
@@ -62,7 +65,7 @@
       </li>
       {@render sep()}
       {#each tail as item, i (i)}
-        {@render crumb(item, i === tail.length - 1)}
+        {@render crumb(item, current && i === tail.length - 1)}
         {#if i < tail.length - 1}{@render sep()}{/if}
       {/each}
     {/if}
