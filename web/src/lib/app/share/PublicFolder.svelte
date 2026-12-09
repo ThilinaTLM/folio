@@ -3,15 +3,9 @@
   import { Grid, List, Trash, FolderPlus, FilePlus, Upload } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
-  import {
-    Breadcrumbs,
-    Button,
-    EmptyState,
-    IconButton,
-    SegmentedControl,
-    TextField,
-  } from '#lib/components/index.ts';
-  import { Confirm, Flyout, type ConfirmRequest } from '#lib/canvas/index.ts';
+  import { Breadcrumbs, Button, EmptyState, IconButton, TextField } from '#lib/components/index.ts';
+  import { Confirm, Flyout, Tool, type ConfirmRequest } from '#lib/canvas/index.ts';
+  import Tray from '#lib/app/viewers/Tray.svelte';
   import FileIcon from '#lib/components/FileIcon.svelte';
   import FolderIcon from '#lib/components/FolderIcon.svelte';
   import type { Folder, Item } from '#lib/store/index.ts';
@@ -104,29 +98,49 @@
   {/snippet}
   {#snippet tools()}
     {#if editable}
-      <Button
-        size="sm"
+      <Tool
         icon={FolderPlus}
+        label="New folder"
+        side="bottom"
         onclick={(e) => (
           (folderName = ''),
           (folderError = ''),
           (newFolderAnchor = e.currentTarget as Element),
           (newFolderOpen = true)
-        )}>New folder</Button
-      >
-      <Button size="sm" icon={FilePlus} onclick={newDocument}>New document</Button>
-      <Button size="sm" icon={Upload} onclick={upload}>Upload</Button>
+        )}
+      />
+      <Tool
+        icon={FilePlus}
+        label="New document"
+        hint="An empty Markdown file"
+        side="bottom"
+        onclick={newDocument}
+      />
+      <Tool
+        icon={Upload}
+        label="Upload"
+        hint="Add files to this folder"
+        side="bottom"
+        onclick={upload}
+      />
+      <span class="sep" aria-hidden="true"></span>
     {/if}
-    <SegmentedControl
-      size="sm"
-      aria-label="View"
-      value={view}
-      onValueChange={(v) => v && (view = v as 'grid' | 'list')}
-      options={[
-        { value: 'grid', icon: Grid },
-        { value: 'list', icon: List },
-      ]}
-    />
+    <Tray label="View">
+      <Tool
+        icon={Grid}
+        label="Grid"
+        side="bottom"
+        pressed={view === 'grid'}
+        onclick={() => (view = 'grid')}
+      />
+      <Tool
+        icon={List}
+        label="List"
+        side="bottom"
+        pressed={view === 'list'}
+        onclick={() => (view = 'list')}
+      />
+    </Tray>
   {/snippet}
 </PublicBar>
 
@@ -244,12 +258,10 @@
   }
   .folder {
     display: flex;
-    flex: 1;
+    flex: 1 0 auto;
     flex-direction: column;
     gap: var(--space-4);
-    min-height: 0;
-    overflow: auto;
-    padding: var(--space-6);
+    padding: var(--space-4) var(--space-6) var(--space-6);
   }
   @media (max-width: 900px) {
     .folder {
@@ -258,6 +270,7 @@
   }
   .crumbs {
     min-width: 0;
+    padding-inline-end: var(--space-1);
     overflow: hidden;
   }
   .crumbs :global(ol) {

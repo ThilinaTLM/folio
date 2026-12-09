@@ -4,10 +4,11 @@
   task box in Read is a light edit that starts a draft. One bar (PublicBar) carries the file's name (after the
   breadcrumbs, in a folder share) and the same icon tools as the window's: the mode tray, the viewers' own tools
   (device sizes, row/column actions), layout, save, download. The viewer fills the rest of the page; Markdown in
-  Read is a centred document that scrolls under the bar.
+  Read is a centred document that scrolls under the bar, at the reader's width (doc-width.svelte.ts).
 -->
 <script lang="ts">
   import {
+    Check,
     ChevronLeft,
     ChevronRight,
     Code,
@@ -16,6 +17,7 @@
     Loader,
     Pencil,
     Save,
+    Width,
   } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { saveBlob } from '#lib/app/actions.ts';
@@ -43,6 +45,8 @@
   import { BUNDLE_CONTENT_TYPE } from '@folio/shared';
   import PublicBar from './PublicBar.svelte';
   import { shareCrumbs } from './share.ts';
+  import { docWidth, docWidths } from './doc-width.svelte.ts';
+  import type { MenuEntry } from '#lib/components/index.ts';
 
   let {
     file,
@@ -174,6 +178,15 @@
 
   /** Markdown in Read (and the loading state) is a padded document; every other viewer fills the page edge to edge. */
   const doc = $derived(waiting || (isMarkdown && !editorOn));
+  const widthLabel = $derived(docWidths.find((w) => w.value === docWidth.current)?.label ?? '');
+  const widthMenu = $derived<MenuEntry[]>([
+    { type: 'label', label: 'Page width' },
+    ...docWidths.map((w) => ({
+      value: w.value,
+      label: w.label,
+      icon: w.value === docWidth.current ? Check : undefined,
+    })),
+  ]);
 
   // The same component is reused when moving between files of a folder share.
   $effect(() => {
@@ -211,7 +224,6 @@
           label="Read"
           pressed={!editorOn}
           onclick={() => setMarkdown('read')}
-          size="sm"
           side="bottom"
         />
         <Tool
@@ -220,7 +232,6 @@
           hint="Edit with the formatting shown in place"
           pressed={editorOn && mdLayout === 'live'}
           onclick={() => setMarkdown('live')}
-          size="sm"
           side="bottom"
         />
         <Tool
@@ -229,7 +240,6 @@
           hint="Plain Markdown, saved exactly as typed"
           pressed={editorOn && mdLayout === 'source'}
           onclick={() => setMarkdown('source')}
-          size="sm"
           side="bottom"
         />
       </Tray>
@@ -240,7 +250,6 @@
           label="Read"
           pressed={!editing}
           onclick={() => setMode('read')}
-          size="sm"
           side="bottom"
         />
         <Tool
@@ -248,15 +257,18 @@
           label="Edit"
           pressed={editing}
           onclick={() => setMode('edit')}
-          size="sm"
           side="bottom"
         />
       </Tray>
     {/if}
     {#if editing && sourceKind}
-      <LayoutTray bind:layout hint={file.kind === 'html' ? 'HTML is saved as-is' : undefined} />
+      <LayoutTray
+        bind:layout
+        size="md"
+        hint={file.kind === 'html' ? 'HTML is saved as-is' : undefined}
+      />
     {/if}
-    {#each hdr.entries as entry (entry)}{@render entry.tools('sm', 'bottom')}{/each}
+    {#each hdr.entries as entry (entry)}{@render entry.tools('md', 'bottom')}{/each}
     {#if editing}
       <Tool
         icon={saving ? Loader : Save}
@@ -265,11 +277,21 @@
         badge={dirty || !!saveError}
         disabled={!dirty || saving}
         onclick={save}
-        size="sm"
         side="bottom"
       />
     {/if}
-    <Tool icon={Download} label="Download" onclick={download} size="sm" side="bottom" />
+    {#if isMarkdown && doc && !waiting}
+      <Tool
+        icon={Width}
+        label="Page width: {widthLabel}"
+        hint="Narrow, medium, wide or full"
+        side="bottom"
+        menu={widthMenu}
+        onAction={(v) => docWidth.set(v)}
+        menuAlign="end"
+      />
+    {/if}
+    <Tool icon={Download} label="Download" onclick={download} side="bottom" />
   {/snippet}
 </PublicBar>
 
@@ -285,7 +307,7 @@
       <MarkdownViewer
         {source}
         {resolveAsset}
-        measure="document"
+        measure={docWidth.current}
         onedit={canEdit ? tick : undefined}
       />
     {/if}
@@ -333,13 +355,16 @@
 </main>
 
 <style>
+  /* A viewer fills the page under the bar; a document grows with its content and the page scrolls (under the bar). */
   .body {
     flex: 1;
     min-height: 0;
     overflow: auto;
   }
   .body[data-doc] {
-    padding: var(--space-8) var(--space-6) var(--space-12);
+    flex: 1 0 auto;
+    overflow: visible;
+    padding: var(--space-6) var(--space-6) var(--space-12);
   }
   /* A viewer that fills its host (sheet, PDF, image, HTML, drawings, media, editors) takes the whole page body. */
   .body :global([data-fill-window]) {
@@ -347,10 +372,11 @@
   }
   .title {
     display: flex;
-    flex: 1;
+    flex: 0 1 auto;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
+    padding-inline: var(--space-1) var(--space-2);
   }
   .crumbs {
     flex: 0 1 auto;

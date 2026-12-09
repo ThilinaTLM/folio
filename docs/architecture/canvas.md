@@ -52,12 +52,15 @@ they apply.
 - **One theme.** Anything that cannot read CSS variables (Mermaid, Excalidraw, draw.io, iframes) reads `scheme.dark`
   and `scheme.token(name)` from `web/src/lib/app/theme.svelte.ts`.
 - **Public share pages** (`web/src/lib/app/share`) use the same viewers, rooted at the shared target. The page is the
-  viewport: one bar (`PublicBar`: wordmark, then breadcrumbs inside the share and the file's name and meta; then the
-  file's tools as in a window header; then permission, expiry and an icon-only theme switch), and under it the viewer
-  fills the rest (`data-fill-window`, edge to edge). Markdown in Read is a centred document (`--width-document`, wide
-  blocks up to `--width-wide`) that scrolls under the bar. On phones the badges keep only their icons, the breadcrumbs
-  become one back button and several tools move to a second row. View links are read-only, and edit links get the
-  tools their permission allows ([security.md](security.md)).
+  viewport, with a header in the island style (`PublicBar`): pods hanging from the top edge over a clear strip. On the
+  left are the logo and where you are (breadcrumbs inside the share, the file's name and meta). On the right are the
+  file's tools, as in a window header, then permission, expiry and a theme menu. Under the strip the viewer fills the
+  rest (`data-fill-window`, edge to edge). Markdown in Read and the folder page scroll the page, under the pods.
+  Markdown is a centred document at the reader's width (Narrow `--width-reading`, Medium `--width-document`, the
+  default, Wide `--width-wide`, Full), remembered per browser (`doc-width.svelte.ts`). Narrow and Medium let tables,
+  code and diagrams grow out to `--width-wide`. On phones the wordmark and the badges' words go, the breadcrumbs
+  become one back button, and several tools drop to a pod of their own. View links are read-only, and edit links get
+  the tools their permission allows ([security.md](security.md)).
 
 ## Design
 

@@ -93,10 +93,12 @@
 {/if}
 
 <style>
-  /* The page is the viewport: the bar on top, the file or folder fills the rest and scrolls on its own. */
+  /* The page is the viewport and its scroller: the bar sticks on top; a viewer fills the rest (and scrolls on its
+     own), a document or folder grows and scrolls the page, under the bar. */
   .page {
     display: flex;
     flex-direction: column;
     height: 100dvh;
+    overflow: auto;
   }
 </style>

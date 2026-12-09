@@ -3,8 +3,9 @@
   properties block; relative images through `resolveAsset`).
   Pure: `source` in. With `onedit`, task boxes are clickable: it receives the whole source with that one box flipped
   (a light edit; the host decides whether that starts a draft).
-  `measure="document"` (a page of its own, the public share page): a wider centred column, and wide blocks (tables,
-  code, diagrams) grow out of it up to --width-wide, as far as their content needs.
+  A `measure` other than `reading` makes it a page of its own (the public share page): a centred column (`narrow`
+  --width-reading, `medium` --width-document, `wide` --width-wide, `full` the whole width), and wide blocks (tables,
+  code, diagrams) grow out of a narrow or medium column up to --width-wide, as far as their content needs.
 -->
 <script lang="ts">
   import Markdown from '#lib/app/Markdown.svelte';
@@ -16,8 +17,8 @@
     measure = 'reading',
   }: {
     source: string;
-    /** `reading`: the reading measure, left-aligned in its card. `document`: a centred, wider page. */
-    measure?: 'reading' | 'document';
+    /** `reading`: the reading measure, left-aligned in its card. The others: a centred page column. */
+    measure?: 'reading' | 'narrow' | 'medium' | 'wide' | 'full';
     onedit?: (next: string) => void;
     resolveAsset?: (path: string) => Promise<string | undefined>;
   } = $props();
@@ -50,21 +51,37 @@
   .md-view :global(.md-content) {
     max-width: var(--width-reading);
   }
-  /* A document page: every block on a centred column; wide blocks grow out of it to fit their content. */
-  .md-view[data-measure='document'] :global(.md-content) {
+  /* A document page: every block on a centred column (--_col); wide blocks grow out of it to fit their content (--_out). */
+  .md-view[data-measure='narrow'] {
+    --_col: var(--width-reading);
+    --_out: var(--width-wide);
+  }
+  .md-view[data-measure='medium'] {
+    --_col: var(--width-document);
+    --_out: var(--width-wide);
+  }
+  .md-view[data-measure='wide'] {
+    --_col: var(--width-wide);
+    --_out: var(--width-wide);
+  }
+  .md-view[data-measure='full'] {
+    --_col: 100%;
+    --_out: 100%;
+  }
+  .md-view:not([data-measure='reading']) :global(.md-content) {
     max-width: none;
   }
-  .md-view[data-measure='document'] :global(.md-content > *),
-  .md-view[data-measure='document'] :global(.props) {
-    max-width: var(--width-document);
+  .md-view:not([data-measure='reading']) :global(.md-content > *),
+  .md-view:not([data-measure='reading']) :global(.props) {
+    max-width: var(--_col);
     margin-inline: auto;
   }
-  .md-view[data-measure='document'] :global(.props) {
+  .md-view:not([data-measure='reading']) :global(.props) {
     width: 100%;
   }
-  .md-view[data-measure='document'] :global(.md-content > :is(pre, .table-box, .mermaid-box)) {
+  .md-view:not([data-measure='reading']) :global(.md-content > :is(pre, .table-box, .mermaid-box)) {
     width: fit-content;
-    min-width: min(100%, var(--width-document));
-    max-width: min(100%, var(--width-wide));
+    min-width: min(100%, var(--_col));
+    max-width: min(100%, var(--_out));
   }
 </style>

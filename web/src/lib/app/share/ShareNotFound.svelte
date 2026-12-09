@@ -2,6 +2,7 @@
 <script lang="ts">
   import { FileQuestion } from '#lib/icons/index.ts';
   import { EmptyState } from '#lib/components/index.ts';
+  import LogoMark from '#lib/components/LogoMark.svelte';
   import Wordmark from '#lib/components/Wordmark.svelte';
 </script>
 
@@ -10,7 +11,7 @@
 </svelte:head>
 
 <div class="page">
-  <header><Wordmark /></header>
+  <header><LogoMark size={20} /><Wordmark /></header>
   <main>
     <EmptyState
       icon={FileQuestion}
@@ -27,6 +28,9 @@
     min-height: 100dvh;
   }
   header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     padding: var(--space-4) var(--space-8);
   }
   main {

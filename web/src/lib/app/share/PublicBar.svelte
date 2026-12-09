@@ -1,15 +1,18 @@
 <!--
-  The one bar of a public share page: wordmark and where you are (the `title` snippet: file name, breadcrumbs) on
-  the left; the page's own tools (`tools`), then the share's permission, expiry and theme on the right. No app chrome.
-  The theme switch is icons only; on narrow screens the badges keep only their icons, and on phones the tools move to
-  a second row.
+  The header of a public share page, in the app's island style: pods hanging from the top edge over a clear strip.
+    left:  the logo and where you are (the `title` snippet: file name and meta, or breadcrumbs)
+    right: the page's own tools (`tools`), then the share's permission, expiry and the theme
+  It sits in the page's flow (sticky), so a viewer that fills the page starts below it and a document scrolls under
+  it. Phones: the logo without the wordmark, badges as icons, and several tools drop to a pod of their own below.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { Clock, Eye, Pencil } from '#lib/icons/index.ts';
-  import { Badge } from '#lib/components/index.ts';
-  import ColorSchemeSwitch from '#lib/components/ColorSchemeSwitch.svelte';
-  import Wordmark from '#lib/components/Wordmark.svelte';
+  import { usePreference } from '@ui-sdk/svelte/preferences';
+  import type { ColorSchemeValue } from '@ui-sdk/core';
+  import { Clock, Eye, Monitor, Moon, Pencil, Sun } from '#lib/icons/index.ts';
+  import { Badge, LogoMark, Wordmark, type MenuEntry } from '#lib/components/index.ts';
+  import { Pod, Tool } from '#lib/canvas/index.ts';
+  import { colorScheme } from '#lib/preferences.ts';
   import type { PublicInfo } from '#lib/store/public.svelte.ts';
   import { DAY, expiryLabel } from './share.ts';
 
@@ -35,78 +38,114 @@
   const soon = $derived(
     !!share.expiresAt && new Date(share.expiresAt).getTime() - Date.now() < DAY,
   );
+
+  const scheme = usePreference(colorScheme);
+  const schemes = [
+    { value: 'system', label: 'System', icon: Monitor },
+    { value: 'light', label: 'Light', icon: Sun },
+    { value: 'dark', label: 'Dark', icon: Moon },
+  ] as const;
+  const currentScheme = $derived(
+    schemes.find((s) => s.value === scheme.current.value) ?? schemes[0],
+  );
+  const schemeMenu: MenuEntry[] = [
+    { type: 'label', label: 'Theme' },
+    ...schemes.map((s) => ({ value: s.value, label: s.label, icon: s.icon })),
+  ];
+  const chooseScheme = (v: string) => colorScheme.set(v as ColorSchemeValue, { reason: 'press' });
 </script>
 
-<header>
-  <div class="where">
-    <span class="mark"><Wordmark /></span>
+<header class="bar">
+  <Pod label="This share">
+    <span class="brand"><LogoMark size={20} /><Wordmark /></span>
     {#if title}<span class="sep" aria-hidden="true"></span>{@render title()}{/if}
-  </div>
-  {#if tools}<div class="tools" data-few={few || undefined}>{@render tools()}</div>{/if}
-  <div class="share">
-    {#if share.label}<span class="label" title="Shared as “{share.label}”">{share.label}</span>{/if}
-    <Badge tone={tone[share.permission]} icon={icons[share.permission]} title={permission}
-      ><span class="long">{permission}</span></Badge
-    >
-    {#if expiry}
-      <Badge tone={soon ? 'warning' : 'neutral'} icon={Clock} title={expiry}
-        ><span class="long">{expiry}</span></Badge
+  </Pod>
+  <div class="end">
+    {#if tools}
+      <span class="tools" data-few={few || undefined}
+        ><Pod label="File tools">{@render tools()}</Pod></span
       >
     {/if}
-    <ColorSchemeSwitch compact />
+    <span class="facts">
+      <Pod label="About this link">
+        {#if share.label}<span class="label" title="Shared as “{share.label}”">{share.label}</span
+          >{/if}
+        <Badge tone={tone[share.permission]} icon={icons[share.permission]} title={permission}
+          ><span class="long">{permission}</span></Badge
+        >
+        {#if expiry}
+          <Badge tone={soon ? 'warning' : 'neutral'} icon={Clock} title={expiry}
+            ><span class="long">{expiry}</span></Badge
+          >
+        {/if}
+        <Tool
+          icon={currentScheme.icon}
+          label="Theme: {currentScheme.label}"
+          hint="System, light or dark"
+          side="bottom"
+          menu={schemeMenu}
+          onAction={chooseScheme}
+          menuAlign="end"
+        />
+      </Pod>
+    </span>
   </div>
 </header>
 
 <style>
-  header {
-    position: relative;
-    z-index: 1; /* over the page below, for the tools' tooltips */
+  /* A clear strip: only the pods catch the pointer; what scrolls under the gaps stays visible. */
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: var(--space-2) var(--space-4);
-    min-height: calc(var(--control-md) + var(--space-2) * 2);
-    padding: var(--space-2) var(--space-6);
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
+    gap: var(--space-2);
+    pointer-events: none;
   }
-  .where {
-    display: flex;
-    flex: 1 1 16rem;
-    align-items: center;
-    gap: var(--space-3);
+  .bar :global(.pod) {
+    pointer-events: auto;
     min-width: 0;
+    border-top-width: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
   }
-  .mark {
-    flex: none;
-    display: inline-flex;
+  /* The edge tabs: the left pod touches the left edge, the last right pod the right edge (as the app's islands). */
+  .bar > :global(.pod) {
+    flex: 0 1 auto;
+    border-left-width: 0;
+    border-bottom-left-radius: 0;
   }
-  .tools,
-  .share {
+  .facts :global(.pod) {
+    border-right-width: 0;
+    border-bottom-right-radius: 0;
+  }
+  .end {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex: none;
+    align-items: flex-start;
     justify-content: flex-end;
     gap: var(--space-2);
   }
-  .tools {
-    margin-inline-start: auto;
+  .tools,
+  .facts {
+    display: flex;
   }
-  /* the share's own facts, set off from the file's tools */
-  .tools + .share {
-    padding-inline-start: var(--space-4);
-    border-inline-start: 1px solid var(--color-border);
-  }
-  .sep {
+  .brand {
+    display: inline-flex;
     flex: none;
-    align-self: stretch;
-    width: 1px;
-    margin-block: var(--space-1);
-    background: var(--color-border);
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--control-tool);
+    padding-inline: var(--space-2) var(--space-1);
+  }
+  .brand :global(.wordmark) {
+    font-size: 1.125rem; /* the wordmark at the island's scale, as in the app */
   }
   .label {
     max-width: 16rem;
+    padding-inline: var(--space-2);
     overflow: hidden;
     font: var(--type-ui);
     font-weight: var(--weight-strong);
@@ -114,14 +153,15 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .facts :global([data-slot='badge']) {
+    position: relative;
+    margin-inline: var(--space-1);
+  }
   @media (max-width: 900px) {
-    header {
-      padding-inline: var(--space-4);
-    }
     .label {
       display: none;
     }
-    /* Icons only; the words stay for screen readers (as .visually-hidden). */
+    /* Icons only; the words stay for screen readers. */
     .long {
       position: absolute;
       width: 1px;
@@ -131,25 +171,29 @@
       white-space: nowrap;
     }
   }
-  /* Phones: name and share facts on the first row, the file's tools on a row of their own. */
-  @media (max-width: 600px) {
-    .where {
-      flex-basis: 0;
+  /* Phones: the logo alone; the file's tools (unless few) on a pod of their own under the first row. */
+  @media (max-width: 640px) {
+    .brand :global(.wordmark) {
+      display: none;
     }
-    .tools {
+    .bar {
+      flex-wrap: wrap;
+    }
+    .bar > :global(.pod) {
+      flex: 1 1 0;
+    }
+    .end {
+      display: contents;
+    }
+    .tools:not([data-few]) {
       order: 1;
       flex-basis: 100%;
-      justify-content: flex-start;
-      margin-inline-start: 0;
+      padding-inline: var(--space-2);
     }
-    .tools + .share {
-      padding-inline-start: 0;
-      border-inline-start: 0;
-    }
-    /* one or two tools (download, a view switch) stay on the first row */
-    .tools[data-few] {
-      order: 0;
-      flex-basis: auto;
+    .tools:not([data-few]) :global(.pod) {
+      flex-wrap: wrap;
+      border-width: 1px;
+      border-radius: var(--radius);
     }
   }
 </style>
