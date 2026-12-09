@@ -15,6 +15,13 @@
       "when": 1796064217220,
       "tag": "0001_api_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796830421044,
+      "tag": "0002_quick_shares",
+      "breakpoints": true
     }
   ]
 }

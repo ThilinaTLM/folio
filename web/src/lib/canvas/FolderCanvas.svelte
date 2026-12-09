@@ -50,6 +50,7 @@
   import { defineShortcuts, type ShortcutDef } from '#lib/app/shortcuts.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
   import { store, type Folder, type Id, type Item } from '#lib/store/index.ts';
+  import { isBuiltin } from '#lib/store/tree.ts';
   import { useText } from '#lib/store/content.svelte.ts';
   import { wm } from './wm.svelte.ts';
   import Graph from './Graph.svelte';
@@ -83,6 +84,8 @@
 
   const isRoot = $derived(folder.id === store.rootId);
   const picked = $derived(selected.map((id) => store.item(id)).filter((i): i is Item => !!i));
+  /** The selection holds a built-in folder: no move or trash. */
+  const locked = $derived(picked.some(isBuiltin));
   const shares = $derived(store.sharesOf(folder.id));
   const readme = $derived(
     store
@@ -231,7 +234,7 @@
           keys: 'delete',
           description: 'Move the selection to trash',
           group: 'Canvas',
-          when: () => picked.length > 0,
+          when: () => picked.length > 0 && !locked,
           run: () => (trashItems(picked), (selected = [])),
         },
         { keys: 'u', description: 'Upload files', group: 'Canvas', run: uploadFiles },
@@ -352,13 +355,15 @@
     <Island at="bl" id="selection" steady>
       <Pod tone="accent" orientation="vertical" label="Selection">
         <span class="count" aria-live="polite">{picked.length}</span>
-        <Tool
-          icon={Move}
-          label="Move"
-          hint="Move to another folder"
-          side="right"
-          onclick={() => ui.moveItems(picked)}
-        />
+        {#if !locked}
+          <Tool
+            icon={Move}
+            label="Move"
+            hint="Move to another folder"
+            side="right"
+            onclick={() => ui.moveItems(picked)}
+          />
+        {/if}
         <Tool
           icon={allPinned ? PinOff : Pin}
           label={allPinned ? 'Unpin' : 'Pin'}
@@ -367,15 +372,17 @@
           onclick={() => setPinned(picked, !allPinned)}
         />
         <Tool icon={Download} label="Download" side="right" onclick={() => download(picked)} />
-        <Tool
-          icon={Trash}
-          label="Move to trash"
-          hint="Undo with {'⌘Z'}"
-          shortcut="delete"
-          tone="danger"
-          side="right"
-          onclick={() => (trashItems(picked), (selected = []))}
-        />
+        {#if !locked}
+          <Tool
+            icon={Trash}
+            label="Move to trash"
+            hint="Undo with {'⌘Z'}"
+            shortcut="delete"
+            tone="danger"
+            side="right"
+            onclick={() => (trashItems(picked), (selected = []))}
+          />
+        {/if}
         <span class="sep"></span>
         <Tool
           icon={Close}

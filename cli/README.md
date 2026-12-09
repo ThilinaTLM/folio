@@ -33,20 +33,20 @@ echo folt_… | folio login --url https://folio.example.com
 
 Paths are Folio paths (`/projects/acme/arch.drawio`); ids (`f_…`, `d_…`) work too. Add `--json` to any command.
 
-| Command                                                                             | Does                                                                                                         |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `ls [path] [-R]`                                                                    | list a folder or a subtree                                                                                   |
-| `cat <path>`                                                                        | print a file                                                                                                 |
-| `push <local…> [dest] [--share] [--edit] [--mkdir]`                                 | create or replace files; a `dest/` with a trailing slash is a folder; unchanged content (SHA-256) is skipped |
-| `pull <path> [local] [--zip]`                                                       | download a file, or a folder (extracted from `GET /api/folders/:id/zip`)                                     |
-| `mkdir [-p] <path…>`, `mv <src…> <dest>`, `cp <src> <dest>`                         | housekeeping                                                                                                 |
-| `rm [-r] <path…>`                                                                   | move to the trash (there is no permanent delete)                                                             |
-| `share <path> [--edit] [--expires 7d] [--label l] [--new]`                          | print a link; an existing active link is reused unless `--new`                                               |
-| `shares [path]`, `unshare <share-id>`                                               | list links with their URLs, or revoke one                                                                    |
-| `open <path> [--browser]`                                                           | print (or open) the app URL                                                                                  |
-| `sync <local-dir> <dest> [--delete] [--dry-run]`                                    | one-way sync by SHA-256; `--delete` sends remote extras to the trash                                         |
-| `skills list`, `get <name> [--ref r]… [--full]`, `path [name]`, `install [--dir d]` | the bundled skill (see below)                                                                                |
-| `update [--check]`                                                                  | download the latest release, verify `SHA256SUMS`, replace this binary                                        |
+| Command                                                                             | Does                                                                                                                                                |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ls [path] [-R]`                                                                    | list a folder or a subtree                                                                                                                          |
+| `cat <path>`                                                                        | print a file                                                                                                                                        |
+| `push <local…> [dest] [--share] [--edit] [--mkdir]`                                 | create or replace files; a `dest/` with a trailing slash is a folder; unchanged content (SHA-256) is skipped                                        |
+| `pull <path> [local] [--zip]`                                                       | download a file, or a folder (extracted from `GET /api/folders/:id/zip`)                                                                            |
+| `mkdir [-p] <path…>`, `mv <src…> <dest>`, `cp <src> <dest>`                         | housekeeping                                                                                                                                        |
+| `rm [-r] <path…>`                                                                   | move to the trash (there is no permanent delete)                                                                                                    |
+| `share <path> [--edit] [--expires 7d\|never] [--label l] [--new] [--remote]`        | print a link; an existing active link is reused unless `--new`. A path that exists on disk is a quick share (below); `--remote` forces a Folio path |
+| `shares [path \| --quick]`, `unshare <share-id>`                                    | list links with their URLs (`--quick`: those under `/Quick Shares`), or revoke one                                                                  |
+| `open <path> [--browser]`                                                           | print (or open) the app URL                                                                                                                         |
+| `sync <local-dir> <dest> [--delete] [--dry-run]`                                    | one-way sync by SHA-256; `--delete` sends remote extras to the trash                                                                                |
+| `skills list`, `get <name> [--ref r]… [--full]`, `path [name]`, `install [--dir d]` | the bundled skill (see below)                                                                                                                       |
+| `update [--check]`                                                                  | download the latest release, verify `SHA256SUMS`, replace this binary                                                                               |
 
 `push` checks files before upload: `.excalidraw` must be JSON with `"type": "excalidraw"` and an `elements` array, `.drawio` must be XML rooted at `<mxfile>` or `<mxGraphModel>`,
 names and sizes follow the shared rules and the limits from `GET /api/me`. `--no-validate` skips the content check. `sync` skips `.git`, `node_modules` and `.DS_Store`.
@@ -58,6 +58,17 @@ Exit codes: `0` ok, `1` usage, `2` not found, `3` auth (including a view link or
 `skill-data/<skill>/{SKILL.md,references/*.md,templates/*}` is embedded into the binary at build time, so the instructions match the installed version.
 `skills get folio` prints `SKILL.md`; `--ref` takes a bare name (`excalidraw`, `diagram.excalidraw`) or a relative path (`references/excalidraw.md`) and may repeat; `--full` prints everything.
 `skills install` writes a short stub `SKILL.md` (default `./.claude/skills/folio`) that tells the agent to run `folio skills get folio`.
+
+## Quick share
+
+`folio share ./notes.md` uploads a local file (or, for a folder, its files, one way and never deleting) into the built-in
+`/Quick Shares` folder (the CLI asks the server for it with `POST /api/folders/quick-shares`, which creates it on first
+use) and prints a link, then `created · expires 2027-01-08 (in 30 days)`. Running it again with the same name replaces the
+content and keeps the link (`replaced · same link`, or `unchanged · same link` when nothing changed), refreshing the expiry. The default expiry is 30 days
+(`QUICK_SHARE_EXPIRY_DAYS` from the contract); `--expires 7d|<date>|never` overrides it. `--new` uploads under a unique
+name (`notes copy.md`, `notes copy 2.md`) with a new link. Content is checked like `push`. `./`, `../`, `~` and any
+existing absolute path always mean local; if a relative path exists both locally and in Folio, local wins unless
+`--remote`. A read token exits 3 before anything is written; guest mode is not supported.
 
 ## Guest mode (share links)
 

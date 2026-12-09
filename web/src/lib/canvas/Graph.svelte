@@ -27,6 +27,7 @@
   import { formatSize, kindName, plural, relativeTime } from '#lib/app/format.ts';
   import { ui } from '#lib/app/ui.svelte.ts';
   import { store, type Folder, type Id, type Item } from '#lib/store/index.ts';
+  import { isBuiltin } from '#lib/store/tree.ts';
   import InlineName from './InlineName.svelte';
   import {
     FOCUS_H,
@@ -333,7 +334,9 @@
     carry?.on ? carry.ids.map((id) => store.item(id)).filter((i): i is Item => !!i) : [],
   );
   const movable = (n: GraphNode) =>
-    (n.role === 'child' || n.role === 'sibling') && n.item.id !== store.rootId;
+    (n.role === 'child' || n.role === 'sibling') &&
+    n.item.id !== store.rootId &&
+    !isBuiltin(n.item);
 
   function grab(e: PointerEvent, id: string | undefined, t: Element) {
     const n = id ? g.byId.get(id) : undefined;

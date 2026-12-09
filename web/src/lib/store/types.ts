@@ -64,6 +64,8 @@ export interface Folder extends ItemBase {
   /** A single emoji. */
   icon?: string;
   sort?: FolderSort;
+  /** A built-in folder the server protects (not renamed, moved, copied or trashed). Absent in old snapshots = none. */
+  builtin?: 'quick_shares' | null;
 }
 
 export interface FileItem extends ItemBase {

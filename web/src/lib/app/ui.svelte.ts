@@ -9,6 +9,7 @@ import type { FlyoutAnchor } from '#lib/canvas/Flyout.svelte';
 import { wm } from '#lib/canvas/wm.svelte.ts';
 import { inShowcase } from '#lib/showcase.ts';
 import type { Id, Item } from '#lib/store/index.ts';
+import { isBuiltin } from '#lib/store/tree.ts';
 
 /** The last thing the user did, to anchor flyouts that have no trigger of their own (palette, keys, menus). */
 const acted = { via: 'key' as 'key' | 'pointer', x: 0, y: 0, el: null as Element | null, at: 0 };
@@ -93,6 +94,7 @@ class AppUi {
     wm.focusGraph(); // the ghost node lives on the graph
   }
   moveItems(items: Item[], copy = false, anchor?: FlyoutAnchor) {
+    if (items.some(isBuiltin)) return;
     this.moveTargets = items;
     this.moveCopy = copy;
     this.moveAnchor = anchor ?? anchorFor(items[0]);
@@ -104,6 +106,7 @@ class AppUi {
     this.shareOpen = true;
   }
   rename(item: Item) {
+    if (isBuiltin(item)) return;
     this.renamingId = item.id;
   }
   setGraphLayout(kind: GraphLayoutKind) {

@@ -88,8 +88,9 @@ pub fn exit_for_error(code: Option<&str>, status: u16) -> i32 {
         Some("unauthorized" | "invalid_credentials" | "forbidden" | "csrf") => return EXIT_AUTH,
         Some("not_found") => return EXIT_NOT_FOUND,
         Some(
-            "bad_request" | "invalid_name" | "kind_mismatch" | "name_conflict" | "id_conflict"
-            | "cycle" | "last_admin" | "missing_assets" | "file_too_large" | "bundle_too_large",
+            "bad_request" | "builtin_folder" | "invalid_name" | "kind_mismatch" | "name_conflict"
+            | "id_conflict" | "cycle" | "last_admin" | "missing_assets" | "file_too_large"
+            | "bundle_too_large",
         ) => return EXIT_CONFLICT,
         Some("rate_limited" | "internal") => return EXIT_SERVER,
         _ => {}

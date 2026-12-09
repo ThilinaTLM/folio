@@ -137,6 +137,7 @@ impl Backend {
                     parent_id: None,
                     name: String::new(),
                     updated_at: file.updated_at.clone(),
+                    builtin: None,
                 };
                 file.folder_id = root_id.clone();
                 let index = TreeIndex::new(&root_id, vec![root], vec![file]);
@@ -197,6 +198,21 @@ impl Backend {
             return Ok(me.as_ref().unwrap());
         }
         unreachable!("get_me is only called for the owner")
+    }
+
+    /// Owner only: refuse before any write when the token is read-only.
+    pub fn assert_token_writable(&mut self) -> Result<()> {
+        if self.is_guest() {
+            return Ok(());
+        }
+        if let Some(t) = &self.get_me()?.token
+            && t.scope == "read"
+        {
+            return Err(forbidden(
+                "This token is read-only: writing needs a write token",
+            ));
+        }
+        Ok(())
     }
 
     pub fn limits(&mut self) -> Result<Limits> {

@@ -24,6 +24,7 @@ struct D {
     id: String,
     parent_id: Option<String>,
     name: String,
+    builtin: Option<String>,
 }
 struct F {
     id: String,
@@ -68,7 +69,7 @@ impl State {
     fn dto(&self, d: &D) -> Value {
         json!({
             "id": d.id, "parent_id": d.parent_id, "name": d.name, "description": null, "color": null,
-            "icon": null, "pinned_at": null, "sort": null, "created_at": TS, "updated_at": TS,
+            "icon": null, "pinned_at": null, "sort": null, "builtin": d.builtin, "created_at": TS, "updated_at": TS,
         })
     }
     fn fdto(&self, f: &F) -> Value {
@@ -98,6 +99,7 @@ impl State {
                 id: id.clone(),
                 parent_id: Some(parent.into()),
                 name: name.into(),
+                builtin: None,
             },
         );
         self.rev += 1;
@@ -235,6 +237,23 @@ fn handle(
         r.headers.push(("ETag", etag));
         return r;
     }
+    if path == "/api/folders/quick-shares" && method == "POST" {
+        let root = st.root_id.clone();
+        let found = st
+            .folders
+            .values()
+            .find(|d| d.builtin.is_some())
+            .map(|d| d.id.clone());
+        let (id, status) = match found {
+            Some(id) => (id, 200),
+            None => {
+                let id = st.add_folder(&root, "Quick Shares");
+                st.folders.get_mut(&id).unwrap().builtin = Some("quick_shares".into());
+                (id, 201)
+            }
+        };
+        return json_reply(st.dto(&st.folders[&id]), status);
+    }
     if path == "/api/folders" && method == "POST" {
         let b: Value = serde_json::from_slice(body).unwrap();
         let id = st.add_folder(
@@ -324,6 +343,16 @@ fn handle(
         return json_reply(json!({ "shares": shares }), 200);
     }
     if let Some(id) = path.strip_prefix("/api/shares/")
+        && method == "PATCH"
+    {
+        let b: Value = serde_json::from_slice(body).unwrap();
+        let Some(s) = st.shares.iter_mut().find(|s| s["id"] == json!(id)) else {
+            return err(404, "not_found", "Share not found");
+        };
+        s["expires_at"] = b["expires_at"].clone();
+        return json_reply(s.clone(), 200);
+    }
+    if let Some(id) = path.strip_prefix("/api/shares/")
         && method == "DELETE"
     {
         st.shares.retain(|s| s["id"] != json!(id));
@@ -404,6 +433,7 @@ fn public(
             id: r.id.clone(),
             parent_id: None,
             name: r.name.clone(),
+            builtin: None,
         });
         target["type"] = json!("folder");
         return json_reply(
@@ -474,6 +504,7 @@ impl FakeFolio {
                 id: root_id.clone(),
                 parent_id: None,
                 name: String::new(),
+                builtin: None,
             },
         );
         let state = Arc::new(Mutex::new(State {

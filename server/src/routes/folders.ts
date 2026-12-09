@@ -15,7 +15,14 @@ import { err, json, jsonBody, noContent, parseWith } from '../lib/http.ts';
 import { requireUser } from '../lib/session.ts';
 import { assertNameFree, assertNoCycle, commit, liveFolder } from '../lib/tree.ts';
 import { nowIso } from '../lib/util.ts';
-import { copyFolder, createFolder, trashFolder, type Ctx } from '../services/files.ts';
+import {
+  assertNotBuiltin,
+  copyFolder,
+  createFolder,
+  ensureQuickShares,
+  trashFolder,
+  type Ctx,
+} from '../services/files.ts';
 import { zipFolder } from '../services/zip.ts';
 
 export const folderRoutes = new Hono<AppEnv>();
@@ -33,6 +40,12 @@ folderRoutes.post('/', async (c) => {
   return json(c, folderDto(row), 201, rev);
 });
 
+/** The Quick Shares folder, created on first use (`EnsureQuickSharesResponse`). */
+folderRoutes.post('/quick-shares', async (c) => {
+  const { row, rev } = await ensureQuickShares(ctxOf(c), c.var.user.id, c.var.user.rootFolderId);
+  return rev === null ? json(c, folderDto(row)) : json(c, folderDto(row), 201, rev);
+});
+
 folderRoutes.patch('/:id', async (c) => {
   const id = parseWith(FolderIdSchema, c.req.param('id'));
   const body = await jsonBody(c, PatchFolderBodySchema);
@@ -42,6 +55,9 @@ folderRoutes.patch('/:id', async (c) => {
   const isRoot = !folder.parentId;
   if (isRoot && (body.name !== undefined || body.parent_id !== undefined))
     throw err('bad_request', 'The root folder cannot be renamed or moved');
+  if (body.name !== undefined && body.name !== folder.name) assertNotBuiltin(folder, 'renamed');
+  if (body.parent_id !== undefined && body.parent_id !== folder.parentId)
+    assertNotBuiltin(folder, 'moved');
 
   const set: Partial<typeof folders.$inferInsert> = {};
   const newParent = body.parent_id ?? folder.parentId!;

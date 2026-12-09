@@ -28,6 +28,35 @@ pub fn name_problem(name: &str) -> Option<String> {
     None
 }
 
+/// `report.final.md` → (`report.final`, `.md`); `.env` → (`.env`, ``). Port of `splitName`.
+pub fn split_name(name: &str) -> (&str, &str) {
+    match name.rfind('.') {
+        Some(i) if i > 0 && i + 1 < name.len() => (&name[..i], &name[i..]),
+        _ => (name, ""),
+    }
+}
+
+/// `name`, or `stem copy.ext`, `stem copy 2.ext`, … until not in `existing`. Port of `uniqueName`.
+pub fn unique_name(existing: &[String], name: &str) -> String {
+    let taken = |n: &str| existing.iter().any(|e| e == n);
+    if !taken(name) {
+        return name.to_string();
+    }
+    let (stem, ext) = split_name(name);
+    let mut n = 1;
+    loop {
+        let candidate = if n > 1 {
+            format!("{stem} copy {n}{ext}")
+        } else {
+            format!("{stem} copy{ext}")
+        };
+        if !taken(&candidate) {
+            return candidate;
+        }
+        n += 1;
+    }
+}
+
 /// Non-empty segments (no normalization of `.`/`..`).
 pub fn split_path(path: &str) -> Vec<&str> {
     path.split('/').filter(|s| !s.is_empty()).collect()

@@ -1,6 +1,7 @@
 use crate::args::{self, parse};
 use crate::backend::Backend;
 use crate::client::Req;
+use crate::commands::quick;
 use crate::contract;
 use crate::ctx::Ctx;
 use crate::error::{CliError, EXIT_CONFLICT, Result, not_found, usage};
@@ -31,14 +32,26 @@ pub fn share_target(
     o: &ShareOpts,
     ctx: Option<&mut Ctx>,
 ) -> Result<ShareResult> {
+    let expires_at = match &o.expires {
+        Some(e) => Some(parse_expires(e, now_millis())?),
+        None => None,
+    };
+    share_with(b, target_id, o, expires_at, ctx)
+}
+
+/// Like `share_target`, with the expiry already resolved (`o.expires` only drives the "reused" note).
+pub fn share_with(
+    b: &Backend,
+    target_id: &str,
+    o: &ShareOpts,
+    expires_at: Option<String>,
+    ctx: Option<&mut Ctx>,
+) -> Result<ShareResult> {
     let body = CreateShareBody {
         target_id: target_id.to_string(),
         permission: if o.edit { "edit" } else { "view" }.into(),
         label: o.label.clone(),
-        expires_at: match &o.expires {
-            Some(e) => Some(parse_expires(e, now_millis())?),
-            None => None,
-        },
+        expires_at,
         reuse: !o.fresh,
     };
     let res: CreateShareResponse = b.client.json(
@@ -90,12 +103,16 @@ pub fn share(argv: &[String], ctx: &mut Ctx) -> Result<()> {
             args::string("expires"),
             args::string("label"),
             args::flag("new"),
+            args::flag("remote"),
         ],
         Some(1),
         Some(1),
     )?;
-    let ob = Backend::open_owner(ctx)?;
     let target = &p.positionals[0];
+    if let Some(local) = quick::local_target(ctx, target, p.flag("remote"))? {
+        return quick::quick_share(ctx, &p, &local);
+    }
+    let ob = Backend::open_owner(ctx)?;
     let item = ob
         .resolve(target)
         .ok_or_else(|| not_found(format!("Nothing at {target}")))?;
@@ -119,10 +136,23 @@ pub fn share(argv: &[String], ctx: &mut Ctx) -> Result<()> {
 }
 
 pub fn shares(argv: &[String], ctx: &mut Ctx) -> Result<()> {
-    let p = parse(argv, &[], None, Some(1))?;
+    let p = parse(argv, &[args::flag("quick")], None, Some(1))?;
     let ob = Backend::open_owner(ctx)?;
     let mut req = Req::new();
-    if let Some(t) = p.positionals.first().filter(|s| !s.is_empty()) {
+    let mut only: Option<std::collections::HashSet<String>> = None;
+    if p.flag("quick") {
+        if !p.positionals.is_empty() {
+            return Err(usage("--quick takes no path"));
+        }
+        // Never creates the folder: no folder means no quick shares.
+        let ids: Vec<String> = match quick::find_folder(&ob) {
+            Some(f) => std::iter::once(f.id.clone())
+                .chain(ob.index.walk(&f.id).iter().map(|i| i.id().to_string()))
+                .collect(),
+            None => vec![],
+        };
+        only = Some(ids.into_iter().collect());
+    } else if let Some(t) = p.positionals.first().filter(|s| !s.is_empty()) {
         let item = ob
             .resolve(t)
             .ok_or_else(|| not_found(format!("Nothing at {t}")))?;
@@ -131,7 +161,11 @@ pub fn shares(argv: &[String], ctx: &mut Ctx) -> Result<()> {
     let res: ListSharesResponse = ob.client.json("GET", "/api/shares", req)?;
     let mut rows: Vec<Value> = Vec::new();
     let mut text: Vec<String> = Vec::new();
-    for s in &res.shares {
+    for s in res
+        .shares
+        .iter()
+        .filter(|s| only.as_ref().is_none_or(|o| o.contains(&s.target_id)))
+    {
         let path = ob.index.path_of(&s.target_id);
         text.push(
             [

@@ -94,13 +94,13 @@ const COMMANDS: &[Command] = &[
     Command {
         name: "share",
         run: share::share,
-        usage: "folio share <path> [--edit] [--expires 7d] [--label l] [--new]",
+        usage: "folio share <path> [--new] [--expires 7d|never] [--edit] [--label l] [--remote]   (an existing local file or folder is quick-shared into /Quick Shares; --remote forces a Folio path)",
         guest: Guest::No,
     },
     Command {
         name: "shares",
         run: share::shares,
-        usage: "folio shares [path]",
+        usage: "folio shares [path | --quick]",
         guest: Guest::No,
     },
     Command {

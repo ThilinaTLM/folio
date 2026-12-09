@@ -27,6 +27,7 @@ export function folderDto(r: FolderRow, opts?: { asRoot?: boolean }): FolderDto 
     icon: r.icon,
     pinned_at: r.pinnedAt,
     sort: parseSort(r.sort),
+    builtin: r.builtin ?? null,
     created_at: r.createdAt,
     updated_at: r.updatedAt,
   };

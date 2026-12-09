@@ -18,26 +18,33 @@ folio whoami                                                   # check who you a
 
 - The user creates a token in the web UI (Account, API tokens). It starts with `folt_` and is shown once.
 - Without `login`, set `FOLIO_URL` and `FOLIO_TOKEN` in the environment.
-- A **read** token can only `ls`, `cat`, `pull`, `shares`, `open`, and it sees only view links. A **write** token can do everything. If a write command exits 3, ask the user for a write token.
+- A **read** token can only `ls`, `cat`, `pull`, `shares`, `open`, and it sees only view links. A **write** token can do everything (quick share needs it). If a write command exits 3, ask the user for a write token.
 - `folio logout` removes saved credentials. Never print or commit a token.
 
-## Core loop: write, push, share
+## Core loop: write, share
 
 ```sh
 cat > /tmp/design.md <<'MD'
 # Design
 Some text and a diagram.
 MD
-folio push /tmp/design.md /projects/acme/docs/ --share
+folio share /tmp/design.md
 ```
 
 1. Write the file locally in the right format (below).
-2. `folio push <file> <dest-folder>/ --share` uploads it (a trailing `/` means a folder) and prints the share link.
-3. Give the user the link. With `--json` the link is in the output; read it, don't guess it.
+2. `folio share <file>` uploads it to the built-in `/Quick Shares` folder and prints the link, then a line such as `created · expires 2027-01-08 (in 30 days)`. No folder to choose.
+3. Tell the user the link and its expiry, as printed. With `--json` read `url` and `expires_at`; don't guess them.
 
-Pushing to an existing path updates the file. Add `--mkdir` to create missing folders. `--edit` makes the link an edit link: only use it when the user asks for people to edit. By default `push` checks the file is valid for its type (Markdown always passes, Excalidraw must be valid JSON scene, draw.io must be XML). `--no-validate` skips that. Fix validation errors (exit 4) rather than skipping them.
+- After editing the file, run `folio share` again with the same file name: the content is replaced and the link stays the same (its expiry restarts). Use a stable name per document.
+- Quick Shares is one flat folder, so a generic name (`README.md`, `notes.md`) replaces an unrelated earlier share with that name. Give each document a distinctive name (`acme-auth-design.md`). If the output says `replaced` but you meant a new document, tell the user and re-share with a distinct name or `--new`.
+- Links expire after 30 days by default; the files stay in `/Quick Shares`. `--expires 7d` or `--expires never` overrides.
+- `--new` makes a separate copy (`design copy.md`) with its own link. `--edit` makes an edit link: only when the user asks for people to edit. `--label` names the link.
+- A local folder works too: `folio share ./docs` uploads it (never deleting anything) and shares the folder.
+- `folio shares --quick` lists the quick-share links.
+- Folio checks the file is valid for its type (Markdown always passes, Excalidraw must be a valid JSON scene, draw.io must be XML). Fix validation errors (exit 4).
+- A path that exists locally is always uploaded; `folio share --remote /path` shares something already in Folio.
 
-If `folio share <path>` is called for a file that already has a link, it prints the existing link. Use `--new` for a separate one.
+To put a file in a specific place in My Files, or to keep project docs, use `folio push <file> <dest-folder>/ [--share]` instead (a trailing `/` means a folder; `--mkdir` creates missing folders; `--no-validate` skips the content check). Pushing to an existing path updates the file. `folio share <folio-path>` on something already in Folio prints its existing link; `--new` makes another.
 
 ## Choosing a format
 
@@ -108,5 +115,5 @@ Run `folio skills get folio --ref <name>` for:
 - `references/markdown-mermaid.md`: what Markdown, KaTeX and Mermaid features render, and how to avoid Mermaid errors.
 - `references/excalidraw.md`: a valid scene, text in shapes, arrows bound to shapes.
 - `references/drawio.md`: the XML skeleton, styles, edges, multiple pages.
-- `references/project-docs.md`: folder layout, `sync`, naming, share scope and expiry.
+- `references/project-docs.md`: folder layout (for project docs), `sync`, naming, share scope and expiry.
 - `templates/diagram.excalidraw`, `templates/diagram.drawio`, `templates/doc.md`: starting files.

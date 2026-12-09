@@ -19,7 +19,7 @@ Code: `web/src/lib/store` (module map in `web/src/lib/store/README.md`). Tests: 
 - **MUST: content is never written to IndexedDB.** Only the last tree snapshot is stored, per user ID, and it is
   cleared on logout, on a `401` and when a different user signs in. _Why:_ shared machines; content can be large and
   private.
-- **Local checks mirror the server** (name clash, cycle, kind on rename, size limit) and refuse with the server's
+- **Local checks mirror the server** (name clash, cycle, kind on rename, size limit, `builtin_folder` for renaming, moving, copying or trashing a built-in folder) and refuse with the server's
   error codes. The server stays the authority.
 - **Optimistic:** create, rename, move, copy, pin, folder metadata, trash, restore, delete forever and empty trash.
   **Not optimistic:** content saves and uploads (they show progress), shares (the token comes from the server), auth

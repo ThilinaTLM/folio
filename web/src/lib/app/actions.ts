@@ -8,6 +8,7 @@ import { toast } from '@ui-sdk/svelte/toast';
 import type { MenuEntry } from '#lib/components/index.ts';
 import { folderColors } from '#lib/folderColors.ts';
 import { store, type FolderColor, type Item, type TrashedBatch } from '#lib/store/index.ts';
+import { isBuiltin } from '#lib/store/tree.ts';
 import { loadBlob } from '#lib/store/content.ts';
 import { pickAndUpload } from '#lib/store/upload.svelte.ts';
 import {
@@ -44,6 +45,8 @@ export function open(item: Item) {
 }
 
 export function trashItems(items: Item[]) {
+  // Built-in folders stay; the rest of the selection is trashed.
+  items = items.filter((i) => !isBuiltin(i));
   if (!items.length) return;
   const batch = store.trash(items);
   if (!batch.entries.length) return;
@@ -198,6 +201,8 @@ export function itemMenu(items: Item[], opts: { colors?: boolean } = {}): MenuEn
   const allPinned = items.every((i) => i.pinnedAt);
   const folderOnly = items.length === 1 && items[0].type === 'folder';
   const tile = { group: 'tiles' } as const;
+  /** A built-in folder (Quick Shares) can't be renamed, moved, copied or trashed. */
+  const locked = items.some(isBuiltin);
   const current = folderOnly ? ((items[0] as { color?: string }).color ?? '') : null;
   return [
     {
@@ -207,11 +212,15 @@ export function itemMenu(items: Item[], opts: { colors?: boolean } = {}): MenuEn
     ...(one ? [{ value: 'open', label: 'Open', icon: ExternalLink, ...tile } as MenuEntry] : []),
     { value: 'share', label: 'Share', icon: Share, disabled: !one, ...tile },
     { value: 'download', label: 'Download', icon: Download, ...tile },
-    ...(one
+    ...(one && !locked
       ? [{ value: 'rename', label: 'Rename', icon: Pencil, shortcut: 'f2', ...tile } as MenuEntry]
       : []),
-    { value: 'move', label: 'Move to', icon: FolderMove, ...tile },
-    { value: 'copy', label: 'Copy to', icon: Duplicate, ...tile },
+    ...(locked
+      ? []
+      : [
+          { value: 'move', label: 'Move to', icon: FolderMove, ...tile } as MenuEntry,
+          { value: 'copy', label: 'Copy to', icon: Duplicate, ...tile } as MenuEntry,
+        ]),
     {
       value: allPinned ? 'unpin' : 'pin',
       label: allPinned ? 'Unpin' : 'Pin',
@@ -240,7 +249,17 @@ export function itemMenu(items: Item[], opts: { colors?: boolean } = {}): MenuEn
           ),
         ]
       : []),
-    { value: 'trash', label: 'Move to trash', icon: Trash, danger: true, shortcut: 'delete' },
+    ...(locked
+      ? []
+      : [
+          {
+            value: 'trash',
+            label: 'Move to trash',
+            icon: Trash,
+            danger: true,
+            shortcut: 'delete',
+          } as MenuEntry,
+        ]),
   ];
 }
 
@@ -260,11 +279,11 @@ export function runItemAction(value: string, items: Item[]) {
     case 'download':
       return void download(items);
     case 'rename':
-      return ui.rename(one);
+      return isBuiltin(one) ? undefined : ui.rename(one);
     case 'move':
-      return ui.moveItems(items);
+      return items.some(isBuiltin) ? undefined : ui.moveItems(items);
     case 'copy':
-      return ui.moveItems(items, true);
+      return items.some(isBuiltin) ? undefined : ui.moveItems(items, true);
     case 'pin':
       return setPinned(items, true);
     case 'unpin':
