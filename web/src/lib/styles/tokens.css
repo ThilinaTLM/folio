@@ -170,4 +170,6 @@
   --width-panel: 20rem; /* Side panels: preview pane, settings nav, editor demos */
   --width-form: 28rem; /* Single-column forms, auth card, toasts */
   --width-reading: 42rem; /* Reading measure: Markdown, reading-width sheets, the palette */
+  --width-document: 56rem; /* A page-wide document (shared Markdown): a wider measure, centred */
+  --width-wide: 72rem; /* Wide blocks in a document (tables, code, diagrams) may grow out to this */
 }

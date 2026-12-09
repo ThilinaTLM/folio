@@ -53,7 +53,8 @@ flowchart LR
 - **Type faces:** Source Serif 4 only for titles, display and the wordmark; Geist for UI; Geist Mono (or tabular
   figures) for sizes, dates, IDs, paths and code.
 - **Full width.** App pages never cap their width. Only reading content and single-column forms have a measure
-  (`--width-reading`, `--width-form`).
+  (`--width-reading`, `--width-form`; a page-wide document such as a shared Markdown file uses `--width-document`, with
+  tables, code and diagrams allowed out to `--width-wide`).
 - **Icons are all ours**, with no icon library. UI glyphs are in `web/src/lib/icons/index.ts`, rendered by `Icon`: a
   24 grid, one 1.5 round line, no fills, named for meaning (`Move`, `Share`), static markup only. Files and folders use
   `FileIcon`/`FolderIcon` (a tinted, outlined folded sheet or tabbed pocket). Window controls use `WindowGlyph` on a

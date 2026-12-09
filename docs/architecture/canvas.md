@@ -51,8 +51,13 @@ they apply.
   `onchange` out, no store) and fill the window, with no inner cards or borders.
 - **One theme.** Anything that cannot read CSS variables (Mermaid, Excalidraw, draw.io, iframes) reads `scheme.dark`
   and `scheme.token(name)` from `web/src/lib/app/theme.svelte.ts`.
-- **Public share pages** use the same canvas and viewers, rooted at the shared target. View links are read-only, and
-  edit links get the tools their permission allows ([security.md](security.md)).
+- **Public share pages** (`web/src/lib/app/share`) use the same viewers, rooted at the shared target. The page is the
+  viewport: one bar (`PublicBar`: wordmark, then breadcrumbs inside the share and the file's name and meta; then the
+  file's tools as in a window header; then permission, expiry and an icon-only theme switch), and under it the viewer
+  fills the rest (`data-fill-window`, edge to edge). Markdown in Read is a centred document (`--width-document`, wide
+  blocks up to `--width-wide`) that scrolls under the bar. On phones the badges keep only their icons, the breadcrumbs
+  become one back button and several tools move to a second row. View links are read-only, and edit links get the
+  tools their permission allows ([security.md](security.md)).
 
 ## Design
 

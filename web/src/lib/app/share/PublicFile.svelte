@@ -1,11 +1,22 @@
 <!--
   A shared file. Uses the same viewers as the file window (lib/app/viewers): read-only by default, with a
   Read/Edit toggle (sheet, html) on edit links; Markdown has Read / Live / Source as in the window, and ticking a
-  task box in Read is a light edit that starts a draft. The header carries the same icon tools as the window's:
-  the mode tray, the viewers' own tools (device sizes, row/column actions), layout, save, download.
+  task box in Read is a light edit that starts a draft. One bar (PublicBar) carries the file's name (after the
+  breadcrumbs, in a folder share) and the same icon tools as the window's: the mode tray, the viewers' own tools
+  (device sizes, row/column actions), layout, save, download. The viewer fills the rest of the page; Markdown in
+  Read is a centred document that scrolls under the bar.
 -->
 <script lang="ts">
-  import { Code, Download, Eye, Loader, Pencil, Save } from '#lib/icons/index.ts';
+  import {
+    ChevronLeft,
+    ChevronRight,
+    Code,
+    Download,
+    Eye,
+    Loader,
+    Pencil,
+    Save,
+  } from '#lib/icons/index.ts';
   import { toast } from '@ui-sdk/svelte/toast';
   import { saveBlob } from '#lib/app/actions.ts';
   import { formatSize, relativeTime } from '#lib/app/format.ts';
@@ -22,15 +33,37 @@
   import LayoutTray from '#lib/app/viewers/LayoutTray.svelte';
   import Tray from '#lib/app/viewers/Tray.svelte';
   import FileIcon from '#lib/components/FileIcon.svelte';
-  import type { FileItem } from '#lib/store/index.ts';
+  import { Breadcrumbs, Icon } from '#lib/components/index.ts';
+  import type { FileItem, Folder } from '#lib/store/index.ts';
   import { loadBlob } from '#lib/store/content.ts';
   import { resolveAssetPath } from '#lib/app/viewers/markdown-assets.ts';
   import ContentState from '#lib/app/ContentState.svelte';
   import { useRawUrl, useText } from '#lib/store/content.svelte.ts';
-  import type { PublicModel } from '#lib/store/public.svelte.ts';
+  import type { PublicInfo, PublicModel } from '#lib/store/public.svelte.ts';
   import { BUNDLE_CONTENT_TYPE } from '@folio/shared';
+  import PublicBar from './PublicBar.svelte';
+  import { shareCrumbs } from './share.ts';
 
-  let { file, model }: { file: FileItem; model: PublicModel } = $props();
+  let {
+    file,
+    model,
+    share,
+    root,
+    token,
+    trail = [],
+  }: {
+    file: FileItem;
+    model: PublicModel;
+    share: PublicInfo;
+    /** The shared folder, when the file is opened inside a folder share: the bar shows the way back. */
+    root?: Folder;
+    token: string;
+    /** Folders below `root` down to the file's folder. */
+    trail?: Folder[];
+  } = $props();
+
+  const crumbs = $derived(root ? shareCrumbs(token, root, trail) : []);
+  const parent = $derived(crumbs.at(-1));
 
   const hdr = provideHeader();
   let layout = $state<'split' | 'source'>('split');
@@ -139,6 +172,9 @@
     }
   }
 
+  /** Markdown in Read (and the loading state) is a padded document; every other viewer fills the page edge to edge. */
+  const doc = $derived(waiting || (isMarkdown && !editorOn));
+
   // The same component is reused when moving between files of a folder share.
   $effect(() => {
     void file.id;
@@ -147,83 +183,97 @@
   });
 </script>
 
-<section class="main">
-  <header>
-    <FileIcon kind={file.kind} name={file.name} size={32} />
+<PublicBar {share} few={!canEdit && !hdr.entries.length}>
+  {#snippet title()}
     <div class="title">
-      <h1>{file.name}</h1>
-      <p>{formatSize(file.size)} · updated {relativeTime(file.updatedAt)}</p>
+      {#if parent}
+        <a
+          class="up"
+          href={parent.href}
+          title="Back to {parent.label}"
+          aria-label="Back to {parent.label}"><Icon icon={ChevronLeft} size="sm" /></a
+        >
+        <span class="crumbs"
+          ><Breadcrumbs items={crumbs} current={false} label="Location in this share" /></span
+        >
+        <span class="chev" aria-hidden="true"><Icon icon={ChevronRight} size="sm" /></span>
+      {/if}
+      <FileIcon kind={file.kind} name={file.name} size={20} />
+      <h1 title={file.name}>{file.name}</h1>
+      <span class="meta">{formatSize(file.size)} · updated {relativeTime(file.updatedAt)}</span>
     </div>
-    <div class="actions">
-      {#if canEdit && isMarkdown}
-        <Tray label="Mode">
-          <Tool
-            icon={Eye}
-            label="Read"
-            pressed={!editorOn}
-            onclick={() => setMarkdown('read')}
-            size="sm"
-            side="bottom"
-          />
-          <Tool
-            icon={Pencil}
-            label="Live"
-            hint="Edit with the formatting shown in place"
-            pressed={editorOn && mdLayout === 'live'}
-            onclick={() => setMarkdown('live')}
-            size="sm"
-            side="bottom"
-          />
-          <Tool
-            icon={Code}
-            label="Source"
-            hint="Plain Markdown, saved exactly as typed"
-            pressed={editorOn && mdLayout === 'source'}
-            onclick={() => setMarkdown('source')}
-            size="sm"
-            side="bottom"
-          />
-        </Tray>
-      {:else if canEdit}
-        <Tray label="Mode">
-          <Tool
-            icon={Eye}
-            label="Read"
-            pressed={!editing}
-            onclick={() => setMode('read')}
-            size="sm"
-            side="bottom"
-          />
-          <Tool
-            icon={Pencil}
-            label="Edit"
-            pressed={editing}
-            onclick={() => setMode('edit')}
-            size="sm"
-            side="bottom"
-          />
-        </Tray>
-      {/if}
-      {#if editing && sourceKind}
-        <LayoutTray bind:layout hint={file.kind === 'html' ? 'HTML is saved as-is' : undefined} />
-      {/if}
-      {#each hdr.entries as entry (entry)}{@render entry.tools('sm', 'bottom')}{/each}
-      {#if editing}
+  {/snippet}
+  {#snippet tools()}
+    {#if canEdit && isMarkdown}
+      <Tray label="Mode">
         <Tool
-          icon={saving ? Loader : Save}
-          label={saveError ? 'Save failed, try again' : saving ? 'Saving…' : 'Save'}
-          hint={saveError || (dirty ? 'Unsaved changes' : 'Nothing to save')}
-          badge={dirty || !!saveError}
-          disabled={!dirty || saving}
-          onclick={save}
+          icon={Eye}
+          label="Read"
+          pressed={!editorOn}
+          onclick={() => setMarkdown('read')}
           size="sm"
           side="bottom"
         />
-      {/if}
-      <Tool icon={Download} label="Download" onclick={download} size="sm" side="bottom" />
-    </div>
-  </header>
+        <Tool
+          icon={Pencil}
+          label="Live"
+          hint="Edit with the formatting shown in place"
+          pressed={editorOn && mdLayout === 'live'}
+          onclick={() => setMarkdown('live')}
+          size="sm"
+          side="bottom"
+        />
+        <Tool
+          icon={Code}
+          label="Source"
+          hint="Plain Markdown, saved exactly as typed"
+          pressed={editorOn && mdLayout === 'source'}
+          onclick={() => setMarkdown('source')}
+          size="sm"
+          side="bottom"
+        />
+      </Tray>
+    {:else if canEdit}
+      <Tray label="Mode">
+        <Tool
+          icon={Eye}
+          label="Read"
+          pressed={!editing}
+          onclick={() => setMode('read')}
+          size="sm"
+          side="bottom"
+        />
+        <Tool
+          icon={Pencil}
+          label="Edit"
+          pressed={editing}
+          onclick={() => setMode('edit')}
+          size="sm"
+          side="bottom"
+        />
+      </Tray>
+    {/if}
+    {#if editing && sourceKind}
+      <LayoutTray bind:layout hint={file.kind === 'html' ? 'HTML is saved as-is' : undefined} />
+    {/if}
+    {#each hdr.entries as entry (entry)}{@render entry.tools('sm', 'bottom')}{/each}
+    {#if editing}
+      <Tool
+        icon={saving ? Loader : Save}
+        label={saveError ? 'Save failed, try again' : saving ? 'Saving…' : 'Save'}
+        hint={saveError || (dirty ? 'Unsaved changes' : 'Nothing to save')}
+        badge={dirty || !!saveError}
+        disabled={!dirty || saving}
+        onclick={save}
+        size="sm"
+        side="bottom"
+      />
+    {/if}
+    <Tool icon={Download} label="Download" onclick={download} size="sm" side="bottom" />
+  {/snippet}
+</PublicBar>
 
+<main class="body" data-bare data-doc={doc || undefined}>
   {#if waiting}
     <ContentState name={file.name} error={content.error} onretry={content.reload} />
   {:else if file.kind === 'markdown'}
@@ -232,7 +282,12 @@
         <MarkdownEditor bind:value={draft} bind:layout={mdLayout} {resolveAsset} onsave={save} />
       {/key}
     {:else}
-      <MarkdownViewer {source} {resolveAsset} onedit={canEdit ? tick : undefined} />
+      <MarkdownViewer
+        {source}
+        {resolveAsset}
+        measure="document"
+        onedit={canEdit ? tick : undefined}
+      />
     {/if}
   {:else if file.kind === 'sheet'}
     <SheetViewer
@@ -275,40 +330,91 @@
       load={() => loadBlob(model.source(file.id), file.id, file.hash)}
     />
   {/if}
-</section>
+</main>
 
 <style>
-  .main {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    min-width: 0;
+  .body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
   }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
+  .body[data-doc] {
+    padding: var(--space-8) var(--space-6) var(--space-12);
+  }
+  /* A viewer that fills its host (sheet, PDF, image, HTML, drawings, media, editors) takes the whole page body. */
+  .body :global([data-fill-window]) {
+    height: 100%;
   }
   .title {
+    display: flex;
     flex: 1;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
   }
+  .crumbs {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .crumbs :global(ol) {
+    flex-wrap: nowrap;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .chev {
+    display: inline-flex;
+    color: var(--color-fg-subtle);
+  }
+  .up {
+    display: none;
+    flex: none;
+    place-items: center;
+    width: var(--control-sm);
+    height: var(--control-sm);
+    border-radius: var(--radius-sm);
+    color: var(--color-fg-muted);
+  }
+  .up:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-fg);
+  }
+  .up:focus-visible {
+    outline: 2px solid var(--color-focus); /* focus ring */
+    outline-offset: 2px;
+  }
   h1 {
+    flex: 0 1 auto;
+    min-width: 4rem;
     margin: 0;
     overflow: hidden;
-    font: var(--type-heading);
+    font: var(--type-label);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .title p {
-    margin: 0;
+  .meta {
+    flex: none;
     font: var(--type-caption);
     color: var(--color-fg-subtle);
+    white-space: nowrap;
   }
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+  @media (max-width: 900px) {
+    .body[data-doc] {
+      padding: var(--space-4) var(--space-4) var(--space-8);
+    }
+    .meta {
+      display: none;
+    }
+  }
+  /* Phones: the breadcrumbs give way to one "back to the folder" button. */
+  @media (max-width: 600px) {
+    .crumbs,
+    .chev,
+    .title > :global(svg) {
+      display: none;
+    }
+    .up {
+      display: inline-grid;
+    }
   }
 </style>

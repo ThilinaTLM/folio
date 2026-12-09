@@ -149,6 +149,10 @@
   }
   .stage {
     display: grid;
+    grid-template: minmax(0, 1fr) / minmax(
+        0,
+        1fr
+      ); /* the player shrinks to the stage, controls in view */
     place-items: center;
     padding: var(--space-6);
     background: var(--color-bg-subtle);

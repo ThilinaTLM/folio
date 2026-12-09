@@ -3,6 +3,8 @@
   properties block; relative images through `resolveAsset`).
   Pure: `source` in. With `onedit`, task boxes are clickable: it receives the whole source with that one box flipped
   (a light edit; the host decides whether that starts a draft).
+  `measure="document"` (a page of its own, the public share page): a wider centred column, and wide blocks (tables,
+  code, diagrams) grow out of it up to --width-wide, as far as their content needs.
 -->
 <script lang="ts">
   import Markdown from '#lib/app/Markdown.svelte';
@@ -11,14 +13,17 @@
     source,
     onedit,
     resolveAsset,
+    measure = 'reading',
   }: {
     source: string;
+    /** `reading`: the reading measure, left-aligned in its card. `document`: a centred, wider page. */
+    measure?: 'reading' | 'document';
     onedit?: (next: string) => void;
     resolveAsset?: (path: string) => Promise<string | undefined>;
   } = $props();
 </script>
 
-<div class="md-view">
+<div class="md-view" data-measure={measure}>
   <Markdown class="md-content" {source} {onedit} {resolveAsset} />
 </div>
 
@@ -44,5 +49,22 @@
   }
   .md-view :global(.md-content) {
     max-width: var(--width-reading);
+  }
+  /* A document page: every block on a centred column; wide blocks grow out of it to fit their content. */
+  .md-view[data-measure='document'] :global(.md-content) {
+    max-width: none;
+  }
+  .md-view[data-measure='document'] :global(.md-content > *),
+  .md-view[data-measure='document'] :global(.props) {
+    max-width: var(--width-document);
+    margin-inline: auto;
+  }
+  .md-view[data-measure='document'] :global(.props) {
+    width: 100%;
+  }
+  .md-view[data-measure='document'] :global(.md-content > :is(pre, .table-box, .mermaid-box)) {
+    width: fit-content;
+    min-width: min(100%, var(--width-document));
+    max-width: min(100%, var(--width-wide));
   }
 </style>
