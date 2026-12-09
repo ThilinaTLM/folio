@@ -14,6 +14,8 @@ pub struct Constants {
     pub share_path_prefix: String,
     pub csrf_header: String,
     pub max_name_length: usize,
+    pub quick_shares_folder_name: String,
+    pub quick_share_expiry_days: i64,
     pub id_prefixes: Vec<String>,
     /// Extension (lowercase, with dot) → file kind.
     pub extension_kinds: HashMap<String, String>,

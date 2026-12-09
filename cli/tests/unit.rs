@@ -322,6 +322,7 @@ fn folder(id: &str, parent: Option<&str>, name: &str) -> FolderDto {
         parent_id: parent.map(Into::into),
         name: name.into(),
         updated_at: "t".into(),
+        builtin: None,
     }
 }
 fn file(id: &str, folder: &str, name: &str) -> FileDto {
@@ -714,4 +715,14 @@ fn extracts_the_executable_from_release_archives() {
         b"ELF"
     );
     assert!(extract_executable(b"garbage", "folio-linux-x64.tar.gz", "folio").is_err());
+}
+
+#[test]
+fn unique_name_follows_the_shared_copy_scheme() {
+    use folio::names::unique_name;
+    let taken = vec!["notes.md".to_string(), "notes copy.md".to_string()];
+    assert_eq!(unique_name(&taken, "other.md"), "other.md");
+    assert_eq!(unique_name(&taken, "notes.md"), "notes copy 2.md");
+    assert_eq!(unique_name(&["dir".to_string()], "dir"), "dir copy");
+    assert_eq!(unique_name(&[".env".to_string()], ".env"), ".env copy");
 }

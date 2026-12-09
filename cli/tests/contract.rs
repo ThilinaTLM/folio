@@ -146,6 +146,7 @@ fn responses_fit_the_schemas() {
 #[test]
 fn requests_fit_the_schemas() {
     check_request("CreateShareBody", CreateShareBody::fields());
+    check_request("PatchShareBody", PatchShareBody::fields());
     check_request("CreateFolderBody", CreateFolderBody::fields());
     check_request("PatchFolderBody", PatchFolderBody::fields());
     check_request("CreateFileQuery", CreateFileQuery::fields());

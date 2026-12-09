@@ -44,6 +44,14 @@ flowchart LR
   uploading it checks `.excalidraw` (JSON, `type: "excalidraw"`, `elements`) and `.drawio` (`<mxfile>`/`<mxGraphModel>`
   root), plus the shared name rules and the limits from `GET /api/me`. `--no-validate` skips the content check.
   `sync` pushes one way by hash. HTML bundles are not supported.
+- **Quick share:** `share <local-path>` (a path that exists on disk; `./`, `../`, `~` or an absolute OS path is always
+  local, `--remote` forces a Folio path) calls `POST /api/folders/quick-shares` and uploads into that folder by its id,
+  never by name. A file replaces the same-named one there (skipped when the hash matches) and keeps its link; a
+  directory pushes one way like `sync`, never deleting. `--new` uploads under `uniqueName` (`notes copy.md`) with a
+  new link. The link defaults to `QUICK_SHARE_EXPIRY_DAYS` (30, from the contract) and `--expires` overrides it
+  (`never`); a reused link gets its expiry refreshed by `PATCH /api/shares/:id`. Output is the link plus one line with
+  `created`, `replaced` or `unchanged` and the expiry, so agents pass the expiry on. `shares --quick` lists links under the folder
+  without creating it. Guest mode has no quick share.
 - **Sharing:** `share` sends `reuse: true` unless `--new` and prints `share.url` (or builds it from the returned
   token). When a reused link can't be shown (`url: null`), the CLI says so and suggests `--new`.
 - **Guest mode:** `--share <link|token>` (also before the command) switches `ls`, `cat`, `pull`, `push`, `mkdir` and
@@ -59,6 +67,11 @@ flowchart LR
   release with `SHA256SUMS`. `cli/install.sh` and `folio update` verify the checksum. There is no npm package.
 
 ## Decisions
+
+- **Quick Shares is a built-in folder inside My Files, not a second root.** One root keeps the data model, paths and
+  graph unchanged; the folder is protected so the CLI can rely on it. Replacing by name is accepted
+  (last-write-wins): iterating on a doc keeps one link, and `--new` avoids it. Only links expire; files never get
+  trashed automatically.
 
 - **CLI and skill rather than an MCP server or WebMCP.** Files go from disk to Folio without passing through the
   agent's context. The CLI works with git, scripts and CI, and the skill loads only when needed. WebMCP needs an open

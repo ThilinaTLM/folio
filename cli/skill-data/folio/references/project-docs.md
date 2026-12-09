@@ -7,7 +7,7 @@
   docs/            # durable docs: README.md, architecture.md, decisions/
   diagrams/        # .excalidraw and .drawio files
   notes/           # meeting notes, research
-/scratch/          # throwaway notes, drafts, one-off shares
+/scratch/          # throwaway notes and drafts you want to keep in My Files
 ```
 
 - One folder per project under `/projects`, named in lowercase with hyphens: `/projects/acme-web`.
@@ -33,7 +33,7 @@ Descriptions and pins are set in the web UI (the CLI doesn't change them). Tell 
 
 ## Sharing: file or folder?
 
-- Share a **file** for one doc or one diagram. This is the default: `folio push … --share`.
+- For a one-off share of a doc or diagram, don't file it here: `folio share /tmp/x.md` (quick share, no folder to pick). Docs that belong to the project live in the layout above; share them with `folio push … --share` or `folio share <folio-path>`.
 - Share a **folder** when readers need several linked docs (relative links and images work inside a shared folder): `folio share /projects/acme/docs`.
 - **View** link (default): read only. Prefer it. **Edit** link (`--edit`): anyone with it can change the content, so use it only when the user asks for collaboration, and say so when giving it out.
 - Set an expiry for anything sensitive or temporary: `--expires 7d`. Use `--label` to say who it is for, so the user can find it with `folio shares`.

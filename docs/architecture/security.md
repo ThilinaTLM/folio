@@ -40,7 +40,8 @@ Secrets and one-time setup: [deploy guide](../deploy.md).
   restore copy, a logged query) still yields no working link, and losing or rotating the key breaks no link, only the
   showing of older ones (`url: null`).
 - **MUST: API tokens (`folt_…`) are limited to an allowlist** (`tokenAllowed` in `server/src/lib/apitoken.ts`):
-  `/api/tree`, `/api/folders`, `/api/files`, `/api/trash`, `/api/shares` and `GET /api/me`. Admin, token management,
+  `/api/tree`, `/api/folders` (including `POST /api/folders/quick-shares`, so write scope only), `/api/files`,
+  `/api/trash`, `/api/shares` and `GET /api/me`. Admin, token management,
   profile, password and logout routes answer `403`. A `read` token may use only `GET`/`HEAD`, and edit-share URLs are
   `null` for it. _Why:_ a leaked token must not take over the account, mint more tokens, reach other users, or turn
   read access into write access through an edit link. New routes are refused to tokens until added to the list.

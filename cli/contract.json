@@ -7,6 +7,8 @@
     "CSRF_HEADER": "X-Folio-Client",
     "TREE_REV_HEADER": "Folio-Tree-Rev",
     "MAX_NAME_LENGTH": 255,
+    "QUICK_SHARES_FOLDER_NAME": "Quick Shares",
+    "QUICK_SHARE_EXPIRY_DAYS": 30,
     "ID_PREFIXES": [
       "d",
       "f",
@@ -60,6 +62,7 @@
       "id_conflict": 409,
       "cycle": 409,
       "last_admin": 409,
+      "builtin_folder": 409,
       "missing_assets": 409,
       "file_too_large": 413,
       "bundle_too_large": 413,
@@ -278,6 +281,19 @@
                       "dir"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "builtin": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "quick_shares"
+                    ]
                   },
                   {
                     "type": "null"
@@ -564,6 +580,19 @@
             }
           ]
         },
+        "builtin": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "quick_shares"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "created_at": {
           "type": "string",
           "format": "date-time",
@@ -773,6 +802,19 @@
                     "dir"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "builtin": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "quick_shares"
+                  ]
                 },
                 {
                   "type": "null"
@@ -1280,6 +1322,43 @@
       ],
       "additionalProperties": false
     },
+    "PatchShareBody": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "permission": {
+          "type": "string",
+          "enum": [
+            "view",
+            "edit"
+          ]
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "CreateFolderBody": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1341,6 +1420,138 @@
       "required": [
         "parent_id",
         "name"
+      ],
+      "additionalProperties": false
+    },
+    "EnsureQuickSharesResponse": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "gray",
+                "red",
+                "orange",
+                "yellow",
+                "green",
+                "teal",
+                "blue",
+                "purple",
+                "pink"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pinned_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sort": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "name",
+                    "updated",
+                    "kind",
+                    "size"
+                  ]
+                },
+                "dir": {
+                  "type": "string",
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "dir"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "builtin": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "quick_shares"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+        }
+      },
+      "required": [
+        "id",
+        "parent_id",
+        "name",
+        "description",
+        "color",
+        "icon",
+        "pinned_at",
+        "sort",
+        "created_at",
+        "updated_at"
       ],
       "additionalProperties": false
     },
@@ -1623,6 +1834,19 @@
                       "dir"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "builtin": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "quick_shares"
+                    ]
                   },
                   {
                     "type": "null"
@@ -2008,6 +2232,19 @@
                     }
                   ]
                 },
+                "builtin": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "quick_shares"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time",
@@ -2230,6 +2467,19 @@
                           "dir"
                         ],
                         "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "builtin": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "quick_shares"
+                        ]
                       },
                       {
                         "type": "null"
@@ -2460,6 +2710,19 @@
                     }
                   ]
                 },
+                "builtin": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "quick_shares"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "created_at": {
                   "type": "string",
                   "format": "date-time",
@@ -2620,6 +2883,7 @@
                 "id_conflict",
                 "cycle",
                 "last_admin",
+                "builtin_folder",
                 "missing_assets",
                 "file_too_large",
                 "bundle_too_large",

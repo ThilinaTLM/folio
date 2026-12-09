@@ -15,6 +15,7 @@ export const ERROR_STATUS = {
   id_conflict: 409,
   cycle: 409,
   last_admin: 409,
+  builtin_folder: 409,
   missing_assets: 409,
   file_too_large: 413,
   bundle_too_large: 413,

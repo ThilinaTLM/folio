@@ -39,6 +39,7 @@ export function folderFromDto(d: FolderDto): Folder {
     icon: opt(d.icon),
     pinnedAt: opt(d.pinned_at),
     sort: opt(d.sort),
+    builtin: d.builtin ?? null,
     createdAt: d.created_at,
     updatedAt: d.updated_at,
     updatedBy: '',

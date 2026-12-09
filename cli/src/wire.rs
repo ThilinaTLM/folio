@@ -41,7 +41,14 @@ wire!(TokenInfo { id: String, name: String, scope: String, expires_at: Option<St
 
 wire!(MeResponse { user: User, limits: Limits, token: Option<TokenInfo> });
 
-wire!(FolderDto { id: String, parent_id: Option<String>, name: String, updated_at: String });
+wire!(FolderDto {
+    id: String,
+    parent_id: Option<String>,
+    name: String,
+    updated_at: String,
+    /// `quick_shares` for the built-in Quick Shares folder; absent from older servers.
+    builtin: Option<String>,
+});
 
 wire!(FileDto {
     id: String,
@@ -102,6 +109,9 @@ wire!(CreateShareBody {
     label: Option<String>,
     expires_at: Option<String>,
     reuse: bool,
+});
+wire!(PatchShareBody {
+    expires_at: Option<String>
 });
 wire!(CreateFolderBody {
     parent_id: String,

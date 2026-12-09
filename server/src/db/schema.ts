@@ -42,6 +42,8 @@ export const folders = sqliteTable(
     pinnedAt: text('pinned_at'),
     /** JSON `{key, dir}` */
     sort: text('sort'),
+    /** Built-in folder marker (`quick_shares`); NULL for ordinary folders. At most one live per owner and value. */
+    builtin: text('builtin', { enum: ['quick_shares'] }),
     trashBatchId: text('trash_batch_id'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
@@ -51,6 +53,9 @@ export const folders = sqliteTable(
     uniqueIndex('folders_name')
       .on(t.parentId, t.name)
       .where(sql`deleted_at IS NULL`),
+    uniqueIndex('folders_builtin')
+      .on(t.ownerId, t.builtin)
+      .where(sql`builtin IS NOT NULL AND deleted_at IS NULL`),
     index('folders_owner').on(t.ownerId),
     index('folders_parent').on(t.parentId),
     index('folders_batch').on(t.trashBatchId),

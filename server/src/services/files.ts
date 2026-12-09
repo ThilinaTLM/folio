@@ -1,6 +1,8 @@
 /** Create/save/trash/copy for files and folders. Shared by the owner routes and the public (share) routes. */
 import {
   BUNDLE_CONTENT_TYPE,
+  QUICK_SHARES_FOLDER_ICON,
+  QUICK_SHARES_FOLDER_NAME,
   defaultContentType,
   kindOf,
   newId,
@@ -69,6 +71,7 @@ export async function createFolder(
     icon: body.icon ?? null,
     pinnedAt: null,
     sort: null,
+    builtin: null,
     trashBatchId: null,
     createdAt: now,
     updatedAt: now,
@@ -78,10 +81,106 @@ export async function createFolder(
   return { row, rev };
 }
 
+/** 409 `builtin_folder` for a built-in folder: it cannot be renamed, moved, trashed or copied. */
+export function assertNotBuiltin(folder: FolderRow, action: string): void {
+  if (folder.builtin)
+    throw err('builtin_folder', `"${folder.name}" is a built-in folder and cannot be ${action}`, {
+      builtin: folder.builtin,
+    });
+}
+
+const liveQuickShares = (db: Db, ownerId: string) =>
+  db
+    .select()
+    .from(folders)
+    .where(
+      and(
+        eq(folders.ownerId, ownerId),
+        eq(folders.builtin, 'quick_shares'),
+        isNull(folders.deletedAt),
+      ),
+    )
+    .get();
+
+/**
+ * The owner's Quick Shares folder, created on first use under the root. A live root folder already named
+ * `Quick Shares` is adopted instead. The partial unique index `folders_builtin` makes concurrent first calls safe:
+ * the loser's batch fails as a whole (no rev bump) and it returns the winner's folder.
+ */
+export async function ensureQuickShares(
+  ctx: Ctx,
+  ownerId: string,
+  rootId: string,
+): Promise<{ row: FolderRow; rev: number | null }> {
+  const { db } = ctx;
+  const existing = await liveQuickShares(db, ownerId);
+  if (existing) return { row: existing, rev: null };
+
+  const now = nowIso();
+  const candidate = await db
+    .select()
+    .from(folders)
+    .where(
+      and(
+        eq(folders.parentId, rootId),
+        eq(folders.name, QUICK_SHARES_FOLDER_NAME),
+        isNull(folders.deletedAt),
+      ),
+    )
+    .get();
+  let rev: number;
+  try {
+    if (candidate) {
+      rev = await commit(db, ownerId, [
+        db
+          .update(folders)
+          .set({
+            builtin: 'quick_shares',
+            icon: candidate.icon ?? QUICK_SHARES_FOLDER_ICON,
+            pinnedAt: candidate.pinnedAt ?? now,
+            updatedAt: now,
+          })
+          .where(
+            and(eq(folders.id, candidate.id), isNull(folders.builtin), isNull(folders.deletedAt)),
+          ),
+      ]);
+    } else {
+      // A file may hold the name; then the folder gets the next free one.
+      const name = uniqueName(await childNames(db, rootId), QUICK_SHARES_FOLDER_NAME);
+      rev = await commit(db, ownerId, [
+        db.insert(folders).values({
+          id: newId('d'),
+          ownerId,
+          parentId: rootId,
+          name,
+          description: null,
+          color: null,
+          icon: QUICK_SHARES_FOLDER_ICON,
+          pinnedAt: now,
+          sort: null,
+          builtin: 'quick_shares',
+          trashBatchId: null,
+          createdAt: now,
+          updatedAt: now,
+          deletedAt: null,
+        }),
+      ]);
+    }
+  } catch (e) {
+    const winner = await liveQuickShares(db, ownerId);
+    if (winner) return { row: winner, rev: null };
+    throw e;
+  }
+  const row = await liveQuickShares(db, ownerId);
+  if (!row) throw err('internal', 'The Quick Shares folder could not be created');
+  return { row, rev };
+}
+
 /** Trash a folder with its whole subtree as one batch. */
 export async function trashFolder(ctx: Ctx, ownerId: string, folder: FolderRow): Promise<number> {
   const { db } = ctx;
   if (!folder.parentId) throw err('forbidden', 'The root folder cannot be deleted');
+  assertNotBuiltin(folder, 'deleted');
   const batch = newId('t');
   const now = nowIso();
   // Files first: the folder statement flips deleted_at, which the subtree walk relies on.
@@ -264,6 +363,7 @@ export async function copyFolder(
 ): Promise<{ folders: FolderRow[]; files: FileRow[]; rev: number }> {
   const { db, env } = ctx;
   if (!src.parentId) throw err('bad_request', 'The root folder cannot be copied');
+  assertNotBuiltin(src, 'copied');
   await liveFolder(db, ownerId, body.parent_id);
   await assertNoCycle(db, src.id, body.parent_id);
   await checkNewId(db, 'd', body.id);
@@ -297,6 +397,7 @@ export async function copyFolder(
     parentId: f.id === src.id ? body.parent_id : idMap.get(f.parentId!)!,
     name: f.id === src.id ? name : f.name,
     pinnedAt: f.id === src.id ? null : f.pinnedAt,
+    builtin: null,
     trashBatchId: null,
     createdAt: now,
     updatedAt: now,

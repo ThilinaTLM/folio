@@ -117,7 +117,7 @@ impl Ctx {
         crate::util::resolve(&self.cwd, p)
     }
 
-    fn home(&self) -> PathBuf {
+    pub fn home(&self) -> PathBuf {
         if let Some(h) = self.env_nonempty("HOME") {
             return PathBuf::from(h);
         }

@@ -72,6 +72,16 @@ export const PermissionSchema = z.enum(['view', 'edit']);
 export type Permission = z.infer<typeof PermissionSchema>;
 export const ShareTargetTypeSchema = z.enum(['file', 'folder']);
 export type ShareTargetType = z.infer<typeof ShareTargetTypeSchema>;
+/**
+ * A built-in folder the server creates and protects (no rename, move, trash or copy; contents and metadata are
+ * editable). `quick_shares` is `/Quick Shares` under the root (docs/architecture/data.md).
+ */
+export const FolderBuiltinSchema = z.enum(['quick_shares']);
+export type FolderBuiltin = z.infer<typeof FolderBuiltinSchema>;
+export const QUICK_SHARES_FOLDER_NAME = 'Quick Shares';
+export const QUICK_SHARES_FOLDER_ICON = '🔗';
+/** Default lifetime of a quick-share link; the files stay. */
+export const QUICK_SHARE_EXPIRY_DAYS = 30;
 /** Folder `icon`: a single emoji (grapheme), at most 16 UTF-16 units. */
 export const IconSchema = z.string().min(1).max(16);
 /** Folder `description`: one line. */
@@ -139,6 +149,8 @@ export const FolderDtoSchema = z.object({
   icon: z.string().nullable(),
   pinned_at: TimestampSchema.nullable(),
   sort: FolderSortSchema.nullable(),
+  /** Set on built-in folders; absent from older servers and cached snapshots (treat as `null`). */
+  builtin: FolderBuiltinSchema.nullable().optional(),
   created_at: TimestampSchema,
   updated_at: TimestampSchema,
 });
@@ -190,6 +202,13 @@ export const TreeResponseSchema = z.object({
   shares: z.array(ShareMarkerDtoSchema),
 });
 export type TreeResponse = z.infer<typeof TreeResponseSchema>;
+
+/**
+ * `POST /api/folders/quick-shares`: no body. Returns the user's Quick Shares folder, creating it (or adopting a live
+ * root child named `Quick Shares`) on first use: `201` when this call created or adopted it, else `200`.
+ */
+export const EnsureQuickSharesResponseSchema = FolderDtoSchema;
+export type EnsureQuickSharesResponse = FolderDto;
 
 /** `POST /api/folders`. Response: `FolderDto` (201). */
 export const CreateFolderBodySchema = z.object({

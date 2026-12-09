@@ -56,6 +56,12 @@ export const screenGroups: ScreenGroup[] = [
         parts: ['Graph', 'Pod', 'Tool'],
       },
       {
+        title: 'Quick Shares folder',
+        note: 'The built-in Quick Shares folder sits pinned in My files with its own icon, holding a shared file. It can’t be renamed, moved, copied or trashed; colour, icon, description and pinning still work.',
+        src: '/files/Quick%20Shares',
+        parts: ['Graph', 'FolderIcon', 'FileIcon'],
+      },
+      {
         title: 'Peek and README',
         note: 'A count bubble peeks into a folder without opening it: its contents fan outward, away from the centre. R opens the README panel.',
         src: '/files',
@@ -146,6 +152,14 @@ export const screenGroups: ScreenGroup[] = [
         note: 'Right-click a folder node: its actions as icon buttons, then its colours.',
         src: '/files',
         steps: [['contextmenu', node('projects')]],
+        parts: ['ActionGrid (swatches)'],
+        ...POP,
+      },
+      {
+        title: 'Built-in folder menu',
+        note: 'The Quick Shares folder’s menu: no rename, move, copy or trash. Share, pin and colours stay.',
+        src: '/files',
+        steps: [['contextmenu', node('Quick Shares')]],
         parts: ['ActionGrid (swatches)'],
         ...POP,
       },

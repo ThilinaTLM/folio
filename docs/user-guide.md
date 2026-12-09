@@ -30,6 +30,10 @@ Create with **New folder** (`n`). Rename (`F2`), move (**Move to**), copy (**Cop
 (emoji) and a one-line description from the menu. A `README.md` in a folder shows as a note you can toggle with `r`.
 Download a folder as a zip from its menu.
 
+**Quick Shares** (🔗) is a built-in folder that appears the first time you quick-share from the command line. It holds
+files shared that way. You can open, edit, move items in and out of it, and change its colour, icon or pin, but it
+cannot be renamed, moved, copied or deleted.
+
 ## File kinds and editing
 
 | Kind                | Files                | View                                   | Edit (`e`)                           |
@@ -75,6 +79,10 @@ from the project's GitHub releases (see `cli/README.md`). In **Settings → Acce
 a scope (**Read** to fetch only, **Read and write** to also upload, move and share) and an expiry. Copy it at once,
 because it is shown only once. Then run `folio login`. Revoke a token there when you no longer need it. Changing
 your password revokes every token.
+
+`folio share ./notes.md` is the quickest way to share: it uploads the file into **Quick Shares** and prints a view
+link that expires in 30 days (the file stays). Sharing the same name again updates the file and keeps the link;
+`--new` makes a separate copy and link, and `--expires` changes the expiry.
 
 ## Trash
 

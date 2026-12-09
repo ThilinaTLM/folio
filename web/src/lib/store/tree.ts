@@ -267,7 +267,7 @@ function applyOne(d: Draft, op: Op) {
         put(
           d,
           i.type === 'folder'
-            ? ({ ...base, parentId: parent } as Folder)
+            ? ({ ...base, parentId: parent, builtin: null } as Folder)
             : ({ ...base, folderId: parent } as FileItem),
         );
       }
@@ -384,6 +384,8 @@ export function checkOp(tree: Tree, op: OpInput | Op, limits: Limits | null): Ap
       if (op.name === item.name) return null;
       const bad = checkName(op.name);
       if (bad) return bad;
+      if (item.type === 'folder' && item.builtin)
+        return refuse('builtin_folder', builtinMsg(item, 'renamed'));
       if (nameTaken(tree, parentIdOf(item)!, op.name, item.id))
         return refuse('name_conflict', `"${op.name}" already exists here`);
       if (item.type === 'file' && kindOf(op.name) !== item.kind)
@@ -396,6 +398,8 @@ export function checkOp(tree: Tree, op: OpInput | Op, limits: Limits | null): Ap
       if (!item) return refuse('not_found', 'That item no longer exists');
       if (!target) return refuse('not_found', 'The destination folder does not exist');
       if (item.id === tree.rootId) return refuse('bad_request', 'The root folder cannot be moved');
+      if (item.type === 'folder' && item.builtin)
+        return refuse('builtin_folder', builtinMsg(item, 'moved'));
       if (parentIdOf(item) === op.parentId) return null;
       if (
         item.type === 'folder' &&
@@ -411,6 +415,8 @@ export function checkOp(tree: Tree, op: OpInput | Op, limits: Limits | null): Ap
       const target = tree.folders.get(op.parentId);
       if (!src) return refuse('not_found', 'That item no longer exists');
       if (!target) return refuse('not_found', 'The destination folder does not exist');
+      if (src.type === 'folder' && src.builtin)
+        return refuse('builtin_folder', builtinMsg(src, 'copied'));
       if (src.type === 'folder' && (src.id === op.parentId || isDescendantOf(tree, target, src.id)))
         return refuse('cycle', `Can't copy "${src.name}" into itself`);
       if (nameTaken(tree, op.parentId, op.name))
@@ -423,11 +429,19 @@ export function checkOp(tree: Tree, op: OpInput | Op, limits: Limits | null): Ap
       if (!itemIn(tree, op.id)) return refuse('not_found', 'That item no longer exists');
       if (op.type === 'trash' && op.id === tree.rootId)
         return refuse('bad_request', 'The root folder cannot be trashed');
+      if (op.type === 'trash') {
+        const f = tree.folders.get(op.id);
+        if (f?.builtin) return refuse('builtin_folder', builtinMsg(f, 'trashed'));
+      }
       return null;
     default:
       return null;
   }
 }
+
+/** True for a folder the server protects (Quick Shares). */
+export const isBuiltin = (item: Item): boolean => item.type === 'folder' && !!item.builtin;
+const builtinMsg = (f: Item, what: string) => `"${f.name}" is built in and cannot be ${what}`;
 
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;

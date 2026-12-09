@@ -25,7 +25,9 @@ they apply.
 - **Context menus wherever they mean something** (right-click, long press, the context-menu key, ⇧F10). A menu holds
   the same actions as the dock and the prompt, never actions found only there, and it **offers only what you
   pointed at**. Item menus are `ActionGrid`s: icon tiles, then swatches, then labelled rows. Destructive actions are
-  always labelled rows, never icons among safe ones.
+  always labelled rows, never icons among safe ones. A built-in folder (`builtin`, [data.md](data.md)) offers no
+  rename, move, copy or delete anywhere (menu, dock, prompt, shortcuts, drag), like the root; its metadata actions
+  stay.
 - **Action labels never end in an ellipsis** ("Move to", not "Move to…"). An ellipsis is only for progress and
   truncated text.
 - **No dialogs.** Every overlay opens at the control or node that was pressed (`anchorFor` in

@@ -197,7 +197,7 @@ pub fn iso_from_millis(ms: i64) -> String {
 }
 
 /// ISO 8601 date or date-time → epoch milliseconds (date-times without an offset count as UTC).
-fn parse_iso_millis(s: &str) -> Option<i64> {
+pub fn parse_iso_millis(s: &str) -> Option<i64> {
     let s = s.trim();
     let (date, time) = match s.find(['T', ' ']) {
         Some(i) => (&s[..i], Some(&s[i + 1..])),

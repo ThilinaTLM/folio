@@ -125,6 +125,19 @@
         "sort": null,
         "created_at": "2026-11-28T17:04:12.442Z",
         "updated_at": "2026-11-28T17:04:12.442Z"
+      },
+      {
+        "id": "d_01M8K0QS0QUICKSHARES000001",
+        "parent_id": "d_01M8H2B7J3FE5D5YW4YE6G2YSN",
+        "name": "Quick Shares",
+        "description": null,
+        "color": null,
+        "icon": "🔗",
+        "pinned_at": "2026-11-28T20:00:00.000Z",
+        "sort": null,
+        "builtin": "quick_shares",
+        "created_at": "2026-11-28T20:00:00.000Z",
+        "updated_at": "2026-11-28T21:30:00.000Z"
       }
     ],
     "files": [
@@ -382,6 +395,21 @@
         "updated_at": "2026-11-28T12:33:40.716Z",
         "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
         "updated_by_share_id": null
+      },
+      {
+        "id": "f_01M8K0QS0QUICKSHAREFILE001",
+        "folder_id": "d_01M8K0QS0QUICKSHARES000001",
+        "name": "design-notes.md",
+        "kind": "markdown",
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "size": 24,
+        "content_type": "text/markdown; charset=utf-8",
+        "description": null,
+        "pinned_at": null,
+        "created_at": "2026-11-28T21:30:00.000Z",
+        "updated_at": "2026-11-28T21:30:00.000Z",
+        "updated_by_user_id": "u_01M8H2B7J3FE5D5YW4YE6G2YSP",
+        "updated_by_share_id": null
       }
     ],
     "shares": [
@@ -400,6 +428,14 @@
         "permission": "view",
         "label": null,
         "expires_at": null
+      },
+      {
+        "id": "s_01M8K0QS0QUICKSHARE0000001",
+        "target_type": "file",
+        "target_id": "f_01M8K0QS0QUICKSHAREFILE001",
+        "permission": "view",
+        "label": null,
+        "expires_at": "2026-12-28T21:30:00.000Z"
       }
     ]
   },
@@ -473,6 +509,18 @@
       "url": null,
       "revoked_at": null,
       "created_at": "2026-11-28T12:53:25.838Z"
+    },
+    {
+      "id": "s_01M8K0QS0QUICKSHARE0000001",
+      "target_type": "file",
+      "target_id": "f_01M8K0QS0QUICKSHAREFILE001",
+      "permission": "view",
+      "label": null,
+      "expires_at": "2026-12-28T21:30:00.000Z",
+      "token_prefix": "fols_Qk3Z",
+      "url": null,
+      "revoked_at": null,
+      "created_at": "2026-11-28T21:30:00.000Z"
     }
   ],
   "tokens": [
@@ -552,7 +600,8 @@
     "f_SHOWCASE0README00000000000": "# My files\n\nClient work lives in **projects**, reading notes in **research**.\nAgents drop reports into `projects/acme`.\n",
     "f_SHOWCASE0WORKERTS000000": "import { Hono } from 'hono';\n\ntype Env = { DB: D1Database; BUCKET: R2Bucket };\n\nconst app = new Hono<{ Bindings: Env }>();\n\n/** Files in a folder, newest first. */\napp.get('/api/folders/:id/files', async (c) => {\n  const { results } = await c.env.DB.prepare(\n    'SELECT id, name, size FROM files WHERE folder_id = ? ORDER BY updated_at DESC',\n  )\n    .bind(c.req.param('id'))\n    .all();\n  return c.json({ files: results });\n});\n\nexport default app;\n",
     "f_SHOWCASE0PACKAGEJSON0000": "{\"name\":\"folio-demo\",\"version\":\"1.4.0\",\"private\":true,\"scripts\":{\"dev\":\"vite\",\"build\":\"vite build\"},\"dependencies\":{\"hono\":\"^4.6.0\"},\"files\":[\"dist\",\"README.md\"],\"engines\":{\"node\":\">=22\"},\"big\":12345678901234567890}\n",
-    "f_SHOWCASE0BROKENJSON00000": "{\n  \"name\": \"folio-demo\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n  },\n  \"private\": true\n}\n"
+    "f_SHOWCASE0BROKENJSON00000": "{\n  \"name\": \"folio-demo\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n  },\n  \"private\": true\n}\n",
+    "f_01M8K0QS0QUICKSHAREFILE001": "# Design notes\n\nShared with a link.\n"
   },
   "raw": {
     "f_01M8H2B7VAA38DVVN819J90JJE": "photo.png",
